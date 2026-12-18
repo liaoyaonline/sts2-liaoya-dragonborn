@@ -1,0 +1,19 @@
+{
+  "DRAGONBORN.aromaPrinciple": "[sine][red]烈火会记住每一个名字。[/red][/sine]",
+  "DRAGONBORN.banter.alive.endTurnPing": "快点。",
+  "DRAGONBORN.banter.dead.endTurnPing": "……",
+  "DRAGONBORN.bestiaryQuote": "这条龙的血脉，我记住了。",
+  "DRAGONBORN.cardsModifierDescription": "龙裔的卡牌现在会出现在奖励和商店中。",
+  "DRAGONBORN.cardsModifierTitle": "龙裔卡牌",
+  "DRAGONBORN.description": "流着红龙之血的半龙人。\n积攒龙裔能量，从半人半龙觉醒为完整的红龙，以灼烧、飞行与财宝统御碾过敌阵。",
+  "DRAGONBORN.eventDeathPrevention": "我的血脉还未燃尽。",
+  "DRAGONBORN.goldMonologue": "[sine]财宝？不过是战利品的零头。[/sine]",
+  "DRAGONBORN.possessiveAdjective": "他的",
+  "DRAGONBORN.pronounObject": "他",
+  "DRAGONBORN.pronounPossessive": "他的",
+  "DRAGONBORN.pronounSubject": "他",
+  "DRAGONBORN.shortTitle": "龙裔",
+  "DRAGONBORN.title": "龙裔",
+  "DRAGONBORN.titleObject": "龙裔",
+  "DRAGONBORN.unlockText": "解锁龙裔"
+}

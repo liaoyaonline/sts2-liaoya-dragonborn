@@ -1,0 +1,3184 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-18T03:26:05+00:00",
+  "character": {
+    "name": "龙裔",
+    "id": "Dragonborn",
+    "entry": "DRAGONBORN",
+    "modId": "DragonbornMod",
+    "poolTitle": "Dragonborn",
+    "framework": "none"
+  },
+  "items": [
+    {
+      "slot": "KW-01",
+      "kind": "keyword",
+      "group": "关键词（先定）",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "写清名字/触发时机/效果/上限/与哪些牌耦合；本地化进 card_keywords 表，见 references/keyword-kit.md",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "KW-02",
+      "kind": "keyword",
+      "group": "关键词（先定）",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "写清名字/触发时机/效果/上限/与哪些牌耦合；本地化进 card_keywords 表，见 references/keyword-kit.md",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "KW-03",
+      "kind": "keyword",
+      "group": "关键词（先定）",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "写清名字/触发时机/效果/上限/与哪些牌耦合；本地化进 card_keywords 表，见 references/keyword-kit.md",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-BASIC-01",
+      "kind": "card",
+      "group": "初始牌 Basic",
+      "rarity": "Basic",
+      "optional": false,
+      "count": 4,
+      "name": "打击",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "每个角色都有自己的打击类，如 StrikeIronclad",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-BASIC-02",
+      "kind": "card",
+      "group": "初始牌 Basic",
+      "rarity": "Basic",
+      "optional": false,
+      "count": 4,
+      "name": "防御",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "同上，如 DefendIronclad",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-BASIC-03",
+      "kind": "card",
+      "group": "初始牌 Basic",
+      "rarity": "Basic",
+      "optional": false,
+      "count": 1,
+      "name": "灵活位 1",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "自由位：可设为打击、防御或自定义牌；复用打击/防御时 className 填同一个类",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-BASIC-04",
+      "kind": "card",
+      "group": "初始牌 Basic",
+      "rarity": "Basic",
+      "optional": false,
+      "count": 1,
+      "name": "灵活位 2",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "同上，与灵活位 1 一起凑满 10 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-01",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-02",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-03",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-04",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-05",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-06",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-07",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-08",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-09",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-10",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-11",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-12",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-13",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-14",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-15",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-16",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-17",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-18",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-19",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-COMMON-20",
+      "kind": "card",
+      "group": "普通牌 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-01",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-02",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-03",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-04",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-05",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-06",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-07",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-08",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-09",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-10",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-11",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-12",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-13",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-14",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-15",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-16",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-17",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-18",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-19",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-20",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-21",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-22",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-23",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-24",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-25",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-26",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-27",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-28",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-29",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-30",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-31",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-32",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-33",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-34",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-UNCOMMON-35",
+      "kind": "card",
+      "group": "罕见牌 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-01",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-02",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-03",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-04",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-05",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-06",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-07",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-08",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-09",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-10",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-11",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-12",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-13",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-14",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-15",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-16",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-17",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-18",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-19",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-20",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-21",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-22",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-23",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-24",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-RARE-25",
+      "kind": "card",
+      "group": "稀有牌 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-ANCIENT-01",
+      "kind": "card",
+      "group": "先古牌 Ancient",
+      "rarity": "Ancient",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        606,
+        852
+      ],
+      "note": "由一张初始牌升华；古老牙齿 ArchaicTooth.TranscendenceUpgrades 需加一条映射",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-ANCIENT-02",
+      "kind": "card",
+      "group": "先古牌 Ancient",
+      "rarity": "Ancient",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        606,
+        852
+      ],
+      "note": "达弗·尘封魔典从本角色卡池的 Ancient 牌里随机授予",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-MP-01",
+      "kind": "card",
+      "group": "多人卡 Multiplayer（可选）",
+      "rarity": "Uncommon",
+      "optional": true,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "只在多人对局生效；不做不影响单人可玩性。原版 38/27 的差额就来自这 5 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-MP-02",
+      "kind": "card",
+      "group": "多人卡 Multiplayer（可选）",
+      "rarity": "Uncommon",
+      "optional": true,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "只在多人对局生效；不做不影响单人可玩性。原版 38/27 的差额就来自这 5 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-MP-03",
+      "kind": "card",
+      "group": "多人卡 Multiplayer（可选）",
+      "rarity": "Uncommon",
+      "optional": true,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "只在多人对局生效；不做不影响单人可玩性。原版 38/27 的差额就来自这 5 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-MP-04",
+      "kind": "card",
+      "group": "多人卡 Multiplayer（可选）",
+      "rarity": "Rare",
+      "optional": true,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "只在多人对局生效；不做不影响单人可玩性。原版 38/27 的差额就来自这 5 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "C-MP-05",
+      "kind": "card",
+      "group": "多人卡 Multiplayer（可选）",
+      "rarity": "Rare",
+      "optional": true,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        1000,
+        760
+      ],
+      "note": "只在多人对局生效；不做不影响单人可玩性。原版 38/27 的差额就来自这 5 张",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-STARTER-01",
+      "kind": "relic",
+      "group": "初始遗物 Starter",
+      "rarity": "Starter",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "写进角色的 StartingRelics",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-STARTER-UP-01",
+      "kind": "relic",
+      "group": "初始遗物升级版",
+      "rarity": "Ancient",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "欧洛巴斯之触 TouchOfOrobas 映射需加一条",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-COMMON-01",
+      "kind": "relic",
+      "group": "普通遗物 Common",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-UNCOMMON-01",
+      "kind": "relic",
+      "group": "罕见遗物 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-UNCOMMON-02",
+      "kind": "relic",
+      "group": "罕见遗物 Uncommon",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-RARE-01",
+      "kind": "relic",
+      "group": "稀有遗物 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-RARE-02",
+      "kind": "relic",
+      "group": "稀有遗物 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-RARE-03",
+      "kind": "relic",
+      "group": "稀有遗物 Rare",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "R-SHOP-01",
+      "kind": "relic",
+      "group": "商店遗物 Shop",
+      "rarity": "Shop",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "只从商店抽取",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "P-COMMON-01",
+      "kind": "potion",
+      "group": "药水 Potion",
+      "rarity": "Common",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "P-UNCOMMON-01",
+      "kind": "potion",
+      "group": "药水 Potion",
+      "rarity": "Uncommon",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "P-RARE-01",
+      "kind": "potion",
+      "group": "药水 Potion",
+      "rarity": "Rare",
+      "optional": false,
+      "count": 1,
+      "name": "",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": [
+        256,
+        256
+      ],
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-MODEL-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "角色模型 CharacterModel",
+      "placeholder": false,
+      "className": "Dragonborn",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "生命/金币/能量/起始牌组/起始遗物接线",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-POOL-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "卡池 CardPoolModel",
+      "placeholder": false,
+      "className": "DragonbornCardPool",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "池 Title 决定卡图目录名",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-POOL-02",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "遗物池 RelicPoolModel",
+      "placeholder": false,
+      "className": "DragonbornRelicPool",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-POOL-03",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "药水池 PotionPoolModel",
+      "placeholder": false,
+      "className": "DragonbornPotionPool",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-REG-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "角色注册",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "原生路线需补丁 AllCharacters",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "战斗立绘",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "creature_visuals/dragonborn",
+      "size": null,
+      "note": "场景",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-02",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "角色小头像",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/top_panel/character_icon_dragonborn.png",
+      "size": [
+        85,
+        85
+      ],
+      "note": "85×85",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-03",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "选人按钮肖像",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/character_icons/dragonborn_icon",
+      "size": null,
+      "note": "132×195",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-04",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "选人界面背景",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "约 2.1:1，路径需先在选人屏资源里确认",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-05",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "能量计数器",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "combat/energy_counters/dragonborn_energy_counter",
+      "size": null,
+      "note": "场景",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-06",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "商人动画",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "merchant/characters/dragonborn_merchant",
+      "size": null,
+      "note": "场景",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-07",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "营火动画",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "rest_site/characters/dragonborn_rest_site",
+      "size": null,
+      "note": "场景",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-08",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "多人手势 point",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/hands/multiplayer_hand_dragonborn_point.png",
+      "size": null,
+      "note": "png",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-09",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "多人手势 rock",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/hands/multiplayer_hand_dragonborn_rock.png",
+      "size": null,
+      "note": "png",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-10",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "多人手势 paper",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/hands/multiplayer_hand_dragonborn_paper.png",
+      "size": null,
+      "note": "png",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-11",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "多人手势 scissors",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "ui/hands/multiplayer_hand_dragonborn_scissors.png",
+      "size": null,
+      "note": "png",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-12",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "卡牌拖尾",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "vfx/card_trail_dragonborn",
+      "size": null,
+      "note": "场景",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ART-13",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "费用 / 能量图标",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "atlases/ui_atlas.sprites/card/energy_dragonborn.tres",
+      "size": null,
+      "note": "卡面能量使用图集紧裁区域（原版示例 74×74，不统一强制）；另需 24×24 images/packed/sprite_fonts/dragonborn_energy_icon.png 供文案内联",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-LOC-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "角色文本",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [
+        "characters:DRAGONBORN.title",
+        "characters:DRAGONBORN.description"
+      ],
+      "asset": "",
+      "size": null,
+      "note": "characters 表 DRAGONBORN.title / .description",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-LOC-02",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "自定义关键词",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "只有自建关键词才需要",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-ACH-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "成就",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "原版按 DragonbornWin 派生成就枚举名",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    },
+    {
+      "slot": "CH-TEST-01",
+      "kind": "character",
+      "group": "角色本体",
+      "rarity": "",
+      "optional": false,
+      "count": 1,
+      "name": "编译 + 冒烟",
+      "placeholder": false,
+      "className": "",
+      "locKeys": [],
+      "asset": "",
+      "size": null,
+      "note": "选人可见、开局牌组正确、能打出第一张牌",
+      "status": "todo",
+      "checks": {
+        "code": null,
+        "loc": null,
+        "art": null
+      },
+      "poolTitle": "Dragonborn"
+    }
+  ],
+  "milestones": [
+    {
+      "id": "v0.1",
+      "name": "可开局",
+      "desc": "3 个关键词 + 初始牌 + 初始遗物 + 角色本体",
+      "select": [
+        "KW-*",
+        "C-BASIC-*",
+        "R-STARTER-01",
+        "CH-*"
+      ]
+    },
+    {
+      "id": "v0.5",
+      "name": "内容成型",
+      "desc": "普通牌 + 普通/罕见遗物 + 初始遗物升级版 + 普通药水",
+      "select": [
+        "C-COMMON-*",
+        "R-COMMON-01",
+        "R-UNCOMMON-*",
+        "R-STARTER-UP-01",
+        "P-COMMON-01"
+      ]
+    },
+    {
+      "id": "v1.0",
+      "name": "完整角色",
+      "desc": "罕见/稀有/先古牌 + 稀有/商店遗物 + 罕见/稀有药水",
+      "select": [
+        "C-UNCOMMON-*",
+        "C-RARE-*",
+        "C-ANCIENT-*",
+        "R-RARE-*",
+        "R-SHOP-01",
+        "P-UNCOMMON-01",
+        "P-RARE-01"
+      ]
+    }
+  ]
+}

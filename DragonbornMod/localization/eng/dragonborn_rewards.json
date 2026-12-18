@@ -1,0 +1,4 @@
+{
+  "TREASURE_CARD": "Store Treasure card \"{CardName}\" in your Vault (costs {Cost} Treasure Energy)",
+  "TREASURE_ENERGY": "Treasure Energy +{Amount}"
+}

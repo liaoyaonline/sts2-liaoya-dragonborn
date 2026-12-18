@@ -1,0 +1,387 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
+using DragonbornMod.Core;
+using DragonbornMod.Pools;
+using DragonbornMod.Powers;
+
+namespace DragonbornMod.Cards;
+
+/// <summary>财宝卡的怪物主题效果类别；逐怪分配见 MonsterTreasureCards.cs。</summary>
+public enum TreasureTheme
+{
+    FANG, CORRODE, SWARM, PLUNDER, RITE, CARAPACE, WINGS, SHADE,
+    DETONATE, CRYSTAL, THORNS, REGALIA, SIEGE, VITAL, HOURGLASS, HEX
+}
+
+/// <summary>
+/// 龙裔财宝卡基类：每个怪物一张，存放于龙裔宝库（不进卡组），战斗中才能从宝库抽取/随机获得。
+/// 财宝卡均具有保留与消耗词缀；效果、卡名与卡面均与掉落它的怪物绑定。
+/// </summary>
+public abstract class MonsterTreasureCard : CardModel
+{
+    protected MonsterTreasureCard()
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, shouldShowInCardLibrary: false)
+    {
+    }
+
+    protected MonsterTreasureCard(TreasureTheme theme)
+        : base(0, TypeFor(theme), CardRarity.Common, TargetFor(theme), shouldShowInCardLibrary: false)
+    {
+    }
+
+    public override CardType Type => TypeFor(Theme);
+    public override TargetType TargetType => TargetFor(Theme);
+
+    /// <summary>对应怪物条目（大写），如 AXE_RUBY_RAIDER。</summary>
+    public abstract string MonsterEntry { get; }
+
+    /// <summary>该怪物财宝卡的主题效果类别。</summary>
+    public abstract TreasureTheme Theme { get; }
+
+    /// <summary>0=普通，1=精英，2=首领；作为额外数值加成。</summary>
+    protected virtual int Tier => 0;
+
+    public string ArtFile => ThemeArt(Theme);
+
+    public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
+    public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();
+    public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
+    public override string BetaPortraitPath => PortraitPath;
+
+    public override bool GainsBlock => HasBlock(Theme);
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Retain, CardKeyword.Exhaust };
+
+    protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
+    protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));
+
+    /// <summary>宝库能力（龙之宝库等）提供的数值加成 + 怪物阶级加成。</summary>
+    protected int Bonus => (base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0) + Tier;
+
+    protected bool TryGetMe(out Creature me)
+    {
+        me = base.Owner?.Creature;
+        return me != null && me.IsAlive;
+    }
+
+    private static CardType TypeFor(TreasureTheme theme) => theme switch
+    {
+        TreasureTheme.FANG => CardType.Attack,
+        TreasureTheme.SWARM => CardType.Attack,
+        TreasureTheme.PLUNDER => CardType.Attack,
+        TreasureTheme.DETONATE => CardType.Attack,
+        TreasureTheme.SIEGE => CardType.Attack,
+        _ => CardType.Skill
+    };
+
+    private static TargetType TargetFor(TreasureTheme theme) => theme switch
+    {
+        TreasureTheme.FANG => TargetType.AnyEnemy,
+        TreasureTheme.CORRODE => TargetType.AnyEnemy,
+        TreasureTheme.PLUNDER => TargetType.AnyEnemy,
+        TreasureTheme.HEX => TargetType.AnyEnemy,
+        TreasureTheme.SWARM => TargetType.AllEnemies,
+        TreasureTheme.DETONATE => TargetType.AllEnemies,
+        TreasureTheme.SIEGE => TargetType.AllEnemies,
+        _ => TargetType.Self
+    };
+
+    private static bool HasBlock(TreasureTheme theme) => theme is TreasureTheme.CARAPACE or TreasureTheme.WINGS
+        or TreasureTheme.THORNS or TreasureTheme.REGALIA or TreasureTheme.SIEGE or TreasureTheme.VITAL;
+
+    private static bool UsesBurn(TreasureTheme theme) => theme is not (TreasureTheme.PLUNDER or TreasureTheme.CARAPACE
+        or TreasureTheme.CRYSTAL or TreasureTheme.VITAL or TreasureTheme.HOURGLASS);
+
+    private static bool UsesEnergy(TreasureTheme theme) => theme is TreasureTheme.PLUNDER or TreasureTheme.RITE
+        or TreasureTheme.CRYSTAL or TreasureTheme.REGALIA or TreasureTheme.HOURGLASS;
+
+    private static string ThemeArt(TreasureTheme theme) => theme switch
+    {
+        TreasureTheme.FANG => "claw",
+        TreasureTheme.CORRODE => "breath",
+        TreasureTheme.SWARM => "roar",
+        TreasureTheme.PLUNDER => "throne",
+        TreasureTheme.RITE => "pact",
+        TreasureTheme.CARAPACE => "scales",
+        TreasureTheme.WINGS => "wings",
+        TreasureTheme.SHADE => "vassal",
+        TreasureTheme.DETONATE => "fire",
+        TreasureTheme.CRYSTAL => "energy",
+        TreasureTheme.THORNS => "scales",
+        TreasureTheme.REGALIA => "throne",
+        TreasureTheme.SIEGE => "energy",
+        TreasureTheme.VITAL => "wings",
+        TreasureTheme.HOURGLASS => "pact",
+        TreasureTheme.HEX => "vassal",
+        _ => "claw"
+    };
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => Theme switch
+    {
+        TreasureTheme.FANG => new DynamicVar[]
+        {
+            new DamageVar(6m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(2m)
+        },
+        TreasureTheme.CORRODE => new DynamicVar[]
+        {
+            new PowerVar<DragonBurnPower>(3m),
+            new PowerVar<WeakPower>(1m)
+        },
+        TreasureTheme.SWARM => new DynamicVar[]
+        {
+            new DamageVar(4m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(1m)
+        },
+        TreasureTheme.PLUNDER => new DynamicVar[]
+        {
+            new DamageVar(7m, ValueProp.Move),
+            new PowerVar<DragonEnergyPower>(1m)
+        },
+        TreasureTheme.RITE => new DynamicVar[]
+        {
+            new PowerVar<DragonEnergyPower>(1m),
+            new PowerVar<DragonBurnPower>(2m)
+        },
+        TreasureTheme.CARAPACE => new DynamicVar[]
+        {
+            new BlockVar(7m, ValueProp.Move),
+            new CardsVar(1)
+        },
+        TreasureTheme.WINGS => new DynamicVar[]
+        {
+            new BlockVar(5m, ValueProp.Move),
+            new PowerVar<WeakPower>(1m),
+            new CardsVar(1)
+        },
+        TreasureTheme.SHADE => new DynamicVar[]
+        {
+            new PowerVar<VulnerablePower>(1m),
+            new PowerVar<DragonBurnPower>(2m)
+        },
+        TreasureTheme.DETONATE => new DynamicVar[]
+        {
+            new DamageVar(5m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(2m)
+        },
+        TreasureTheme.CRYSTAL => new DynamicVar[]
+        {
+            new PowerVar<DragonEnergyPower>(1m),
+            new CardsVar(2)
+        },
+        TreasureTheme.THORNS => new DynamicVar[]
+        {
+            new BlockVar(6m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(2m)
+        },
+        TreasureTheme.REGALIA => new DynamicVar[]
+        {
+            new BlockVar(6m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(2m),
+            new PowerVar<WeakPower>(1m),
+            new PowerVar<DragonEnergyPower>(1m)
+        },
+        TreasureTheme.SIEGE => new DynamicVar[]
+        {
+            new DamageVar(5m, ValueProp.Move),
+            new BlockVar(5m, ValueProp.Move)
+        },
+        TreasureTheme.VITAL => new DynamicVar[]
+        {
+            new BlockVar(5m, ValueProp.Move),
+            new CardsVar(2)
+        },
+        TreasureTheme.HOURGLASS => new DynamicVar[]
+        {
+            new PowerVar<DragonEnergyPower>(2m),
+            new CardsVar(1)
+        },
+        TreasureTheme.HEX => new DynamicVar[]
+        {
+            new PowerVar<DragonBurnPower>(3m),
+            new PowerVar<WeakPower>(1m),
+            new PowerVar<VulnerablePower>(1m)
+        },
+        _ => new DynamicVar[] { new DamageVar(4m, ValueProp.Move) }
+    };
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips
+    {
+        get
+        {
+            var tips = new List<IHoverTip>();
+            if (UsesBurn(Theme)) tips.Add(TipBurn);
+            if (UsesEnergy(Theme)) tips.Add(TipEnergy);
+            return tips;
+        }
+    }
+
+    private int V(string key) => base.DynamicVars[key].IntValue;
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        if (!TryGetMe(out var me)) return;
+        int bonus = Bonus;
+        var state = base.CombatState;
+
+        switch (Theme)
+        {
+            case TreasureTheme.FANG:
+            {
+                if (cardPlay.Target == null) return;
+                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                    .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                if (cardPlay.Target.IsAlive)
+                    await DragonbornRules.ApplyBurnAsync(cardPlay.Target, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                break;
+            }
+            case TreasureTheme.CORRODE:
+            {
+                if (cardPlay.Target == null) return;
+                await DragonbornRules.ApplyBurnAsync(cardPlay.Target, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                if (cardPlay.Target.IsAlive)
+                    await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, V("WeakPower"), me, this);
+                break;
+            }
+            case TreasureTheme.SWARM:
+            {
+                if (state == null) return;
+                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                    .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                foreach (var e in state.HittableEnemies.ToList())
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                break;
+            }
+            case TreasureTheme.PLUNDER:
+            {
+                if (cardPlay.Target == null) return;
+                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                    .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                break;
+            }
+            case TreasureTheme.RITE:
+            {
+                if (state == null) return;
+                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                foreach (var e in state.HittableEnemies.ToList())
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                break;
+            }
+            case TreasureTheme.CARAPACE:
+            {
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner!);
+                break;
+            }
+            case TreasureTheme.WINGS:
+            {
+                if (state == null) return;
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                var enemies = state.HittableEnemies.Where(e => e.IsAlive).ToList();
+                if (enemies.Count > 0)
+                    await PowerCmd.Apply<WeakPower>(choiceContext, enemies, V("WeakPower"), me, this);
+                await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner!);
+                break;
+            }
+            case TreasureTheme.SHADE:
+            {
+                if (state == null) return;
+                var enemies = state.HittableEnemies.ToList();
+                foreach (var e in enemies)
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                var alive = enemies.Where(e => e.IsAlive).ToList();
+                if (alive.Count > 0)
+                    await PowerCmd.Apply<VulnerablePower>(choiceContext, alive, V("VulnerablePower"), me, this);
+                break;
+            }
+            case TreasureTheme.DETONATE:
+            {
+                if (state == null) return;
+                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                    .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                foreach (var e in state.HittableEnemies.ToList())
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                break;
+            }
+            case TreasureTheme.CRYSTAL:
+            {
+                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner!);
+                break;
+            }
+            case TreasureTheme.THORNS:
+            {
+                if (state == null) return;
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                foreach (var e in state.HittableEnemies.ToList())
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                break;
+            }
+            case TreasureTheme.REGALIA:
+            {
+                if (state == null) return;
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                var enemies = state.HittableEnemies.ToList();
+                foreach (var e in enemies)
+                    if (e.IsAlive)
+                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                var alive = enemies.Where(e => e.IsAlive).ToList();
+                if (alive.Count > 0)
+                    await PowerCmd.Apply<WeakPower>(choiceContext, alive, V("WeakPower"), me, this);
+                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                break;
+            }
+            case TreasureTheme.SIEGE:
+            {
+                if (state == null) return;
+                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                    .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                break;
+            }
+            case TreasureTheme.VITAL:
+            {
+                await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner!);
+                break;
+            }
+            case TreasureTheme.HOURGLASS:
+            {
+                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner!);
+                break;
+            }
+            case TreasureTheme.HEX:
+            {
+                if (cardPlay.Target == null) return;
+                var target = cardPlay.Target;
+                await DragonbornRules.ApplyBurnAsync(target, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                if (target.IsAlive)
+                {
+                    await PowerCmd.Apply<WeakPower>(choiceContext, target, V("WeakPower"), me, this);
+                    await PowerCmd.Apply<VulnerablePower>(choiceContext, target, V("VulnerablePower"), me, this);
+                }
+                break;
+            }
+        }
+    }
+}

@@ -1,0 +1,758 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.addons.mega_text;
+using MegaCrit.Sts2.Core.Achievements;
+using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Relics;
+using MegaCrit.Sts2.Core.MonsterMoves.Intents;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using MegaCrit.Sts2.Core.Nodes.Screens;
+using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
+using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
+using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
+using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+using MegaCrit.Sts2.Core.Entities.UI;
+using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
+using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Saves;
+using DragonbornMod.Cards;
+using DragonbornMod.Characters;
+using DragonbornMod.Core;
+using DragonbornMod.Powers;
+using DragonbornMod.Relics;
+using DragonbornMod.Potions;
+using DragonbornMod.Pools;
+
+namespace DragonbornMod.Patches;
+
+/// <summary>
+/// 原生路线补丁：角色名单、角色占位资源路径、成就映射、自定义美术（卡图/Power/遗物/立绘/头像）、
+/// 古老牙齿与欧洛巴斯映射。
+/// </summary>
+public static class DragonbornPatches
+{
+    private static readonly Dictionary<string, Func<string>> CharacterPathMap = new Dictionary<string, Func<string>>
+    {
+        // 战斗立绘改由 Dragonborn.CreateVisuals 补丁返回 DragonbornVisuals；这里保留铁甲战士场景作为预加载占位路径
+        ["VisualsPath"] = () => SceneHelper.GetScenePath("creature_visuals/ironclad"),
+        ["IconTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad.png"),
+        ["IconOutlineTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad_outline.png"),
+        ["IconPath"] = () => SceneHelper.GetScenePath("ui/character_icons/ironclad_icon"),
+        ["EnergyCounterPath"] = () => SceneHelper.GetScenePath("combat/energy_counters/ironclad_energy_counter"),
+        ["MerchantAnimPath"] = () => SceneHelper.GetScenePath("merchant/characters/ironclad_merchant"),
+        ["RestSiteAnimPath"] = () => SceneHelper.GetScenePath("rest_site/characters/ironclad_rest_site"),
+        ["CharacterSelectBg"] = () => SceneHelper.GetScenePath("screens/char_select/char_select_bg_ironclad"),
+        ["CharacterSelectTransitionPath"] = () => "res://materials/transitions/ironclad_transition_mat.tres",
+        ["TrailPath"] = () => SceneHelper.GetScenePath("vfx/card_trail_ironclad"),
+        ["ArmPointingTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_point.png"),
+        ["ArmRockTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_rock.png"),
+        ["ArmPaperTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_paper.png"),
+        ["ArmScissorsTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_scissors.png"),
+        ["CharacterSelectIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad.png"),
+        ["CharacterSelectLockedIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad_locked.png"),
+        ["MapMarkerPath"] = () => ImageHelper.GetImagePath("packed/map/icons/map_marker_ironclad.png"),
+        ["CharacterSelectSfx"] = () => "event:/sfx/characters/ironclad/ironclad_select",
+        ["AttackSfx"] = () => "event:/sfx/characters/ironclad/ironclad_attack",
+        ["CastSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
+        ["DeathSfx"] = () => "event:/sfx/characters/ironclad/ironclad_die",
+        ["PowerUpSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
+        ["CharacterTransitionSfx"] = () => "event:/sfx/ui/wipe_ironclad"
+    };
+
+    public static void Apply(Harmony harmony)
+    {
+        // ---- 角色名单与基础映射 ----
+        harmony.Patch(GetPropertyGetter(typeof(ModelDb), nameof(ModelDb.AllCharacters)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AllCharactersPostfix)));
+
+        foreach (var propName in CharacterPathMap.Keys)
+        {
+            try
+            {
+                var getter = TryGetPropertyGetter(typeof(CharacterModel), propName);
+                if (getter == null)
+                {
+                    Log.Warn("[DragonbornMod] CharacterModel property getter not found, skipped: " + propName);
+                    continue;
+                }
+                harmony.Patch(getter, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterPathPrefix)));
+            }
+            catch (Exception e)
+            {
+                Log.Warn("[DragonbornMod] failed to patch CharacterModel." + propName + ": " + e.Message);
+            }
+        }
+
+        harmony.Patch(GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.RunWonAchievement)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RunWonPrefix)));
+
+        // ---- 自定义美术 ----
+        SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), "IconTexture"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconTexturePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), "IconOutlineTexture"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconOutlineTexturePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.Icon)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconControlPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(CharacterModel), nameof(CharacterModel.CreateVisuals)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreateVisualsPrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(CardModel), nameof(CardModel.Portrait)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardPortraitPrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.Icon)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconTexturePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.BigIcon)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconTexturePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.Icon)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.IconOutline)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconOutlinePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.BigIcon)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.SetAnimationTrigger)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureTriggerPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "Init"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SelectButtonArtPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "UnlockIfPossible"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SelectButtonArtPostfix)));
+
+        // ---- 药水图标 ----
+        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.Image)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionImagePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.Outline)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionOutlinePrefix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.LargeImage)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionImagePrefix)));
+
+        // ---- 怪物意图显示（飞行时显示全额伤害 + 括号减半后伤害） ----
+        SafePatch(harmony, AccessTools.Method(typeof(AttackIntent), nameof(AttackIntent.GetSingleDamage)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AttackIntentGetSingleDamagePrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NIntent), "UpdateVisuals"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(NIntentUpdateVisualsPostfix)));
+
+        // ---- 百科大全 / 奖励界面 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NCardLibrary), "_Ready"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardLibraryReadyPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCardLibraryGrid), "GetCardVisibility"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardLibraryVisibilityPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCardLibraryGrid), "_Ready"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardLibraryGridReadyPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCardLibrary), "ShowCardDetail"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardLibraryShowDetailPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NRelicCollectionCategory), "LoadRelicNodes"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicCollectionLoadNodesPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NPotionLabCategory), "LoadPotions"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionLabLoadPrefix)));
+
+        // ---- 顶部栏财宝 HUD / 搜刮奖励 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NTopBar), nameof(NTopBar.Initialize)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TopBarInitializePostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(Hook), nameof(Hook.ModifyRewards)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(ModifyRewardsPostfix)));
+
+        harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
+
+        // ---- 先古映射 ----
+        var tooth = TryGetPropertyGetter(typeof(ArchaicTooth), "TranscendenceUpgrades");
+        if (tooth != null)
+            harmony.Patch(tooth, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TranscendencePostfix)));
+        else
+            Log.Error("[DragonbornMod] ArchaicTooth.TranscendenceUpgrades not found; ancient upgrade mapping skipped.");
+
+        var orobas = TryGetPropertyGetter(typeof(TouchOfOrobas), "RefinementUpgrades");
+        if (orobas != null)
+            harmony.Patch(orobas, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RefinementPostfix)));
+        else
+            Log.Error("[DragonbornMod] TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
+    }
+
+    private static void SafePatch(Harmony harmony, MethodInfo? target, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
+    {
+        if (target == null)
+        {
+            Log.Warn("[DragonbornMod] patch target missing: " + (prefix?.method?.Name ?? postfix?.method?.Name));
+            return;
+        }
+        try
+        {
+            harmony.Patch(target, prefix: prefix, postfix: postfix);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"[DragonbornMod] failed to patch {target.DeclaringType?.Name}.{target.Name}: {e.Message}");
+        }
+    }
+
+    private static MethodInfo GetPropertyGetter(Type type, string propName)
+    {
+        return TryGetPropertyGetter(type, propName) ?? throw new MissingMethodException(type.FullName, "get_" + propName);
+    }
+
+    private static MethodInfo? TryGetPropertyGetter(Type type, string propName)
+    {
+        var prop = type.GetProperty(propName, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+        return prop?.GetGetMethod(true);
+    }
+
+    private static void AllCharactersPostfix(ref IEnumerable<CharacterModel> __result)
+    {
+        var list = __result.ToList();
+        var dragonborn = ModelDb.Character<Dragonborn>();
+        if (!list.Contains(dragonborn)) list.Add(dragonborn);
+        __result = list;
+    }
+
+    private static bool CharacterPathPrefix(CharacterModel __instance, MethodBase __originalMethod, ref string __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        string name = __originalMethod.Name;
+        if (name.StartsWith("get_")) name = name.Substring(4);
+        if (CharacterPathMap.TryGetValue(name, out var factory))
+        {
+            __result = factory();
+            return false;
+        }
+        return true;
+    }
+
+    private static bool RunWonPrefix(CharacterModel __instance, ref Achievement __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        __result = Achievement.IroncladWin;
+        return false;
+    }
+
+    // ---------------- 角色美术 ----------------
+
+    private static bool CharacterIconTexturePrefix(CharacterModel __instance, ref Texture2D __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        var tex = DragonArt.Load("characters/icon");
+        if (tex == null) return true;
+        __result = tex;
+        return false;
+    }
+
+    private static bool CharacterIconOutlineTexturePrefix(CharacterModel __instance, ref Texture2D __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        var tex = DragonArt.Load("characters/icon_outline");
+        if (tex == null) return true;
+        __result = tex;
+        return false;
+    }
+
+    private static bool CharacterIconControlPrefix(CharacterModel __instance, ref Control __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        var tex = DragonArt.Load("characters/select_full");
+        var root = new Control { Name = "DragonbornIcon", MouseFilter = Control.MouseFilterEnum.Ignore };
+        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        if (tex != null)
+        {
+            var rect = new TextureRect
+            {
+                Name = "DragonbornPortrait",
+                Texture = tex,
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            };
+            rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+            root.AddChild(rect);
+            rect.Owner = root;
+        }
+        __result = root;
+        return false;
+    }
+
+    private static bool CreateVisualsPrefix(CharacterModel __instance, ref NCreatureVisuals __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        __result = new DragonbornVisuals();
+        return false;
+    }
+
+    private static void CreatureTriggerPostfix(NCreature __instance, string trigger)
+    {
+        try
+        {
+            if (__instance.Visuals is DragonbornVisuals v) v.PlayTrigger(trigger);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] creature trigger fx failed: " + e.Message);
+        }
+    }
+
+    private static void SelectButtonArtPostfix(NCharacterSelectButton __instance)
+    {
+        try
+        {
+            var charField = AccessTools.Field(typeof(NCharacterSelectButton), "_character");
+            var iconField = AccessTools.Field(typeof(NCharacterSelectButton), "_icon");
+            var iconAddField = AccessTools.Field(typeof(NCharacterSelectButton), "_iconAdd");
+            if (charField == null || iconField == null) return;
+            if (charField.GetValue(__instance) is not Dragonborn) return;
+            var tex = DragonArt.Load("characters/select");
+            if (tex == null) return;
+            if (iconField.GetValue(__instance) is TextureRect icon) icon.Texture = tex;
+            if (iconAddField?.GetValue(__instance) is TextureRect iconAdd) iconAdd.Texture = tex;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] select button art failed: " + e.Message);
+        }
+    }
+
+    // ---------------- 卡图 / Power / 遗物图标 ----------------
+
+    private static bool CardPortraitPrefix(CardModel __instance, ref Texture2D __result)
+    {
+        string? art = null;
+        if (__instance is DragonCard dc) art = dc.ArtFile;
+        else if (__instance is MonsterTreasureCard tc)
+        {
+            var portrait = DragonTreasureArt.GetPortrait(tc.MonsterEntry, tc.Theme);
+            if (portrait != null)
+            {
+                __result = portrait;
+                return false;
+            }
+            art = tc.ArtFile;
+        }
+        if (art != null)
+        {
+            var tex = DragonArt.Load("cards/" + art);
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool PotionImagePrefix(PotionModel __instance, ref Texture2D __result)
+    {
+        if (__instance is DragonPotion)
+        {
+            var tex = DragonArt.Load("potions/" + __instance.Id.Entry.ToLowerInvariant());
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool PotionOutlinePrefix(PotionModel __instance, ref Texture2D __result)
+    {
+        if (__instance is DragonPotion)
+        {
+            var tex = DragonArt.Load("potions/" + __instance.Id.Entry.ToLowerInvariant() + "_outline");
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ---------------- 百科大全 / 奖励界面 ----------------
+
+    // ---------------- 怪物意图显示 / 百科大全 / 奖励界面 ----------------
+
+    private static bool AttackIntentGetSingleDamagePrefix(AttackIntent __instance, IEnumerable<Creature> targets, Creature owner, ref int __result)
+    {
+        try
+        {
+            if (__instance?.DamageCalc == null || owner == null) return true;
+            var me = LocalContext.GetMe(owner.CombatState);
+            if (me == null || me.Creature == null) return true;
+            if (me.Creature.GetPower<DragonFlightPower>() == null) return true;
+
+            DragonFlightPower.IgnoreForIntentPreview = true;
+            try
+            {
+                decimal num = Hook.ModifyDamage(me.RunState, me.Creature.CombatState, me.Creature, owner,
+                    __instance.DamageCalc(), ValueProp.Move, null, null, ModifyDamageHookType.All,
+                    CardPreviewMode.None, out IEnumerable<AbstractModel> _);
+                __result = Math.Max(0, (int)num);
+                return false;
+            }
+            finally
+            {
+                DragonFlightPower.IgnoreForIntentPreview = false;
+            }
+        }
+        catch (Exception e)
+        {
+            DragonFlightPower.IgnoreForIntentPreview = false;
+            Log.Warn("[DragonbornMod] attack intent full damage failed: " + e.Message);
+            return true;
+        }
+    }
+
+    private static void NIntentUpdateVisualsPostfix(NIntent __instance)
+    {
+        try
+        {
+            var intent = AccessTools.Field(typeof(NIntent), "_intent")?.GetValue(__instance) as AttackIntent;
+            if (intent?.DamageCalc == null) return;
+            var owner = AccessTools.Field(typeof(NIntent), "_owner")?.GetValue(__instance) as Creature;
+            var label = AccessTools.Field(typeof(NIntent), "_valueLabel")?.GetValue(__instance) as MegaRichTextLabel;
+            if (owner == null || label == null || string.IsNullOrEmpty(label.Text)) return;
+
+            var me = LocalContext.GetMe(owner.CombatState);
+            if (me == null || me.Creature == null) return;
+            var flight = me.Creature.GetPower<DragonFlightPower>();
+            if (flight == null || flight.Amount <= 0) return;
+
+            var targets = AccessTools.Field(typeof(NIntent), "_targets")?.GetValue(__instance) as IEnumerable<Creature>
+                ?? Array.Empty<Creature>();
+            int full = intent.GetSingleDamage(targets, owner);
+            decimal halvedDec = Hook.ModifyDamage(me.RunState, me.Creature.CombatState, me.Creature, owner,
+                intent.DamageCalc(), ValueProp.Move, null, null, ModifyDamageHookType.All,
+                CardPreviewMode.None, out IEnumerable<AbstractModel> _);
+            int half = Math.Max(0, (int)halvedDec);
+            if (half >= full) return;
+
+            string halfText;
+            if (intent.Repeats > 1)
+            {
+                var loc = new LocString("intents", "FORMAT_DAMAGE_MULTI");
+                loc.Add("Damage", half);
+                loc.Add("Repeat", intent.Repeats);
+                halfText = loc.GetFormattedText();
+            }
+            else
+            {
+                var loc = new LocString("intents", "FORMAT_DAMAGE_SINGLE");
+                loc.Add("Damage", half);
+                halfText = loc.GetFormattedText();
+            }
+            if (string.IsNullOrEmpty(halfText)) return;
+            label.Text = $"{label.Text}（{halfText}）";
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] intent label patch failed: " + e.Message);
+        }
+    }
+
+    private static void CardLibraryGridReadyPostfix(NCardLibraryGrid __instance)
+    {
+        try
+        {
+            var field = AccessTools.Field(typeof(NCardLibraryGrid), "_allCards");
+            if (field?.GetValue(__instance) is not List<CardModel> all) return;
+            string category = ModelDb.GetCategory(typeof(CardModel));
+            foreach (var cardEntry in TreasureRegistry.MonsterToCard.Values.Distinct())
+            {
+                var card = ModelDb.GetByIdOrNull<CardModel>(new ModelId(category, cardEntry));
+                if (card != null && !all.Contains(card))
+                    all.Add(card);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] card library treasure registration failed: " + e.Message);
+        }
+    }
+
+    private static void CardLibraryReadyPostfix(NCardLibrary __instance)
+    {
+        try
+        {
+            var iron = AccessTools.Field(typeof(NCardLibrary), "_ironcladFilter")?.GetValue(__instance) as NCardPoolFilter;
+            if (iron == null) return;
+            var parent = iron.GetParent();
+            if (parent == null) return;
+
+            AddPoolFilter(__instance, iron, parent, "DragonbornPoolFilter", "characters/icon",
+                "POOL_DRAGONBORN_TIP", c => c.Pool is DragonbornCardPool && c is not MonsterTreasureCard, registerCharacter: true);
+            AddPoolFilter(__instance, iron, parent, "TreasureCardPoolFilter", "ui/vault_icon",
+                "POOL_TREASURE_TIP", c => c is MonsterTreasureCard, registerCharacter: false);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] card library filter setup failed: " + e.Message);
+        }
+    }
+
+    private static void AddPoolFilter(NCardLibrary lib, NCardPoolFilter template, Node parent, string filterName,
+        string iconPath, string locKey, Func<CardModel, bool> predicate, bool registerCharacter)
+    {
+        if (parent.GetNodeOrNull(filterName) != null) return;
+
+        var filter = (NCardPoolFilter)template.Duplicate();
+        filter.Name = filterName;
+        var imageNode = filter.GetNodeOrNull<Control>("Image");
+        if (imageNode != null && imageNode.Material != null)
+            imageNode.Material = (Material)imageNode.Material.Duplicate();
+        var icon = DragonArt.Load(iconPath);
+        if (icon != null && imageNode != null)
+        {
+            if (imageNode is TextureRect tr) tr.Texture = icon;
+            else if (imageNode is TextureButton tb) tb.TextureNormal = icon;
+            else
+            {
+                var inner = imageNode.FindChild("*", true, false) as TextureRect;
+                if (inner != null) inner.Texture = icon;
+            }
+        }
+        filter.Loc = new LocString("card_library", locKey);
+        parent.AddChild(filter);
+
+        var poolFiltersField = AccessTools.Field(typeof(NCardLibrary), "_poolFilters");
+        if (poolFiltersField?.GetValue(lib) is Dictionary<NCardPoolFilter, Func<CardModel, bool>> poolFilters)
+            poolFilters[filter] = predicate;
+        if (registerCharacter)
+        {
+            var charFiltersField = AccessTools.Field(typeof(NCardLibrary), "_cardPoolFilters");
+            if (charFiltersField?.GetValue(lib) is Dictionary<CharacterModel, NCardPoolFilter> charFilters)
+            {
+                try { charFilters[ModelDb.Character<Dragonborn>()] = filter; } catch { }
+            }
+        }
+        filter.Visible = true;
+        filter.Connect(NCardPoolFilter.SignalName.Toggled, Callable.From<NCardPoolFilter>(f => OnDragonbornPoolToggled(lib, f)));
+    }
+
+    private static void OnDragonbornPoolToggled(NCardLibrary lib, NCardPoolFilter filter)
+    {
+        try
+        {
+            AccessTools.Method(typeof(NCardLibrary), "UpdateCardPoolFilter")?.Invoke(lib, new object[] { filter });
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] card library filter toggle failed: " + e.Message);
+        }
+    }
+
+    private static void CardLibraryVisibilityPostfix(CardModel card, ref ModelVisibility __result)
+    {
+        if (card is DragonCard || card is MonsterTreasureCard)
+            __result = ModelVisibility.Visible;
+    }
+
+    private static bool CardLibraryShowDetailPrefix(NCardLibrary __instance, NCardHolder holder)
+    {
+        try
+        {
+            var card = holder.CardModel;
+            if (card is not DragonCard && card is not MonsterTreasureCard) return true;
+            var grid = AccessTools.Field(typeof(NCardLibrary), "_grid")?.GetValue(__instance) as NCardLibraryGrid;
+            if (grid == null) return true;
+            bool showUpgrades = AccessTools.Field(typeof(NCardLibrary), "_viewUpgrades")?.GetValue(__instance) is NLibraryStatTickbox tb && tb.IsTicked;
+            var seen = SaveManager.Instance.Progress.DiscoveredCards;
+            var list = grid.VisibleCards.Where(c => c is DragonCard || c is MonsterTreasureCard || seen.Contains(c.Id)).ToList();
+            int idx = list.IndexOf(card);
+            if (idx < 0)
+            {
+                list.Add(card);
+                idx = list.Count - 1;
+            }
+            NGame.Instance.GetInspectCardScreen().Open(list, idx, showUpgrades);
+            return false;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] card library detail failed: " + e.Message);
+            return true;
+        }
+    }
+
+    private static void RelicCollectionLoadNodesPrefix(object[] __args)
+    {
+        try
+        {
+            if (__args == null || __args.Length < 3) return;
+            if (__args[0] is IEnumerable<RelicModel> relics && __args[1] is HashSet<RelicModel> seen && __args[2] is HashSet<RelicModel> unlocked)
+            {
+                foreach (var r in relics)
+                {
+                    if (r is DragonRelic)
+                    {
+                        seen.Add(r);
+                        unlocked.Add(r);
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] relic collection visibility failed: " + e.Message);
+        }
+    }
+
+    private static void PotionLabLoadPrefix(object[] __args)
+    {
+        try
+        {
+            if (__args == null || __args.Length < 5) return;
+            foreach (var p in ModelDb.AllPotions)
+            {
+                if (p is not DragonPotion) continue;
+                if (__args[2] is HashSet<PotionModel> seen) seen.Add(p);
+                if (__args[4] is HashSet<PotionModel> unlocked) unlocked.Add(p);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] potion lab visibility failed: " + e.Message);
+        }
+    }
+
+    private static void TopBarInitializePostfix(NTopBar __instance, IRunState runState)
+    {
+        try
+        {
+            if (runState == null) return;
+            var me = LocalContext.GetMe(runState);
+            if (me?.Character is not Dragonborn) return;
+            DragonbornTreasure.EnsureForRun(runState);
+            DragonbornHud.AttachToTopBar(__instance);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] top bar initialize failed: " + e.Message);
+        }
+    }
+
+    private static void ModifyRewardsPostfix(IRunState runState, Player player, List<Reward> rewards, AbstractRoom? room)
+    {
+        try
+        {
+            if (runState == null || player == null || rewards == null) return;
+            if (player.Character is not Dragonborn) return;
+            if (room is not CombatRoom cr) return;
+            if (cr.RoomType != RoomType.Monster && cr.RoomType != RoomType.Elite && cr.RoomType != RoomType.Boss) return;
+            DragonbornTreasure.EnsureForRun(runState);
+            string tag = DragonbornTreasure.RoomTag(runState, cr);
+            int drop = DragonbornTreasure.GetCombatDrop(cr, player);
+            if (drop > 0)
+                rewards.Add(new TreasureEnergyReward(player, drop, tag));
+            foreach (var entry in DragonbornTreasure.GetOfferedCards(cr))
+                rewards.Add(new TreasureCardReward(player, entry));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] modify rewards failed: " + e.Message);
+        }
+    }
+
+    private static bool PowerIconTexturePrefix(PowerModel __instance, ref Texture2D __result)
+    {
+        if (__instance is DragonFlightPower)
+        {
+            var vanillaIcon = VanillaFlightIcon();
+            if (vanillaIcon != null)
+            {
+                __result = vanillaIcon;
+                return false;
+            }
+        }
+        if (__instance is DragonPower)
+        {
+            var tex = DragonArt.Load("powers/" + __instance.Id.Entry.ToLowerInvariant());
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Texture2D? VanillaFlightIcon()
+    {
+        try
+        {
+            string path = ImageHelper.GetImagePath("packed/modifiers/flight.png");
+            Texture2D? tex = null;
+            if (ResourceLoader.Exists(path))
+            {
+                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
+                if (tex == null || !GodotObject.IsInstanceValid(tex))
+                    tex = ResourceLoader.Load<Texture2D>(path);
+                if (tex != null && GodotObject.IsInstanceValid(tex))
+                    return tex;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] vanilla flight icon failed: " + e.Message);
+        }
+        return null;
+    }
+
+    private static bool RelicIconPrefix(RelicModel __instance, ref Texture2D __result)
+    {
+        if (__instance is DragonRelic)
+        {
+            var tex = DragonArt.Load("relics/" + __instance.Id.Entry.ToLowerInvariant());
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool RelicIconOutlinePrefix(RelicModel __instance, ref Texture2D __result)
+    {
+        if (__instance is DragonRelic)
+        {
+            var tex = DragonArt.Load("relics/" + __instance.Id.Entry.ToLowerInvariant() + "_outline");
+            if (tex != null)
+            {
+                __result = tex;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool PowerIconPrefix(PowerModel __instance, ref string __result)
+    {
+        if (__instance is DragonPower dp)
+        {
+            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + dp.PlaceholderIcon + ".tres");
+            return false;
+        }
+        return true;
+    }
+
+    private static void TranscendencePostfix(ref Dictionary<ModelId, CardModel> __result)
+    {
+        __result[ModelDb.Card<DragonbornBreath>().Id] = ModelDb.Card<DragonbornAncestralBreath>();
+    }
+
+    private static void RefinementPostfix(ref Dictionary<ModelId, RelicModel> __result)
+    {
+        __result[ModelDb.Relic<DragonbornBloodAmulet>().Id] = ModelDb.Relic<DragonbornAncientDragonSoul>();
+    }
+}

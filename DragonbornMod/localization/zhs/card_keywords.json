@@ -1,0 +1,16 @@
+{
+  "DRAGON_BURN.description": "角色回合结束时，立即受到等同层数的伤害（无视格挡）。不会自行衰减，没有层数上限。",
+  "DRAGON_BURN.title": "灼烧",
+  "DRAGON_ENERGY.description": "通过带标签的牌积攒。累计达到8点变身半人半龙，达到20点变身红龙。\n红龙形态后溢出的龙裔能量每回合最多3点转为格挡。",
+  "DRAGON_ENERGY.title": "龙裔能量",
+  "DRAGON_FLIGHT.description": "每层使下一次受到的攻击伤害减半。每次受到攻击后消耗1层，不会在回合结束时消失。\n已变身时，每回合开始时恢复至基础层数（阶段1为2层，阶段2为3层），不会累加。",
+  "DRAGON_FLIGHT.title": "飞行",
+  "DRAGON_MIGHT.description": "战斗中从宝库抽取或随机获得财宝卡。财宝卡不进入卡组，多带保留与消耗。\n战斗结束后可用财宝能量购买本场怪物的专属财宝卡。",
+  "DRAGON_MIGHT.title": "财宝",
+  "DRAGON_TREASURE.description": "战斗中从宝库抽取或随机获得财宝卡。财宝卡不进入卡组，多带保留与消耗。\n战斗结束后在搜刮环节拾取财宝卡：花3点财宝能量存入藏宝库。",
+  "DRAGON_TREASURE.title": "财宝",
+  "DRAGON_TREASURE_ENERGY.description": "龙裔跨关卡累积的资源，初始5点。\n战斗结束后的搜刮环节获得：普通战斗+1，精英与首领+2。\n在搜刮环节拾取怪物财宝卡时花费3点，存入藏宝库。",
+  "DRAGON_TREASURE_ENERGY.title": "财宝能量",
+  "DRAGON_VAULT.description": "存放龙裔所有财宝卡的宝库，财宝卡不会进入卡组。\n战斗中部分卡牌可从宝库抽取或随机获得财宝卡。\n点击顶部藏宝库图标可查看已收藏的财宝卡。",
+  "DRAGON_VAULT.title": "藏宝库"
+}

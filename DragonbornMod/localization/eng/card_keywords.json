@@ -1,0 +1,16 @@
+{
+  "DRAGON_BURN.description": "At the end of the player’s turn, immediately takes damage equal to its stacks (ignores Block). Does not decay and has no stack limit.",
+  "DRAGON_BURN.title": "Burn",
+  "DRAGON_ENERGY.description": "Gathered by tagged cards. At 8 you become Half-Dragon; at 20 you become a Red Dragon.\nIn Red Dragon Form, up to 3 overflow Dragon Energy per turn becomes Block.",
+  "DRAGON_ENERGY.title": "Dragon Energy",
+  "DRAGON_FLIGHT.description": "Each stack halves the next attack’s damage. Each attack received consumes 1 stack, not removed at end of turn.\nWhile transformed, restored to base Flight (2 in Stage 1, 3 in Stage 2) at each turn start instead of stacking.",
+  "DRAGON_FLIGHT.title": "Flight",
+  "DRAGON_MIGHT.description": "Draw or randomly gain Treasure cards from your Vault in combat. They never enter your deck and mostly have Retain and Exhaust.\nAfter combat, spend Treasure Energy to buy the Treasure cards of monsters you fought.",
+  "DRAGON_MIGHT.title": "Treasure",
+  "DRAGON_TREASURE.description": "Draw or randomly gain Treasure cards from your Vault in combat. They never enter your deck and mostly have Retain and Exhaust.\nAfter combat, take Treasure cards in the loot screen and spend 3 Treasure Energy to store them in your Vault.",
+  "DRAGON_TREASURE.title": "Treasure",
+  "DRAGON_TREASURE_ENERGY.description": "A cross-stage resource for the Dragonborn, starting at 5.\nGained in the post-combat loot screen: +1 from normal combats, +2 from elites and bosses.\nSpend 3 to take a monster’s Treasure card from the loot screen into your Vault.",
+  "DRAGON_TREASURE_ENERGY.title": "Treasure Energy",
+  "DRAGON_VAULT.description": "Stores all of the Dragonborn’s Treasure cards. Treasure cards never enter your deck.\nSome cards draw or randomly gain Treasure cards from the Vault in combat.\nClick the Vault icon in the top bar to view your collection.",
+  "DRAGON_VAULT.title": "Vault"
+}

@@ -1,0 +1,45 @@
+# ModCraft project gitignore
+
+# Build outputs
+build/
+build-output/
+build_output/
+dist/
+deploy/
+exports/
+DragonbornMod/bin/
+DragonbornMod/obj/
+*.pak
+*.zip
+*.user
+*.suo
+
+# ModCraft / local workspace
+.modcraft/
+node_modules/
+modcraft-notes/
+agent/
+backups/
+chat/
+inputs/
+scratch/
+scratch-data/
+scratch-loc/
+logs/
+assets/
+__pycache__/
+.venv/
+*.log
+*.tmp
+*.temp
+
+# IDE files
+*.swp
+*.swo
+*~
+.vs/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

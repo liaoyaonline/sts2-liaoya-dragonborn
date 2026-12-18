@@ -1,0 +1,10 @@
+{
+  "DRAGONBORN_BLOOD_POTION.description": "Gain 3 [gold]Dragon Energy[/gold].",
+  "DRAGONBORN_BLOOD_POTION.title": "Blood Potion",
+  "DRAGONBORN_FLAME_POTION.description": "Apply 4 [gold]Burn[/gold] to ALL enemies.",
+  "DRAGONBORN_FLAME_POTION.title": "Flame Potion",
+  "DRAGONBORN_GREED_POTION.description": "Gain 2 [gold]Treasure Energy[/gold] (persists across floors).",
+  "DRAGONBORN_GREED_POTION.title": "Greed Potion",
+  "DRAGONBORN_WING_POTION.description": "Gain 2 [gold]Flight[/gold].",
+  "DRAGONBORN_WING_POTION.title": "Wing Potion"
+}

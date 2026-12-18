@@ -1,0 +1,4 @@
+{
+  "TREASURE_CARD": "将财宝卡「{CardName}」存入藏宝库（花费{Cost}点财宝能量）",
+  "TREASURE_ENERGY": "财宝能量 +{Amount}"
+}

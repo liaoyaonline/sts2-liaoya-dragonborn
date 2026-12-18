@@ -1,0 +1,59 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using DragonbornMod.Core;
+using DragonbornMod.Cards;
+
+namespace DragonbornMod.Relics;
+
+/// <summary>苍穹之翼：你的基础飞行层数额外+1（在 DragonbornRules.GetBaseFlight 中结算）。</summary>
+public sealed class DragonbornSkyWing : DragonRelic
+{
+    public override RelicRarity Rarity => RelicRarity.Rare;
+}
+
+/// <summary>红龙之心：变身阈值各降低2点（逻辑在 DragonbornRules.GetStage1Threshold/GetStage2Threshold）。</summary>
+public sealed class DragonbornRedDragonHeart : DragonRelic
+{
+    public override RelicRarity Rarity => RelicRarity.Rare;
+}
+
+/// <summary>战利品王座：战斗胜利时额外获得 1 点财宝能量（逻辑在 DragonbornTreasure.SettleCombat）。</summary>
+public sealed class DragonbornSpoilsThrone : DragonRelic
+{
+    public override RelicRarity Rarity => RelicRarity.Rare;
+}
+
+/// <summary>不灭余火：每场战斗一次，进入红龙形态时对所有敌人施加4层灼烧并立即触发一次。</summary>
+public sealed class DragonbornImmortalEmber : DragonRelic, IRelicTransformListener
+{
+    public override RelicRarity Rarity => RelicRarity.Rare;
+    private bool _used;
+
+    public override Task BeforeCombatStart()
+    {
+        _used = false;
+        return Task.CompletedTask;
+    }
+
+    public async Task OnTransformAsync(PlayerChoiceContext ctx, int newStage)
+    {
+        if (_used || newStage < 2) return;
+        _used = true;
+        var me = base.Owner.Creature;
+        var state = me.CombatState;
+        if (state == null) return;
+        Flash();
+        var enemies = state.HittableEnemies.ToList();
+        foreach (var e in enemies)
+            await DragonbornRules.ApplyBurnAsync(e, 4, me, fromTaggedCard: false);
+        foreach (var e in enemies)
+        {
+            if (e.IsAlive) await DragonbornRules.TriggerBurnOnceAsync(e);
+        }
+    }
+}

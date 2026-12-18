@@ -1,0 +1,11 @@
+{
+  "id": "DragonbornMod",
+  "name": "龙裔 Dragonborn",
+  "author": "ModCraft",
+  "description": "新增可选角色「龙裔」：积攒龙裔能量完成半人半龙与红龙变身，掌握灼烧、飞行与财宝收集之力。", 
+  "version": "0.6.2",
+  "has_dll": true,
+  "has_pck": false,
+  "affects_gameplay": true,
+  "min_game_version": "0.111.1"
+}

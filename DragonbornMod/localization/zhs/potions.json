@@ -1,0 +1,10 @@
+{
+  "DRAGONBORN_BLOOD_POTION.description": "获得3点[gold]龙裔能量[/gold]。",
+  "DRAGONBORN_BLOOD_POTION.title": "龙血药剂",
+  "DRAGONBORN_FLAME_POTION.description": "对所有敌人施加4层[gold]灼烧[/gold]。",
+  "DRAGONBORN_FLAME_POTION.title": "烈焰药剂",
+  "DRAGONBORN_GREED_POTION.description": "获得2点[gold]财宝能量[/gold]（跨关卡保留）。",
+  "DRAGONBORN_GREED_POTION.title": "贪婪药剂",
+  "DRAGONBORN_WING_POTION.description": "获得2层[gold]飞行[/gold]。",
+  "DRAGONBORN_WING_POTION.title": "龙翼药剂"
+}
