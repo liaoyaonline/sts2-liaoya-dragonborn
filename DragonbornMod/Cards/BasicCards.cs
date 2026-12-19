@@ -12,7 +12,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>龙爪击：1费 6（8）伤。</summary>
+/// <summary>攻击：1费 6（8）伤。</summary>
 public sealed class DragonbornClawStrike : DragonCard
 {
     public override string ArtFile => "claw";
@@ -33,7 +33,7 @@ public sealed class DragonbornClawStrike : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>龙鳞防御：1费 5（8）格挡。</summary>
+/// <summary>防御：1费 5（8）格挡。</summary>
 public sealed class DragonbornScaleDefend : DragonCard
 {
     public override string ArtFile => "scales";

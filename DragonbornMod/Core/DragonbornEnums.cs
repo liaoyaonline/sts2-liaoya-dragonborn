@@ -12,5 +12,6 @@ public enum DragonLabel
     Burn = 1 << 3,
     Flight = 1 << 4,
     Treasure = 1 << 5,
-    RedDragonBlood = 1 << 6
+    RedDragonBlood = 1 << 6,
+    DragonBlaze = 1 << 7
 }

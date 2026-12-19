@@ -59,7 +59,24 @@ public sealed class DragonbornCardPool : CardPoolModel
             ModelDb.Card<DragonbornRedDragonDread>(),
             ModelDb.Card<DragonbornLegionOverlord>(),
             // 先古
-            ModelDb.Card<DragonbornAncestralBreath>()
+            ModelDb.Card<DragonbornAncestralBreath>(),
+            // 龙炎体系（新增 9 张）
+            ModelDb.Card<DragonbornScorch>(),
+            ModelDb.Card<DragonbornBurst>(),
+            ModelDb.Card<DragonbornPierce>(),
+            ModelDb.Card<DragonbornDragonScale>(),
+            ModelDb.Card<DragonbornDragonNest>(),
+            ModelDb.Card<DragonbornFireMonarch>(),
+            ModelDb.Card<DragonbornAscensionRitual>(),
+            ModelDb.Card<DragonbornFireSnake>(),
+            ModelDb.Card<DragonbornFlameGiant>(),
+            // 财宝流（新增 6 张）
+            ModelDb.Card<DragonbornTreasureTempering>(),
+            ModelDb.Card<DragonbornDraconicClaim>(),
+            ModelDb.Card<DragonbornEmberRecovery>(),
+            ModelDb.Card<DragonbornTreasureBounty>(),
+            ModelDb.Card<DragonbornOfferingOfPower>(),
+            ModelDb.Card<DragonbornTreasureResonance>()
         };
     }
 }

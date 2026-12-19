@@ -32,10 +32,28 @@ public abstract class DragonCard : CardModel
 
     protected bool IsRedDragonForm => base.Owner?.Creature is Creature c && DragonbornRules.GetStage(c) >= 2;
 
+    protected bool TryGetMe(out Creature me)
+    {
+        Creature? c = base.Owner?.Creature;
+        if (c != null && c.IsAlive)
+        {
+            me = c;
+            return true;
+        }
+        me = null!;
+        return false;
+    }
+
     protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));
     protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
     protected static IHoverTip TipFlight => new HoverTip(new LocString("card_keywords", "DRAGON_FLIGHT.title"), new LocString("card_keywords", "DRAGON_FLIGHT.description"));
     protected static IHoverTip TipTreasure => new HoverTip(new LocString("card_keywords", "DRAGON_TREASURE.title"), new LocString("card_keywords", "DRAGON_TREASURE.description"));
+    protected static IHoverTip TipDragonBlaze => new HoverTip(new LocString("powers", "DRAGON_BLAZE_POWER.title"), new LocString("powers", "DRAGON_BLAZE_POWER.description"));
+    protected static IHoverTip TipScorch => new HoverTip(new LocString("powers", "DRAGON_SCORCH_POWER.title"), new LocString("powers", "DRAGON_SCORCH_POWER.description"));
+    protected static IHoverTip TipBurst => new HoverTip(new LocString("powers", "DRAGON_BURST_POWER.title"), new LocString("powers", "DRAGON_BURST_POWER.description"));
+    protected static IHoverTip TipPierce => new HoverTip(new LocString("powers", "DRAGON_PIERCE_POWER.title"), new LocString("powers", "DRAGON_PIERCE_POWER.description"));
+    protected static IHoverTip TipDragonScale => new HoverTip(new LocString("powers", "DRAGON_SCALE_SHIELD_POWER.title"), new LocString("powers", "DRAGON_SCALE_SHIELD_POWER.description"));
+    protected static IHoverTip TipRitual => new HoverTip(new LocString("card_keywords", "DRAGON_ASCENSION_RITE.title"), new LocString("card_keywords", "DRAGON_ASCENSION_RITE.description"));
 
     protected Task AddDragonEnergyAsync(int amount)
     {

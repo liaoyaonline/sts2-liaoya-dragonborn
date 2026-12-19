@@ -231,6 +231,15 @@ public abstract class MonsterTreasureCard : CardModel
 
     private int V(string key) => base.DynamicVars[key].IntValue;
 
+    /// <summary>财宝卡升级：按占位配置提高所有动态数值，使“升级版本”具有实际强化。</summary>
+    protected override void OnUpgrade()
+    {
+        int bonus = TreasureFlowConfig.TreasureCardUpgradeBonus;
+        if (bonus <= 0) return;
+        foreach (var key in base.DynamicVars.Keys.ToList())
+            base.DynamicVars[key].UpgradeValueBy(bonus);
+    }
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;

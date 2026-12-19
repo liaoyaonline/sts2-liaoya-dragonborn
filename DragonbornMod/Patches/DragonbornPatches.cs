@@ -7,11 +7,13 @@ using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Achievements;
 using MegaCrit.Sts2.Core.Assets;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Helpers;
@@ -127,10 +129,18 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.SetAnimationTrigger)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureTriggerPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(Creature), nameof(Creature.GainBlockInternal)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureGainBlockPostfix)));
+        SafePatch(harmony, GetPropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureHoverTipsPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "Init"),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SelectButtonArtPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "UnlockIfPossible"),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SelectButtonArtPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectScreen), nameof(NCharacterSelectScreen.SelectCharacter)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterSelectBgPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectScreen), "DoRandomCharacterChange"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterSelectRandomBgPostfix)));
 
         // ---- 药水图标 ----
         SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.Image)),
@@ -165,6 +175,14 @@ public static class DragonbornPatches
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TopBarInitializePostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(Hook), nameof(Hook.ModifyRewards)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(ModifyRewardsPostfix)));
+
+        // ---- 战斗左下角财宝堆入口 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NCombatUi), nameof(NCombatUi.Activate)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatUiActivatePostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Disable)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesDisablePostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Enable)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesEnablePostfix)));
 
         harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
@@ -302,6 +320,21 @@ public static class DragonbornPatches
         }
     }
 
+    private static void CreatureGainBlockPostfix(Creature __instance, decimal amount)
+    {
+        try
+        {
+            if (__instance == null || amount <= 0m) return;
+            if (__instance.Player?.Character is not Dragonborn) return;
+            var node = __instance.GetCreatureNode();
+            if (node?.Visuals is DragonbornVisuals v) v.PlayBlock();
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] creature block fx failed: " + e.Message);
+        }
+    }
+
     private static void SelectButtonArtPostfix(NCharacterSelectButton __instance)
     {
         try
@@ -320,6 +353,65 @@ public static class DragonbornPatches
         {
             Log.Warn("[DragonbornMod] select button art failed: " + e.Message);
         }
+    }
+
+    private static void CharacterSelectBgPostfix(NCharacterSelectScreen __instance, NCharacterSelectButton charSelectButton)
+    {
+        try
+        {
+            if (charSelectButton == null || charSelectButton.IsLocked) return;
+            if (charSelectButton.Character is not Dragonborn) return;
+            ReplaceDragonbornSelectBg(__instance);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] select background failed: " + e.Message);
+        }
+    }
+
+    private static void CharacterSelectRandomBgPostfix(NCharacterSelectScreen __instance, Player player)
+    {
+        try
+        {
+            if (player?.Character is not Dragonborn) return;
+            ReplaceDragonbornSelectBg(__instance);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] random select background failed: " + e.Message);
+        }
+    }
+
+    private static void ReplaceDragonbornSelectBg(NCharacterSelectScreen screen)
+    {
+        var bg = AccessTools.Field(typeof(NCharacterSelectScreen), "_bgContainer")?.GetValue(screen) as Control;
+        if (bg == null) return;
+        var tex = DragonArt.Load("characters/select_bg");
+        if (tex == null) return;
+
+        foreach (Node child in bg.GetChildren())
+        {
+            bg.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        var rect = new TextureRect
+        {
+            Name = "DragonbornSelectBgImage",
+            Texture = tex,
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        rect.AnchorLeft = 0f;
+        rect.AnchorTop = 0f;
+        rect.AnchorRight = 1f;
+        rect.AnchorBottom = 1f;
+        rect.OffsetLeft = 0f;
+        rect.OffsetTop = 0f;
+        rect.OffsetRight = 0f;
+        rect.OffsetBottom = 0f;
+        bg.AddChild(rect);
     }
 
     // ---------------- 卡图 / Power / 遗物图标 ----------------
@@ -641,6 +733,32 @@ public static class DragonbornPatches
         }
     }
 
+    private static void CombatUiActivatePostfix(NCombatUi __instance, CombatState state)
+    {
+        try
+        {
+            if (__instance == null || state == null) return;
+            var me = LocalContext.GetMe(state);
+            if (me?.Character is not Dragonborn) return;
+            DragonbornTreasure.BeginCombatHeap(me);
+            DragonbornHeapHud.AttachToCombat(__instance, me);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] combat heap setup failed: " + e.Message);
+        }
+    }
+
+    private static void CombatPilesDisablePostfix(NCombatPilesContainer __instance)
+    {
+        DragonbornHeapHud.SetCombatButtonsEnabled(__instance, false);
+    }
+
+    private static void CombatPilesEnablePostfix(NCombatPilesContainer __instance)
+    {
+        DragonbornHeapHud.SetCombatButtonsEnabled(__instance, true);
+    }
+
     private static void ModifyRewardsPostfix(IRunState runState, Player player, List<Reward> rewards, AbstractRoom? room)
     {
         try
@@ -660,6 +778,27 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             Log.Warn("[DragonbornMod] modify rewards failed: " + e.Message);
+        }
+    }
+
+    private static void CreatureHoverTipsPostfix(Creature __instance, ref IEnumerable<IHoverTip> __result)
+    {
+        try
+        {
+            if (__instance == null || !__instance.IsMonster) return;
+            string? cardEntry = DragonbornTreasure.GetMonsterTreasureEntry(__instance);
+            if (cardEntry == null) return;
+            var card = DragonbornTreasure.GetCardModel(cardEntry);
+            if (card == null) return;
+            var tip = new CardHoverTip(card);
+            var list = (__result ?? Array.Empty<IHoverTip>()).ToList();
+            if (!list.Any(t => string.Equals(t.Id, tip.Id, StringComparison.Ordinal)))
+                list.Add(tip);
+            __result = list;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] creature hover tips patch failed: " + e.Message);
         }
     }
 

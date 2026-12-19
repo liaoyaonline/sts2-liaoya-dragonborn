@@ -7,7 +7,7 @@ using DragonbornMod.Core;
 
 namespace DragonbornMod.Powers;
 
-/// <summary>贪婪之龙：每回合开始时，从宝库随机获得 Amount 张财宝卡加入手牌。</summary>
+/// <summary>贪婪之龙：每回合开始时，从财宝堆随机获得 Amount 张财宝卡加入手牌。</summary>
 public sealed class ExpandLegionPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -18,7 +18,7 @@ public sealed class ExpandLegionPower : DragonPower
     {
         if (side != CombatSide.Player || !participants.Contains(Owner)) return;
         if (Amount <= 0 || !Owner.IsAlive) return;
-        if (DragonbornTreasure.Vault.Count == 0) return;
+        if (DragonbornTreasure.Heap.Count == 0) return;
         Flash();
         await DragonbornTreasure.GainRandomAsync(Owner, DragonbornRules.Ctx(), Amount);
     }

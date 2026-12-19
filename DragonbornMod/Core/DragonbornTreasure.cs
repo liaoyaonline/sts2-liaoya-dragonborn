@@ -10,14 +10,31 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using DragonbornMod.Powers;
 using DragonbornMod.Relics;
 
 namespace DragonbornMod.Core;
+
+/// <summary>财宝堆条目：记录财宝卡条目与当前升级状态；与藏宝库完全独立。</summary>
+public readonly struct TreasureHeapEntry
+{
+    public string CardEntry { get; }
+    public bool Upgraded { get; }
+
+    public TreasureHeapEntry(string cardEntry, bool upgraded = false)
+    {
+        CardEntry = cardEntry ?? "";
+        Upgraded = upgraded;
+    }
+}
 
 public static class DragonbornTreasure
 {
@@ -35,11 +52,16 @@ public static class DragonbornTreasure
 
     private static string _runKey = "";
     private static readonly List<string> VaultEntries = new List<string>();
+    // 财宝堆：每场战斗开始时从藏宝库深拷贝出的独立快照（重复条目表示数量）。
+    // 当前藏宝库数据仅包含卡牌 ID 列表（无额外强化/状态字段）；此列表与藏宝库完全分离，
+    // 对财宝堆的增删改不会回写藏宝库或存档。升级状态仅保存在本场战斗的财宝堆条目中。
+    private static readonly List<TreasureHeapEntry> HeapEntries = new List<TreasureHeapEntry>();
     private static readonly List<string> ClaimedTags = new List<string>();
     private static readonly Random Rng = new Random();
 
     public static int Energy { get; private set; }
     public static IReadOnlyList<string> Vault => VaultEntries;
+    public static IReadOnlyList<TreasureHeapEntry> Heap => HeapEntries;
     public static string RunKey => _runKey;
 
     private static string FilePath => Path.Combine(OS.GetUserDataDir(), "dragonborn_treasure.json");
@@ -64,6 +86,7 @@ public static class DragonbornTreasure
         _runKey = key;
         Energy = InitialEnergy;
         VaultEntries.Clear();
+        HeapEntries.Clear();
         ClaimedTags.Clear();
 
         try
@@ -104,6 +127,92 @@ public static class DragonbornTreasure
             Log.Warn("[DragonbornMod] treasure save failed: " + e.Message);
         }
         DragonbornHud.RefreshAll();
+        DragonbornHeapHud.RefreshAll();
+    }
+
+    /// <summary>对战开始时从藏宝库深拷贝一份财宝堆快照；后续对财宝堆的增删/升级不影响藏宝库。</summary>
+    public static void BeginCombatHeap(Player? player)
+    {
+        EnsureForRun(player?.RunState);
+        HeapEntries.Clear();
+        HeapEntries.AddRange(VaultEntries.Select(e => new TreasureHeapEntry(e, false)));
+        Log.Info($"[DragonbornMod] heap initialized from vault with {HeapEntries.Count} card(s)");
+        DragonbornHeapHud.RefreshAll();
+    }
+
+    public static bool AddHeapEntry(string cardEntry, bool upgraded = false)
+        => AddHeapEntry(new TreasureHeapEntry(cardEntry, upgraded));
+
+    public static bool AddHeapEntry(TreasureHeapEntry entry)
+    {
+        if (string.IsNullOrEmpty(entry.CardEntry)) return false;
+        HeapEntries.Add(entry);
+        DragonbornHeapHud.RefreshAll();
+        return true;
+    }
+
+    public static bool RemoveHeapEntry(string cardEntry)
+    {
+        int index = HeapEntries.FindIndex(e => e.CardEntry == cardEntry);
+        if (index < 0) return false;
+        HeapEntries.RemoveAt(index);
+        DragonbornHeapHud.RefreshAll();
+        return true;
+    }
+
+    public static bool RemoveHeapEntryAt(int index)
+    {
+        if (index < 0 || index >= HeapEntries.Count) return false;
+        HeapEntries.RemoveAt(index);
+        DragonbornHeapHud.RefreshAll();
+        return true;
+    }
+
+    public static void ClearHeap()
+    {
+        HeapEntries.Clear();
+        DragonbornHeapHud.RefreshAll();
+    }
+
+    /// <summary>将财宝堆中所有财宝卡标记为已升级；只影响本场财宝堆，不影响藏宝库。</summary>
+    public static int UpgradeAllHeap()
+    {
+        int upgraded = 0;
+        for (int i = 0; i < HeapEntries.Count; i++)
+        {
+            if (HeapEntries[i].Upgraded) continue;
+            HeapEntries[i] = new TreasureHeapEntry(HeapEntries[i].CardEntry, true);
+            upgraded++;
+        }
+        if (upgraded > 0)
+            DragonbornHeapHud.RefreshAll();
+        return upgraded;
+    }
+
+    /// <summary>随机取出一张财宝堆条目并从财宝堆移除（不影响藏宝库）。</summary>
+    public static TreasureHeapEntry? TakeRandomEntry()
+    {
+        if (HeapEntries.Count == 0) return null;
+        int index = Rng.Next(HeapEntries.Count);
+        var entry = HeapEntries[index];
+        HeapEntries.RemoveAt(index);
+        DragonbornHeapHud.RefreshAll();
+        return entry;
+    }
+
+    /// <summary>获取怪物对应的财宝卡条目（用于卡牌效果与怪物悬浮预览）。</summary>
+    public static string? GetMonsterTreasureEntry(Creature? enemy)
+    {
+        try
+        {
+            string? entry = enemy?.Monster?.Id.Entry?.ToUpperInvariant();
+            if (entry == null) return null;
+            return TreasureRegistry.MonsterToCard.TryGetValue(entry, out var cardEntry) ? cardEntry : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public static void AddEnergy(int amount)
@@ -202,23 +311,90 @@ public static class DragonbornTreasure
         return GetCardModel(cardEntry)?.Title ?? cardEntry;
     }
 
-    private static string? PickRandomEntry()
+    /// <summary>创建一张财宝卡实例；upgraded=true 时创建为已升级状态。</summary>
+    public static CardModel? CreateTreasureCard(Player? player, string cardEntry, bool upgraded)
     {
-        if (VaultEntries.Count == 0) return null;
-        return VaultEntries[Rng.Next(VaultEntries.Count)];
+        if (player == null || string.IsNullOrEmpty(cardEntry)) return null;
+        try
+        {
+            var canonical = GetCardModel(cardEntry);
+            if (canonical == null) return null;
+            var state = player.Creature.CombatState;
+            if (state == null) return null;
+            var card = state.CreateCard(canonical, player);
+            if (upgraded) UpgradeCard(card);
+            return card;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] create treasure card failed (" + cardEntry + "): " + e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>将卡牌升级到当前升级等级上限（用于复制升级版本与财宝堆展示）。</summary>
+    public static void UpgradeCard(CardModel? card)
+    {
+        if (card == null) return;
+        try
+        {
+            if (card.IsUpgradable)
+            {
+                card.UpgradeInternal(silent: true);
+                card.FinalizeUpgradeInternal();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] upgrade treasure card failed: " + e.Message);
+        }
+    }
+
+    /// <summary>获取财宝堆条目用于界面展示的卡牌模型（保留升级状态）。</summary>
+    public static CardModel? GetDisplayModel(TreasureHeapEntry entry, Player? owner = null)
+    {
+        var model = GetCardModel(entry.CardEntry);
+        if (model == null) return null;
+        try
+        {
+            var mutable = model.ToMutable();
+            if (entry.Upgraded) UpgradeCard(mutable);
+            if (owner != null) mutable.Owner = owner;
+            return mutable;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] treasure display setup failed: " + e.Message);
+            return model;
+        }
+    }
+
+    private static TreasureHeapEntry? PickRandomEntry()
+    {
+        if (HeapEntries.Count == 0) return null;
+        return HeapEntries[Rng.Next(HeapEntries.Count)];
     }
 
     public static async Task<int> GainRandomAsync(Creature me, PlayerChoiceContext ctx, int count)
     {
         if (me == null || !me.IsAlive || count <= 0) return 0;
         EnsureForRun(me.Player?.RunState);
-        if (VaultEntries.Count == 0) return 0;
+        if (HeapEntries.Count == 0)
+        {
+            NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
+            return 0;
+        }
         int wanted = count + (me.HasPower<LegionOverlordPower>() ? 1 : 0);
-        var picks = new List<string>();
+        var picks = new List<TreasureHeapEntry>();
         for (int i = 0; i < wanted; i++)
         {
             var pick = PickRandomEntry();
-            if (pick != null) picks.Add(pick);
+            if (pick.HasValue) picks.Add(pick.Value);
+        }
+        if (picks.Count == 0)
+        {
+            NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
+            return 0;
         }
         return await AddPicksToHandAsync(me, ctx, picks);
     }
@@ -227,15 +403,45 @@ public static class DragonbornTreasure
     {
         if (me == null || !me.IsAlive || count <= 0) return 0;
         EnsureForRun(me.Player?.RunState);
-        if (VaultEntries.Count == 0) return 0;
+        if (HeapEntries.Count == 0)
+        {
+            NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
+            return 0;
+        }
         int wanted = count + (me.HasPower<LegionOverlordPower>() ? 1 : 0);
-        var picks = new List<string>();
-        for (int i = 0; i < VaultEntries.Count && picks.Count < wanted; i++)
-            picks.Add(VaultEntries[i]);
+        var picks = new List<TreasureHeapEntry>();
+        for (int i = 0; i < HeapEntries.Count && picks.Count < wanted; i++)
+            picks.Add(HeapEntries[i]);
+        if (picks.Count < wanted)
+        {
+            Log.Info($"[DragonbornMod] treasure heap short: requested {wanted}, available {picks.Count}");
+            NotifyHeapFailure(me, "DRAGON_HEAP_SHORT");
+        }
         return await AddPicksToHandAsync(me, ctx, picks);
     }
 
-    private static async Task<int> AddPicksToHandAsync(Creature me, PlayerChoiceContext ctx, List<string> picks)
+    public static void NotifyHeapEmpty(Creature? me) => NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
+
+    public static void NotifyNoMonsterTreasure(Creature? me) => NotifyHeapFailure(me, "DRAGON_NO_MONSTER_TREASURE");
+
+    private static void NotifyHeapFailure(Creature? me, string locKey)
+    {
+        try
+        {
+            string text = new LocString("card_keywords", locKey).GetFormattedText();
+            Log.Info("[DragonbornMod] treasure draw failed: " + text);
+            if (me == null || !me.IsAlive) return;
+            var bubble = NThoughtBubbleVfx.Create(text, me, 2.0);
+            if (bubble == null) return;
+            NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(bubble);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] treasure failure hint failed: " + e.Message);
+        }
+    }
+
+    private static async Task<int> AddPicksToHandAsync(Creature me, PlayerChoiceContext ctx, List<TreasureHeapEntry> picks)
     {
         var player = me.Player;
         var state = me.CombatState;
@@ -243,13 +449,13 @@ public static class DragonbornTreasure
         var cards = new List<CardModel>();
         foreach (var entry in picks)
         {
-            var canonical = GetCardModel(entry);
-            if (canonical == null)
+            var card = CreateTreasureCard(player, entry.CardEntry, entry.Upgraded);
+            if (card == null)
             {
-                Log.Warn("[DragonbornMod] treasure card not found: " + entry);
+                Log.Warn("[DragonbornMod] treasure card not found: " + entry.CardEntry);
                 continue;
             }
-            cards.Add(state.CreateCard(canonical, player));
+            cards.Add(card);
         }
         if (cards.Count == 0) return 0;
         await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, player);

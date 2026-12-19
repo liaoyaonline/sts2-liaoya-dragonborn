@@ -3,8 +3,8 @@ import json, pathlib
 ROOT = pathlib.Path('DragonbornMod/localization')
 
 cards_zh = {
- "DRAGONBORN_CLAW_STRIKE": ("龙爪击", "造成{Damage:diff()}点伤害。"),
- "DRAGONBORN_SCALE_DEFEND": ("龙鳞防御", "获得{Block:diff()}点[gold]格挡[/gold]。"),
+ "DRAGONBORN_CLAW_STRIKE": ("攻击", "造成{Damage:diff()}点伤害。"),
+ "DRAGONBORN_SCALE_DEFEND": ("防御", "获得{Block:diff()}点[gold]格挡[/gold]。"),
  "DRAGONBORN_BREATH": ("龙息", "造成{Damage:diff()}点伤害。\n施加{DragonBurnPower:diff()}层[gold]灼烧[/gold]。"),
  "DRAGONBORN_GATHER_ENERGY": ("凝神蓄能", "获得{DragonEnergyPower:diff()}点[gold]龙裔能量[/gold]。"),
  "DRAGONBORN_TRIAL_BREATH": ("试炼吐息", "获得{DragonEnergyPower:diff()}点[gold]龙裔能量[/gold]。"),
