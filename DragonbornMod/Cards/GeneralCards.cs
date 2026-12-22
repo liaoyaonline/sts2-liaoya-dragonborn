@@ -66,8 +66,7 @@ public sealed class DragonbornTailSweep : DragonCard
     public override string PlaceholderArt => "aggression";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(3m, ValueProp.Move),
-        new HitCountVar(2)
+        new DamageVar(3m, ValueProp.Move)
     };
 
     public DragonbornTailSweep() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
@@ -75,7 +74,7 @@ public sealed class DragonbornTailSweep : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int hits = base.DynamicVars.HitCount.IntValue;
+        const int hits = 2;
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).WithHitCount(hits).FromCard(this, cardPlay)
             .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
         await ApplyStageBurnOnHitAsync(cardPlay.Target, hits);

@@ -75,7 +75,7 @@
   "DRAGONBORN_SKY_DIVE.title": "Sky Dive",
   "DRAGONBORN_SPREAD_FIRE.description": "Apply half of the target's [gold]Burn[/gold] (rounded down, max 5) to all other enemies.",
   "DRAGONBORN_SPREAD_FIRE.title": "Spread Fire",
-  "DRAGONBORN_TAIL_SWEEP.description": "Deal {Damage:diff()} damage {HitCount:choose(2):twice|{HitCount:diff()} times}.",
+  "DRAGONBORN_TAIL_SWEEP.description": "Deal {Damage:diff()} damage 2 times.",
   "DRAGONBORN_TAIL_SWEEP.title": "Tail Sweep",
   "DRAGONBORN_TRIAL_BREATH.description": "Gain {DragonEnergyPower:diff()} [gold]Dragon Energy[/gold].",
   "DRAGONBORN_TRIAL_BREATH.title": "Trial Breath",

@@ -37,8 +37,10 @@ public static class DragonbornHud
     {
         try
         {
-            if (topBar == null || topBar.RightContainer == null) return;
-            if (topBar.RightContainer.GetNodeOrNull("DragonbornTreasureHud") != null) return;
+            if (topBar == null) return;
+            var right = GetTopBarRightContainer(topBar);
+            if (right == null) return;
+            if (right.GetNodeOrNull("DragonbornTreasureHud") != null) return;
 
             var box = new HBoxContainer { Name = "DragonbornTreasureHud" };
             box.AddThemeConstantOverride("separation", 12);
@@ -121,7 +123,6 @@ public static class DragonbornHud
             Refreshers.Add(Refresh);
             box.TreeExiting += () => Refreshers.Remove(Refresh);
 
-            var right = topBar.RightContainer;
             right.AddChild(box);
             var map = topBar.Map;
             if (map != null && map.GetParent() == right)
@@ -131,6 +132,36 @@ public static class DragonbornHud
         {
             Log.Warn("[DragonbornMod] top bar hud failed: " + e.Message);
         }
+    }
+
+    private static Control? GetTopBarRightContainer(NTopBar topBar)
+    {
+        // v0.115.x 有公开属性 RightContainer；v0.111.1 没有该属性，但场景节点或 Map/Potion 父容器仍可用。
+        try
+        {
+            var node = topBar.GetNodeOrNull<Control>("RightAlignedStuff");
+            if (node != null) return node;
+        }
+        catch { }
+        try
+        {
+            var prop = typeof(NTopBar).GetProperty("RightContainer", BindingFlags.Public | BindingFlags.Instance);
+            if (prop?.GetValue(topBar) is Control c) return c;
+        }
+        catch { }
+        try
+        {
+            var map = topBar.Map;
+            if (map?.GetParent() is Control parent) return parent;
+        }
+        catch { }
+        try
+        {
+            var potion = topBar.PotionContainer;
+            if (potion?.GetParent() is Control parent) return parent;
+        }
+        catch { }
+        return null;
     }
 
     private static void ConnectHoverTip(Control control, string locKey)

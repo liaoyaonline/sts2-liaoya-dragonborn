@@ -374,7 +374,7 @@
   "DRAGONBORN_SPREAD_FIRE.title": "火势蔓延",
   "DRAGONBORN_SPREAD_FIRE.description": "将目标一半的[gold]灼烧[/gold]层数（向下取整）施加给其他所有敌人。",
   "DRAGONBORN_TAIL_SWEEP.title": "扫尾",
-  "DRAGONBORN_TAIL_SWEEP.description": "造成{Damage:diff()}点伤害{HitCount:choose(2):两次|{HitCount:diff()}次}。",
+  "DRAGONBORN_TAIL_SWEEP.description": "造成{Damage:diff()}点伤害2次。",
   "DRAGONBORN_TEMP_SCALE_ARMOR.title": "临时鳞甲",
   "DRAGONBORN_TEMP_SCALE_ARMOR.description": "获得{TempHp:diff()}点[gold]临时血量[/gold]。",
   "DRAGONBORN_TREASURE_BOUNTY.title": "财宝馈赠",

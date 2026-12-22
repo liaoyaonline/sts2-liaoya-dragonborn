@@ -35,7 +35,6 @@ public static class DragonbornRules
     public const int EmberPerEnemyPerTurn = 3;
     public const int EmberMainTargetThreshold = 4;
     public const int SpreadCap = 5;
-    public const int OverflowPerTurn = 3;
 
     public static PlayerChoiceContext Ctx() => new ThrowingPlayerChoiceContext();
 
@@ -86,14 +85,8 @@ public static class DragonbornRules
         }
         else
         {
-            // 红龙形态后，每回合最多 3 点溢出龙能转化为格挡。
-            int used = owner.GetPowerAmount<OverflowTrackerPower>();
-            int over = Math.Min(amount, OverflowPerTurn - used);
-            if (over > 0)
-            {
-                await PowerCmd.Apply<OverflowTrackerPower>(ctx, owner, over, owner, card, silent: true);
-                await CreatureCmd.GainBlock(owner, over, ValueProp.Unpowered, null);
-            }
+            // 红龙形态后，溢出的龙裔能量全部转化为格挡（不再限制每回合 3 点）。
+            await CreatureCmd.GainBlock(owner, amount, ValueProp.Unpowered, null);
         }
     }
 

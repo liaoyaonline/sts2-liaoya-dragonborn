@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.addons.mega_text;
@@ -14,6 +15,9 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Helpers;
@@ -89,6 +93,9 @@ public static class DragonbornPatches
         // ---- 角色名单与基础映射 ----
         harmony.Patch(GetPropertyGetter(typeof(ModelDb), nameof(ModelDb.AllCharacters)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AllCharactersPostfix)));
+
+        // ---- 龙裔单人模式 A1-A10 难度选择 ----
+        PatchDragonbornAscension(harmony);
 
         foreach (var propName in CharacterPathMap.Keys)
         {
@@ -215,6 +222,9 @@ public static class DragonbornPatches
         // ---- 生命条右端临时血量徽章 ----
         SafePatch(harmony, AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(HealthBarRefreshValuesPostfix)));
+
+        // ---- 跨版本 Hook：生命损失修正与死亡监听（v0.111.1 与 v0.115.x 方法签名不同） ----
+        PatchAbstractModelHooks(harmony);
 
         // ---- 先古映射 ----
         var tooth = TryGetPropertyGetter(typeof(ArchaicTooth), "TranscendenceUpgrades");
@@ -1158,6 +1168,153 @@ public static class DragonbornPatches
     {
         DragonbornTempHpBadge.Refresh(__instance);
     }
+
+    /// <summary>
+    /// 龙裔单人模式直接开放 A0-A10 难度选择：原版从角色存档的 MaxAscension 决定面板上限，
+    /// 新角色默认为 0 会导致选人界面不显示难度面板。
+    /// </summary>
+    private static void PatchDragonbornAscension(Harmony harmony)
+    {
+        try
+        {
+            var method = typeof(StartRunLobby).GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                .FirstOrDefault(m => m.Name == "SetSingleplayerAscensionAfterCharacterChanged" && m.GetParameters().Length == 2);
+            if (method != null)
+                SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(StartRunLobbyAscensionPostfix)));
+            else
+                Log.Warn("[DragonbornMod] StartRunLobby.SetSingleplayerAscensionAfterCharacterChanged not found; ascension panel patch skipped.");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] ascension patch failed: " + e.Message);
+        }
+    }
+
+    private static void StartRunLobbyAscensionPostfix(StartRunLobby __instance, object[] __args)
+    {
+        try
+        {
+            if (__args == null || __args.Length < 1 || __args[0] is not ModelId characterId) return;
+            if (characterId != ModelDb.GetId<Dragonborn>()) return;
+            if (__instance.GameMode != GameMode.Standard) return;
+            if (__instance.NetService?.Type != NetGameType.Singleplayer) return;
+
+            const int maxDragonbornAscension = 10;
+            CharacterStats? stats = null;
+            try
+            {
+                stats = SaveManager.Instance.Progress.GetOrCreateCharacterStats(characterId);
+                if (stats != null && stats.MaxAscension < maxDragonbornAscension)
+                    stats.MaxAscension = maxDragonbornAscension;
+            }
+            catch (Exception e)
+            {
+                Log.Warn("[DragonbornMod] unlock dragonborn ascension stats failed: " + e.Message);
+            }
+
+            var maxProp = typeof(StartRunLobby).GetProperty("MaxAscension", BindingFlags.Public | BindingFlags.Instance);
+            maxProp?.SetValue(__instance, maxDragonbornAscension);
+
+            int preferred = stats?.PreferredAscension ?? 0;
+            preferred = Math.Max(0, Math.Min(preferred, maxDragonbornAscension));
+
+            __instance.LobbyListener?.MaxAscensionChanged();
+            __instance.SyncAscensionChange(preferred);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] enable dragonborn ascension failed: " + e.Message);
+        }
+    }
+
+    /// <summary>
+    /// v0.111.1 与 v0.115.x 的 AbstractModel.ModifyHpLostBeforeOsty / ModifyHpLostAfterOsty / AfterDeath
+    /// 参数列表不同，直接 override 会导致另一个版本类型加载失败或逻辑不生效。
+    /// 这里按方法名动态查找基类方法并挂 Harmony 补丁，运行期显式分发给龙裔 Power。
+    /// </summary>
+    private static void PatchAbstractModelHooks(Harmony harmony)
+    {
+        try
+        {
+            var type = typeof(AbstractModel);
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+
+            var before = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostBeforeOsty" && m.GetParameters().Length >= 5);
+            if (before != null)
+                SafePatch(harmony, before, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyPostfix)));
+            else
+                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
+
+            var after = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostAfterOsty" && m.GetParameters().Length >= 5);
+            if (after != null)
+                SafePatch(harmony, after, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostAfterOstyPostfix)));
+            else
+                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostAfterOsty not found; temp hp patch skipped.");
+
+            var death = type.GetMethods(flags).FirstOrDefault(m => m.Name == "AfterDeath" && m.GetParameters().Length >= 4);
+            if (death != null)
+                SafePatch(harmony, death, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelAfterDeathPrefix)));
+            else
+                Log.Warn("[DragonbornMod] AbstractModel.AfterDeath not found; burn soul patch skipped.");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] cross-version hook patch failed: " + e);
+        }
+    }
+
+    private static void AbstractModelModifyHpLostBeforeOstyPostfix(AbstractModel __instance, object[] __args, ref decimal __result)
+    {
+        if (__instance is not DragonFlightPower flight) return;
+        var target = GetArgCreature(__args, 0);
+        decimal amount = GetArgDecimal(__args, 1);
+        ValueProp props = GetArgValueProp(__args, 2);
+        var dealer = GetArgCreature(__args, 3);
+        __result = flight.ComputeHpLossBeforeOsty(target, amount, props, dealer);
+    }
+
+    private static void AbstractModelModifyHpLostAfterOstyPostfix(AbstractModel __instance, object[] __args, ref decimal __result)
+    {
+        if (__instance is not DragonTempHpPower tempHp) return;
+        var target = GetArgCreature(__args, 0);
+        decimal amount = GetArgDecimal(__args, 1);
+        ValueProp props = GetArgValueProp(__args, 2);
+        var dealer = GetArgCreature(__args, 3);
+        __result = tempHp.ComputeHpLossAfterOsty(target, amount, props, dealer);
+    }
+
+    private static bool AbstractModelAfterDeathPrefix(AbstractModel __instance, object[] __args, ref Task __result)
+    {
+        if (__instance is not BurnSoulPower burnSoul) return true;
+        PlayerChoiceContext? ctx = null;
+        Creature? creature = null;
+        bool prevented = false;
+        if (__args != null)
+        {
+            foreach (var arg in __args)
+            {
+                if (arg is PlayerChoiceContext c) ctx = c;
+                else if (arg is Creature cr) creature = cr;
+                else if (arg is bool b) prevented = b;
+            }
+        }
+        if (ctx == null || creature == null) return true;
+        __result = burnSoul.HandleDeathAsync(ctx, creature, prevented);
+        return false;
+    }
+
+    private static Creature? GetArgCreature(object[]? args, int index)
+        => args != null && args.Length > index ? args[index] as Creature : null;
+
+    private static decimal GetArgDecimal(object[]? args, int index)
+    {
+        if (args == null || args.Length <= index || args[index] == null) return 0m;
+        try { return Convert.ToDecimal(args[index]); }
+        catch { return 0m; }
+    }
+
+    private static ValueProp GetArgValueProp(object[]? args, int index)
+        => args != null && args.Length > index && args[index] is ValueProp vp ? vp : default;
 
     private static void TranscendencePostfix(ref Dictionary<ModelId, CardModel> __result)
     {

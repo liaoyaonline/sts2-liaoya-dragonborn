@@ -28,7 +28,9 @@ public sealed class DragonTempHpPower : DragonPower
 
     private int _absorbed;
 
-    public override decimal ModifyHpLostAfterOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+    // 由于 v0.111.1 与 v0.115.x 的 ModifyHpLostAfterOsty 签名不同，不直接 override，
+    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.ModifyHpLostAfterOsty 后调用本方法。
+    public decimal ComputeHpLossAfterOsty(Creature? target, decimal amount, ValueProp props, Creature? dealer)
     {
         if (target != Owner || Amount <= 0 || amount <= 0m) return amount;
         int absorb = Math.Min(Amount, (int)Math.Floor(amount));
@@ -277,7 +279,9 @@ public sealed class BurnSoulPower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "poison_power";
 
-    public override async Task AfterDeath(PlayerChoiceContext choiceContext, Creature creature, CardModel? source, bool wasRemovalPrevented, float deathAnimLength)
+    // 由于 v0.111.1 与 v0.115.x 的 AfterDeath 签名不同，不直接 override，
+    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.AfterDeath 后调用本方法。
+    public async Task HandleDeathAsync(PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented)
     {
         if (wasRemovalPrevented || Amount <= 0 || !Owner.IsAlive) return;
         if (creature == Owner || !creature.IsEnemy) return;

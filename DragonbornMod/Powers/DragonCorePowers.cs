@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
@@ -51,6 +52,13 @@ public sealed class DragonFormPower : DragonPower
             Flash();
             await DragonbornRules.RestoreFlightForTurnAsync(Owner);
         }
+    }
+
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player != Owner.Player || Amount < 2 || !Owner.IsAlive) return;
+        Flash();
+        await PlayerCmd.GainEnergy(1, player);
     }
 }
 
@@ -157,7 +165,9 @@ public sealed class DragonFlightPower : DragonPower
     }
 
     // 兜底：若某条攻击结算路径没有经过 ModifyDamageMultiplicative，则在实际扣血前补上 50% 减伤。
-    public override decimal ModifyHpLostBeforeOsty(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
+    // 由于 v0.111.1 与 v0.115.x 的 ModifyHpLostBeforeOsty 签名不同，不直接 override，
+    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.ModifyHpLostBeforeOsty 后调用本方法。
+    public decimal ComputeHpLossBeforeOsty(Creature? target, decimal amount, ValueProp props, Creature? dealer)
     {
         if (target != Owner || Amount <= 0 || amount <= 0m) return amount;
         if (!props.IsPoweredAttack()) return amount;
@@ -177,11 +187,36 @@ public sealed class DragonFlightPower : DragonPower
         if (target != Owner || Amount <= 0) return;
         if (!props.IsPoweredAttack()) return;
         bool canDecrement = !_decrementedThisTurn;
-        MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight hit result: intended={result.IntendedHpLoss}, blocked={result.BlockedDamage}, unblocked={result.UnblockedDamage}, total={result.TotalDamage}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
-        if (result.TotalDamage <= 0 && result.IntendedHpLoss <= 0) return;
+        int intended = GetDamageInt(result, "IntendedHpLoss");
+        int blocked = GetDamageInt(result, "BlockedDamage");
+        int unblocked = GetDamageInt(result, "UnblockedDamage");
+        int total = GetDamageInt(result, "TotalDamage");
+        if (total <= 0) total = blocked + unblocked;
+        MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
+        if (total <= 0 && intended <= 0) return;
         if (!canDecrement) return;
         _decrementedThisTurn = true;
         await PowerCmd.Decrement(this);
+    }
+
+    /// <summary>
+    /// 通过反射读取 DamageResult 上的整数属性，避免不同游戏版本删除/重命名属性时
+    /// 触发 MissingMethodException 导致战斗回合循环崩溃。
+    /// </summary>
+    private static int GetDamageInt(DamageResult result, string propertyName)
+    {
+        try
+        {
+            var prop = result.GetType().GetProperty(propertyName, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+            object? value = prop?.GetValue(result);
+            if (value is int i) return i;
+            if (value is decimal d) return (int)d;
+        }
+        catch
+        {
+            // 属性不存在或读取失败时按 0 处理。
+        }
+        return 0;
     }
 
 }

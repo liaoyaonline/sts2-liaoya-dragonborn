@@ -101,16 +101,19 @@ public abstract class DragonCard : CardModel
         await DragonbornRules.ApplyBurnAsync(target, layers, me, Labels.HasFlag(DragonLabel.Burn), this);
     }
 
-    /// <summary>阶段 1 起：攻击牌每次命中对目标施加 1 层灼烧。</summary>
+    /// <summary>阶段 1 起：攻击牌每次命中对目标施加灼烧（阶段1为1层，阶段2为2层）。</summary>
     protected async Task ApplyStageBurnOnHitAsync(Creature? target, int hits = 1)
     {
         if (target == null || !target.IsAlive) return;
         var me = base.Owner?.Creature;
-        if (me == null || DragonbornRules.GetStage(me) < 1) return;
+        if (me == null) return;
+        int stage = DragonbornRules.GetStage(me);
+        if (stage < 1) return;
+        int layersPerHit = stage >= 2 ? 2 : 1;
         for (int i = 0; i < hits; i++)
         {
             if (!target.IsAlive) break;
-            await DragonbornRules.ApplyBurnAsync(target, 1, me, fromTaggedCard: false, this);
+            await DragonbornRules.ApplyBurnAsync(target, layersPerHit, me, fromTaggedCard: false, this);
         }
     }
 }

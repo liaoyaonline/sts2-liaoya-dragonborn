@@ -407,7 +407,7 @@ public static class DragonbornTreasure
         {
             if (card.IsUpgradable)
             {
-                card.UpgradeInternal(silent: true);
+                UpgradeInternalCompat(card);
                 card.FinalizeUpgradeInternal();
             }
         }
@@ -415,6 +415,22 @@ public static class DragonbornTreasure
         {
             Log.Warn("[DragonbornMod] upgrade treasure card failed: " + e.Message);
         }
+    }
+
+    private static void UpgradeInternalCompat(CardModel card)
+    {
+        // v0.115.x: UpgradeInternal(bool silent = false)；v0.111.1: UpgradeInternal() 无参。
+        var type = typeof(CardModel);
+        var withBool = type.GetMethod("UpgradeInternal", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance,
+            null, new[] { typeof(bool) }, null);
+        if (withBool != null)
+        {
+            withBool.Invoke(card, new object[] { true });
+            return;
+        }
+        var noArg = type.GetMethod("UpgradeInternal", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance,
+            null, Type.EmptyTypes, null);
+        noArg?.Invoke(card, null);
     }
 
     /// <summary>获取财宝堆条目用于界面展示的卡牌模型（保留升级状态）。</summary>
