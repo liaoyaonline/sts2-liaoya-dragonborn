@@ -19,116 +19,8 @@ using DragonbornMod.Core;
 namespace DragonbornMod.Powers;
 
 /// <summary>
-/// 龙炎：可叠加状态，默认每层每回合在玩家回合结束时造成配置伤害，持续配置回合。
-/// 可与焚烧/爆裂/穿透三种属性共存；三种属性分别影响自加层数、回合开始/结束触发次数、额外触发次数。
+/// 灼烧强化属性基类（焚烧 / 爆裂 / 穿透）：附加在敌人身上，对灼烧进行加强；拥有独立持续时间，回合结束时递减，到期移除。
 /// </summary>
-public sealed class DragonBlazePower : DragonPower
-{
-    private sealed class Data
-    {
-        public int TurnsLeft;
-    }
-
-    public override PowerType Type => PowerType.Debuff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "flame_barrier_power";
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new DynamicVar("DamagePerStack", DragonflameConfig.DamagePerStack),
-        new DynamicVar("Duration", DragonflameConfig.DurationTurns)
-    };
-
-    protected override object InitInternalData() => new Data { TurnsLeft = DragonflameConfig.DurationTurns };
-
-    public void RefreshDuration()
-    {
-        try
-        {
-            GetInternalData<Data>().TurnsLeft = DragonflameConfig.DurationTurns;
-        }
-        catch
-        {
-            // 内部数据缺失时不崩溃；下一次回合结算会按持续时间移除。
-        }
-    }
-
-    private async Task DealDamageTickAsync()
-    {
-        if (!Owner.IsAlive || Amount <= 0) return;
-        decimal damage = (decimal)Amount * DragonflameConfig.DamagePerStack;
-        if (damage <= 0m) return;
-        await CreatureCmd.Damage(DragonbornRules.Ctx(), Owner, damage, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
-    }
-
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side != CombatSide.Player || !Owner.IsAlive) return;
-        var ctx = DragonbornRules.Ctx();
-
-        // 焚烧：使龙炎每回合自加层，直到配置的上限。
-        var scorch = Owner.GetPower<DragonScorchPower>();
-        if (scorch != null && Amount > 0)
-        {
-            int add = DragonflameConfig.ScorchAddPerTurn * Math.Max(1, scorch.Amount);
-            int cap = Math.Min(DragonflameConfig.ScorchMaxStacks, DragonflameConfig.MaxStacks);
-            if (add > 0 && Amount < cap)
-            {
-                int delta = Math.Min(add, cap - Amount);
-                if (delta > 0)
-                    await PowerCmd.ModifyAmount(ctx, this, delta, null, null, silent: true);
-            }
-        }
-
-        // 爆裂：回合开始时按当前龙炎层数触发一次（可叠加次数由配置与爆裂层数决定）。
-        var burst = Owner.GetPower<DragonBurstPower>();
-        if (burst != null && Amount > 0)
-        {
-            int triggers = DragonflameConfig.BurstStartTriggers * Math.Max(1, burst.Amount);
-            for (int i = 0; i < triggers && Owner.IsAlive; i++)
-                await DealDamageTickAsync();
-        }
-    }
-
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side != CombatSide.Player || !Owner.IsAlive || Amount <= 0) return;
-
-        // 默认回合结束触发；带爆裂时也触发（起始与结束各一次）。
-        int endTriggers = DragonflameConfig.BaseEndTriggers;
-        var burst = Owner.GetPower<DragonBurstPower>();
-        if (burst != null)
-            endTriggers = DragonflameConfig.BurstEndTriggers * Math.Max(1, burst.Amount);
-
-        for (int i = 0; i < endTriggers && Owner.IsAlive; i++)
-            await DealDamageTickAsync();
-
-        // 穿透：每回合额外触发配置次数。
-        var pierce = Owner.GetPower<DragonPiercePower>();
-        if (pierce != null && Owner.IsAlive)
-        {
-            int triggers = DragonflameConfig.PierceTriggersPerTurn * Math.Max(1, pierce.Amount);
-            for (int i = 0; i < triggers && Owner.IsAlive; i++)
-                await DealDamageTickAsync();
-        }
-
-        if (!Owner.IsAlive) return;
-        try
-        {
-            var data = GetInternalData<Data>();
-            data.TurnsLeft--;
-            if (data.TurnsLeft <= 0)
-                await PowerCmd.Remove(this);
-        }
-        catch
-        {
-            // 内部数据异常时直接安全移除，避免残留失效状态。
-            await PowerCmd.Remove(this);
-        }
-    }
-}
-
-/// <summary>龙炎属性基类：拥有独立持续时间；回合结束时递减，到期移除。</summary>
 public abstract class DragonBlazeAttributePower : DragonPower
 {
     protected sealed class AttributeData
@@ -176,17 +68,17 @@ public abstract class DragonBlazeAttributePower : DragonPower
     }
 }
 
-/// <summary>焚烧：使带有龙炎的目标每回合自加配置层数（上限见 DragonflameConfig.ScorchMaxStacks）。</summary>
+/// <summary>焚烧：使带有灼烧的目标每回合自加配置层数（上限见 DragonflameConfig.ScorchMaxStacks）。</summary>
 public sealed class DragonScorchPower : DragonBlazeAttributePower
 {
 }
 
-/// <summary>爆裂：使带有龙炎的目标在回合开始和结束时各受到一次龙炎伤害。</summary>
+/// <summary>爆裂：使带有灼烧的目标在回合开始和结束时各结算一次灼烧伤害。</summary>
 public sealed class DragonBurstPower : DragonBlazeAttributePower
 {
 }
 
-/// <summary>穿透：每回合额外触发配置次数的龙炎伤害。</summary>
+/// <summary>穿透：使带有灼烧的目标每回合额外触发配置次数的灼烧伤害。</summary>
 public sealed class DragonPiercePower : DragonBlazeAttributePower
 {
 }
@@ -267,7 +159,7 @@ public sealed class DragonScaleShieldPower : DragonPower
     }
 }
 
-/// <summary>龙巢：每回合开始时对所有敌人施加 Amount 层龙炎，持续本场战斗。</summary>
+/// <summary>龙巢：每回合开始时对所有敌人施加 Amount 层灼烧，持续本场战斗。</summary>
 public sealed class DragonNestPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -284,12 +176,12 @@ public sealed class DragonNestPower : DragonPower
         foreach (var enemy in state.HittableEnemies.ToList())
         {
             if (!enemy.IsAlive) continue;
-            await DragonflameRules.ApplyDragonflameAsync(enemy, Amount, Owner, null);
+            await DragonbornRules.ApplyBurnAsync(enemy, Amount, Owner, fromTaggedCard: false, null, allowPierce: false);
         }
     }
 }
 
-/// <summary>火之君王：所有具有龙炎词条的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
+/// <summary>火之君王：所有具有龙炎（DragonBlaze）构筑标签的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
 public sealed class FireMonarchPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -323,7 +215,7 @@ public sealed class AscensionRiteStageZeroPower : DragonPower
     }
 }
 
-/// <summary>成神仪式·第一阶段：每回合多抽牌、龙炎牌费用再减；可叠加。</summary>
+/// <summary>成神仪式·第一阶段：每回合多抽牌、龙炎词条牌费用再减；可叠加。</summary>
 public sealed class AscensionRiteStageOnePower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -348,21 +240,10 @@ public sealed class AscensionRiteStageOnePower : DragonPower
     }
 }
 
-/// <summary>成神仪式·第二阶段：龙炎牌费用再减；可叠加（生成牌效果在卡牌打出时结算）。</summary>
+/// <summary>成神仪式·第二阶段：形态标记（按设计文档，第二阶段不再提供费用减免；生成牌效果在卡牌打出时结算）。</summary>
 public sealed class AscensionRiteStageTwoPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "demon_form";
-
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        modifiedCost = originalCost;
-        if (Amount <= 0 || originalCost <= 0m) return false;
-        if (card.Owner != Owner.Player) return false;
-        if (card.EnergyCost.CostsX) return false;
-        if (card is not DragonCard dc || (dc.Labels & DragonLabel.DragonBlaze) == 0) return false;
-        modifiedCost = Math.Max(0m, originalCost - DragonflameConfig.AscensionStage2Discount * Amount);
-        return modifiedCost != originalCost;
-    }
 }

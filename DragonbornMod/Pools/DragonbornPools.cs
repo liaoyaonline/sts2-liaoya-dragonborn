@@ -22,61 +22,85 @@ public sealed class DragonbornCardPool : CardPoolModel
     {
         return new CardModel[]
         {
-            // 基础
+            // 基础（4）
             ModelDb.Card<DragonbornClawStrike>(),
             ModelDb.Card<DragonbornScaleDefend>(),
             ModelDb.Card<DragonbornBreath>(),
             ModelDb.Card<DragonbornGatherEnergy>(),
-            // 通用
-            ModelDb.Card<DragonbornTrialBreath>(),
+            // 通用（10）
+            ModelDb.Card<DragonbornConsumeFlame>(),
             ModelDb.Card<DragonbornFireTongue>(),
             ModelDb.Card<DragonbornTailSweep>(),
             ModelDb.Card<DragonbornScaleHardening>(),
-            // 变身流
-            ModelDb.Card<DragonbornBloodBoil>(),
+            ModelDb.Card<DragonbornEmberSlash>(),
+            ModelDb.Card<DragonbornDragonFangBite>(),
+            ModelDb.Card<DragonbornFlameMark>(),
+            ModelDb.Card<DragonbornScavenge>(),
+            ModelDb.Card<DragonbornTempScaleArmor>(),
+            ModelDb.Card<DragonbornEmberShield>(),
+            // 变身流（7）
             ModelDb.Card<DragonbornReverseScale>(),
+            ModelDb.Card<DragonbornDragonWrath>(),
             ModelDb.Card<DragonbornBloodAwakening>(),
             ModelDb.Card<DragonbornMolting>(),
             ModelDb.Card<DragonbornBloodPact>(),
-            // 灼烧流
+            ModelDb.Card<DragonbornDragonBloodBoil>(),
+            ModelDb.Card<DragonbornSkyAscent>(),
+            // 灼烧流（14）
             ModelDb.Card<DragonbornIgnite>(),
             ModelDb.Card<DragonbornFlameBreath>(),
-            ModelDb.Card<DragonbornSearingScales>(),
             ModelDb.Card<DragonbornSpreadFire>(),
             ModelDb.Card<DragonbornEmberRekindle>(),
             ModelDb.Card<DragonbornBurnOutBreath>(),
-            // 召唤流
+            ModelDb.Card<DragonbornScorchingGaze>(),
+            ModelDb.Card<DragonbornBlazingBarrier>(),
+            ModelDb.Card<DragonbornBurningBloodline>(),
+            ModelDb.Card<DragonbornBurnSigil>(),
+            ModelDb.Card<DragonbornUndyingDragonBody>(),
+            ModelDb.Card<DragonbornEmberHarvest>(),
+            ModelDb.Card<DragonbornLastBreath>(),
+            ModelDb.Card<DragonbornWorldBurn>(),
+            ModelDb.Card<DragonbornAncestralBreath>(),
+            // 召唤流（10）
             ModelDb.Card<DragonbornDragonMight>(),
-            ModelDb.Card<DragonbornDragonRoar>(),
+            ModelDb.Card<DragonbornDragonAwe>(),
             ModelDb.Card<DragonbornSacrifice>(),
             ModelDb.Card<DragonbornCommandVassals>(),
             ModelDb.Card<DragonbornExpandLegion>(),
             ModelDb.Card<DragonbornDragonVault>(),
-            // 红龙形态专属
+            ModelDb.Card<DragonbornTreasureSense>(),
+            ModelDb.Card<DragonbornTreasureIntuition>(),
+            ModelDb.Card<DragonbornTreasureScent>(),
+            ModelDb.Card<DragonbornHoardSniff>(),
+            // 红龙形态专属（4）
             ModelDb.Card<DragonbornRedDragonBreath>(),
             ModelDb.Card<DragonbornSkyDive>(),
             ModelDb.Card<DragonbornWingStorm>(),
-            ModelDb.Card<DragonbornRedDragonDread>(),
             ModelDb.Card<DragonbornLegionOverlord>(),
-            // 先古
-            ModelDb.Card<DragonbornAncestralBreath>(),
-            // 龙炎体系（新增 9 张）
-            ModelDb.Card<DragonbornScorch>(),
-            ModelDb.Card<DragonbornBurst>(),
-            ModelDb.Card<DragonbornPierce>(),
+            // 龙炎体系（12）
             ModelDb.Card<DragonbornDragonScale>(),
             ModelDb.Card<DragonbornDragonNest>(),
             ModelDb.Card<DragonbornFireMonarch>(),
             ModelDb.Card<DragonbornAscensionRitual>(),
             ModelDb.Card<DragonbornFireSnake>(),
             ModelDb.Card<DragonbornFlameGiant>(),
-            // 财宝流（新增 6 张）
-            ModelDb.Card<DragonbornTreasureTempering>(),
-            ModelDb.Card<DragonbornDraconicClaim>(),
-            ModelDb.Card<DragonbornEmberRecovery>(),
+            ModelDb.Card<DragonbornMasteryScorch>(),
+            ModelDb.Card<DragonbornMasteryBurst>(),
+            ModelDb.Card<DragonbornMasteryPierce>(),
+            ModelDb.Card<DragonbornBurnSoul>(),
+            ModelDb.Card<DragonbornFireElementalKing>(),
+            ModelDb.Card<DragonbornIncinerateAll>(),
+            // 财宝流（10）
+            ModelDb.Card<DragonbornHiveEffect>(),
+            ModelDb.Card<DragonbornClaimTreasure>(),
+            ModelDb.Card<DragonbornScourBattlefield>(),
             ModelDb.Card<DragonbornTreasureBounty>(),
             ModelDb.Card<DragonbornOfferingOfPower>(),
-            ModelDb.Card<DragonbornTreasureResonance>()
+            ModelDb.Card<DragonbornTreasureResonance>(),
+            ModelDb.Card<DragonbornDragonTreasure>(),
+            ModelDb.Card<DragonbornPlunderStrike>(),
+            ModelDb.Card<DragonbornHoardEruption>(),
+            ModelDb.Card<DragonbornVaultTransfer>()
         };
     }
 }

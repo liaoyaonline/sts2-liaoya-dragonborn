@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using DragonbornMod.Cards;
 using DragonbornMod.Powers;
 using DragonbornMod.Relics;
 
@@ -200,18 +201,66 @@ public static class DragonbornRules
             await GainFlightAsync(owner, 1, null);
     }
 
-    // ---------------- 灼烧（无层数上限、不衰减、角色回合结束时生效） ----------------
+    // ---------------- 灼烧（无层数上限、不衰减、角色回合结束时生效；焚烧/爆裂/穿透为灼烧强化） ----------------
 
-    public static async Task ApplyBurnAsync(Creature target, int layers, Creature? applier, bool fromTaggedCard, CardModel? card = null)
+    private static readonly Dictionary<Creature, int> PendingBurnDeaths = new Dictionary<Creature, int>();
+
+    /// <summary>是否为“带灼烧词条的牌”（构筑标签含 灼烧 或 龙炎）。</summary>
+    public static bool IsBurnWordCard(CardModel? card)
+    {
+        return card is DragonCard dc && (dc.Labels & (DragonLabel.Burn | DragonLabel.DragonBlaze)) != 0;
+    }
+
+    /// <summary>目标是否被视为“带有焚烧”：身上带焚烧属性，或施放者拥有龙息专精·焚烧。</summary>
+    public static bool HasScorchEnhancement(Creature? target, Creature? applier)
+    {
+        if (target == null || applier == null) return false;
+        if (target.HasPower<DragonScorchPower>()) return true;
+        return applier.GetPowerAmount<BurnOvergrowthPower>() > 0;
+    }
+
+    /// <summary>按 HittableEnemies（槽位顺序，前 → 后）返回目标后方的存活敌人。</summary>
+    public static Creature? GetEnemyBehind(Creature? target)
+    {
+        if (target == null) return null;
+        var state = target.CombatState;
+        if (state == null) return null;
+        var list = state.HittableEnemies;
+        int idx = -1;
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (list[i] == target)
+            {
+                idx = i;
+                break;
+            }
+        }
+        if (idx < 0 || idx + 1 >= list.Count) return null;
+        var behind = list[idx + 1];
+        return behind != null && behind.IsAlive && behind != target ? behind : null;
+    }
+
+    public static async Task ApplyBurnAsync(Creature target, int layers, Creature? applier, bool fromTaggedCard, CardModel? card = null, bool allowPierce = true)
     {
         if (target == null || !target.IsAlive || layers <= 0) return;
         var ctx = Ctx();
         int cur = GetBurn(target);
         int add = layers;
+        // 灼烧印记：你施加的灼烧层数额外 +Amount
+        if (applier != null) add += applier.GetPowerAmount<BurnSigilPower>();
+        if (add <= 0) return;
         // 炭火匣：对原本没有灼烧的敌人施加灼烧时，额外施加 1 层
         if (cur == 0 && applier?.Player?.GetRelic<DragonbornEmberBox>() != null)
             add += 1;
         await PowerCmd.Apply<DragonBurnPower>(ctx, target, add, applier, card);
+
+        // 龙息专精·穿透：前方的敌人增加灼烧时，其后方敌人额外 +1 层
+        if (allowPierce && applier != null && applier.GetPowerAmount<BurnPierceMasteryPower>() > 0)
+        {
+            var behind = GetEnemyBehind(target);
+            if (behind != null)
+                await PowerCmd.Apply<DragonBurnPower>(ctx, behind, 1, applier, card, silent: true);
+        }
 
         if (!fromTaggedCard || applier == null || GetStage(applier) < 2) return;
 
@@ -230,26 +279,86 @@ public static class DragonbornRules
         }
     }
 
+    /// <summary>火势蔓延：将目标一半灼烧层数（向下取整，无上限）施加给其他所有敌人。</summary>
     public static async Task SpreadBurnAsync(Creature source, Creature? applier, CardModel? card)
     {
         if (source == null || !source.IsAlive) return;
-        int amount = Math.Min(SpreadCap, GetBurn(source) / 2);
+        int amount = GetBurn(source) / 2;
         if (amount <= 0) return;
         var state = source.CombatState;
         if (state == null) return;
         foreach (var other in state.HittableEnemies.ToList())
         {
             if (other == source || !other.IsAlive) continue;
-            await ApplyBurnAsync(other, amount, applier, fromTaggedCard: false, card);
+            await ApplyBurnAsync(other, amount, applier, fromTaggedCard: false, card, allowPierce: false);
         }
     }
 
-    /// <summary>立即触发一次目标的灼烧伤害（不衰减）。</summary>
-    public static async Task TriggerBurnOnceAsync(Creature target)
+    /// <summary>结算一次目标的灼烧伤害（不衰减），并触发“敌人触发灼烧”相关效果。</summary>
+    public static async Task TriggerBurnTickAsync(Creature target)
     {
         if (target == null || !target.IsAlive) return;
         int amount = GetBurn(target);
         if (amount <= 0) return;
+        // 灼烧之魂：预期会因此次灼烧死亡时，记录层数供死亡钩子读取
+        if (amount >= target.CurrentHp)
+            PendingBurnDeaths[target] = amount;
         await CreatureCmd.Damage(Ctx(), target, amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+        if (target.IsAlive && PendingBurnDeaths.ContainsKey(target))
+            PendingBurnDeaths.Remove(target);
+        await NotifyBurnTriggeredAsync(target);
+    }
+
+    /// <summary>立即触发一次目标的灼烧伤害（不衰减）。</summary>
+    public static Task TriggerBurnOnceAsync(Creature target) => TriggerBurnTickAsync(target);
+
+    public static int ConsumePendingBurnDeath(Creature? creature)
+    {
+        if (creature != null && PendingBurnDeaths.TryGetValue(creature, out int layers))
+        {
+            PendingBurnDeaths.Remove(creature);
+            return layers;
+        }
+        return 0;
+    }
+
+    /// <summary>敌人触发灼烧时通知：火元素君王使玩家获得临时生命。</summary>
+    public static async Task NotifyBurnTriggeredAsync(Creature? target)
+    {
+        try
+        {
+            var state = target?.CombatState;
+            if (state == null) return;
+            var ctx = Ctx();
+            foreach (var pc in state.PlayerCreatures.ToList())
+            {
+                if (pc == null || !pc.IsAlive) continue;
+                int stacks = pc.GetPowerAmount<FireElementalKingPower>();
+                if (stacks <= 0) continue;
+                await PowerCmd.Apply<DragonTempHpPower>(ctx, pc, FireElementalKingPower.TempHpPerTrigger * stacks, pc, null, silent: true);
+            }
+        }
+        catch (Exception e)
+        {
+            MegaCrit.Sts2.Core.Logging.Log.Warn("[DragonbornMod] burn trigger notify failed: " + e.Message);
+        }
+    }
+
+    // ---------------- 跨系统通知（财宝堆 / 藏宝堆） ----------------
+
+    public static async Task NotifyTreasureTakenAsync(Creature? me, PlayerChoiceContext ctx)
+    {
+        if (me == null || !me.IsAlive) return;
+        var power = me.GetPower<TreasureIntuitionPower>();
+        if (power == null) return;
+        await power.OnTreasureTakenAsync(ctx);
+    }
+
+    public static async Task NotifyHoardStoredAsync(Creature? me, int count = 1)
+    {
+        if (me == null || !me.IsAlive || count <= 0) return;
+        var power = me.GetPower<HoardSniffPower>();
+        if (power == null) return;
+        await power.OnHoardStoredAsync();
     }
 }

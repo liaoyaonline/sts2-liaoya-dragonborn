@@ -40,7 +40,7 @@ public static class DragonflameConfig
     private const int DefaultPierceCost = 1;
     private const int DefaultPierceBaseStacks = 2;
     private const int DefaultPierceUpgradeStacks = 1;
-    private const int DefaultDragonScaleCost = 1;
+    private const int DefaultDragonScaleCost = 2;
     private const int DefaultDragonScaleBlock = 8;
     private const int DefaultDragonScaleDuration = 2;
     private const int DefaultDragonScaleUpgradeBlock = 2;

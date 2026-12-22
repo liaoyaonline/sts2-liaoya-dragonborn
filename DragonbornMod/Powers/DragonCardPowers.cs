@@ -11,7 +11,7 @@ using DragonbornMod.Core;
 
 namespace DragonbornMod.Powers;
 
-/// <summary>龙血觉醒：每回合首次打出带标签的牌时，额外获得 Amount 点龙裔能量。</summary>
+/// <summary>龙血觉醒：每回合首次打出带灼烧词条（灼烧/龙炎构筑标签）的牌时，额外获得 Amount 点龙裔能量。</summary>
 public sealed class BloodAwakeningPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -30,6 +30,7 @@ public sealed class BloodAwakeningPower : DragonPower
         if (_triggeredThisTurn) return;
         if (cardPlay.Player?.Creature != Owner) return;
         if (cardPlay.Card is not DragonCard dc || dc.Labels == DragonLabel.None) return;
+        if ((dc.Labels & (DragonLabel.Burn | DragonLabel.DragonBlaze)) == 0) return;
         _triggeredThisTurn = true;
         Flash();
         await DragonbornRules.GainEnergyAsync(Owner, Amount, Owner, cardPlay.Card);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using DragonbornMod.Core;
+using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
@@ -32,6 +34,35 @@ public abstract class DragonCard : CardModel
 
     protected bool IsRedDragonForm => base.Owner?.Creature is Creature c && DragonbornRules.GetStage(c) >= 2;
 
+    /// <summary>已变身（半人半龙或红龙，阶段 ≥ 1）。</summary>
+    protected bool IsTransformed => base.Owner?.Creature is Creature tc && DragonbornRules.GetStage(tc) >= 1;
+
+    /// <summary>获得临时血量（虚拟血量）。</summary>
+    protected async Task GainTempHpAsync(int amount)
+    {
+        var me = base.Owner?.Creature;
+        if (me == null || !me.IsAlive || amount <= 0) return;
+        await PowerCmd.Apply<DragonTempHpPower>(DragonbornRules.Ctx(), me, amount, me, this, silent: true);
+    }
+
+    /// <summary>下个玩家回合开始时获得能量。</summary>
+    protected async Task GrantNextTurnEnergyAsync(int amount)
+    {
+        var me = base.Owner?.Creature;
+        if (me == null || !me.IsAlive || amount <= 0) return;
+        await PowerCmd.Apply<DragonNextTurnEnergyPower>(DragonbornRules.Ctx(), me, amount, me, this, silent: true);
+    }
+
+    /// <summary>记录"本回合打出过带有灼烧效果的牌"（供余烬护盾判定）。</summary>
+    protected async Task MarkBurnCardPlayedAsync()
+    {
+        var me = base.Owner?.Creature;
+        if (me == null || !me.IsAlive) return;
+        await PowerCmd.Apply<BurnPlayedThisTurnPower>(DragonbornRules.Ctx(), me, 1, me, this, silent: true);
+    }
+
+    protected bool BurnCardPlayedThisTurn => base.Owner?.Creature is Creature bc && bc.GetPowerAmount<BurnPlayedThisTurnPower>() > 0;
+
     protected bool TryGetMe(out Creature me)
     {
         Creature? c = base.Owner?.Creature;
@@ -53,6 +84,7 @@ public abstract class DragonCard : CardModel
     protected static IHoverTip TipBurst => new HoverTip(new LocString("powers", "DRAGON_BURST_POWER.title"), new LocString("powers", "DRAGON_BURST_POWER.description"));
     protected static IHoverTip TipPierce => new HoverTip(new LocString("powers", "DRAGON_PIERCE_POWER.title"), new LocString("powers", "DRAGON_PIERCE_POWER.description"));
     protected static IHoverTip TipDragonScale => new HoverTip(new LocString("powers", "DRAGON_SCALE_SHIELD_POWER.title"), new LocString("powers", "DRAGON_SCALE_SHIELD_POWER.description"));
+    protected static IHoverTip TipTempHp => new HoverTip(new LocString("powers", "DRAGON_TEMP_HP_POWER.title"), new LocString("powers", "DRAGON_TEMP_HP_POWER.description"));
     protected static IHoverTip TipRitual => new HoverTip(new LocString("card_keywords", "DRAGON_ASCENSION_RITE.title"), new LocString("card_keywords", "DRAGON_ASCENSION_RITE.description"));
 
     protected Task AddDragonEnergyAsync(int amount)

@@ -54,18 +54,66 @@ public sealed class DragonFormPower : DragonPower
     }
 }
 
-/// <summary>灼烧：不衰减、无层数上限；在角色（玩家）回合结束时立即造成等同层数的无视格挡伤害。</summary>
+/// <summary>
+/// 灼烧：不衰减、无层数上限；在玩家回合结束时立即造成等同层数的无视格挡伤害。
+/// 同时结算附加在敌人身上的灼烧强化属性：焚烧（每回合自加层数）、爆裂（回合开始与结束时各结算一次）、穿透（每回合额外触发）。
+/// </summary>
 public sealed class DragonBurnPower : DragonPower
 {
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "poison_power";
 
+    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        if (side != CombatSide.Player || !Owner.IsAlive || Amount <= 0) return;
+        var ctx = DragonbornRules.Ctx();
+
+        // 焚烧属性：使灼烧每回合自加层数，直到配置上限。
+        var scorch = Owner.GetPower<DragonScorchPower>();
+        if (scorch != null && Amount > 0)
+        {
+            int add = DragonflameConfig.ScorchAddPerTurn * Math.Max(1, scorch.Amount);
+            int cap = Math.Min(DragonflameConfig.ScorchMaxStacks, DragonflameConfig.MaxStacks);
+            if (add > 0 && Amount < cap)
+            {
+                int delta = Math.Min(add, cap - Amount);
+                if (delta > 0)
+                    await PowerCmd.ModifyAmount(ctx, this, delta, null, null, silent: true);
+            }
+        }
+
+        // 爆裂属性：回合开始时各结算一次灼烧伤害。
+        var burst = Owner.GetPower<DragonBurstPower>();
+        if (burst != null && Amount > 0)
+        {
+            int triggers = DragonflameConfig.BurstStartTriggers * Math.Max(1, burst.Amount);
+            for (int i = 0; i < triggers && Owner.IsAlive; i++)
+                await DragonbornRules.TriggerBurnTickAsync(Owner);
+        }
+    }
+
     public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (side != CombatSide.Player) return;
-        if (Amount <= 0 || !Owner.IsAlive) return;
-        await CreatureCmd.Damage(choiceContext, Owner, Amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
+        if (side != CombatSide.Player || !Owner.IsAlive || Amount <= 0) return;
+
+        // 默认回合结束结算一次；带爆裂属性时按配置次数结算。
+        int endTriggers = DragonflameConfig.BaseEndTriggers;
+        var burst = Owner.GetPower<DragonBurstPower>();
+        if (burst != null)
+            endTriggers = DragonflameConfig.BurstEndTriggers * Math.Max(1, burst.Amount);
+
+        for (int i = 0; i < endTriggers && Owner.IsAlive; i++)
+            await DragonbornRules.TriggerBurnTickAsync(Owner);
+
+        // 穿透属性：每回合额外触发配置次数。
+        var pierce = Owner.GetPower<DragonPiercePower>();
+        if (pierce != null && Owner.IsAlive)
+        {
+            int triggers = DragonflameConfig.PierceTriggersPerTurn * Math.Max(1, pierce.Amount);
+            for (int i = 0; i < triggers && Owner.IsAlive; i++)
+                await DragonbornRules.TriggerBurnTickAsync(Owner);
+        }
     }
 }
 

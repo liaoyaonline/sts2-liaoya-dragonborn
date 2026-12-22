@@ -26,7 +26,7 @@
     "pierce_cost": 1,
     "pierce_base_stacks": 2,
     "pierce_upgrade_stacks": 1,
-    "dragon_scale_cost": 1,
+    "dragon_scale_cost": 2,
     "dragon_scale_block": 8,
     "dragon_scale_duration": 2,
     "dragon_scale_upgrade_block": 2,

@@ -1,0 +1,115 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using MegaCrit.Sts2.Core.Logging;
+
+namespace DragonbornMod.Core;
+
+/// <summary>
+/// 龙裔 mod 设置：开启/关闭龙裔卡牌音效、开启/关闭龙裔台词文字气泡。
+/// 保存在 mod 目录的 voice_settings.json（与旧版字段兼容），只被龙裔 mod 自身代码读取，不影响原版与其他 mod。
+/// </summary>
+public static class DragonbornSettings
+{
+    private sealed class Data
+    {
+        [JsonPropertyName("voice_audio")] public bool? VoiceAudio { get; set; }
+        [JsonPropertyName("text_fx")] public bool? TextFx { get; set; }
+        [JsonPropertyName("subtitles")] public bool? Subtitles { get; set; }
+        [JsonPropertyName("volume")] public float? Volume { get; set; }
+        [JsonPropertyName("min_interval_seconds")] public float? MinIntervalSeconds { get; set; }
+    }
+
+    private static bool _loaded;
+    private static bool _voiceAudio = true;
+    private static bool _textFx = true;
+    private static float _volume = 1f;
+    private static double _minIntervalSeconds = 1.0;
+
+    /// <summary>龙裔卡牌音效（voice_attack / voice_defense）开关。</summary>
+    public static bool VoiceAudioEnabled { get { EnsureLoaded(); return _voiceAudio; } }
+
+    /// <summary>龙裔角色台词文字气泡开关（攻击/防御时头顶文字）。</summary>
+    public static bool TextFxEnabled { get { EnsureLoaded(); return _textFx; } }
+
+    public static float Volume { get { EnsureLoaded(); return _volume; } }
+
+    public static double MinIntervalSeconds { get { EnsureLoaded(); return _minIntervalSeconds; } }
+
+    public static void EnsureLoaded()
+    {
+        if (_loaded) return;
+        _loaded = true;
+        try
+        {
+            string? path = ConfigPath();
+            if (path == null || !File.Exists(path)) return;
+            var d = JsonSerializer.Deserialize<Data>(File.ReadAllText(path));
+            if (d == null) return;
+            if (d.VoiceAudio.HasValue) _voiceAudio = d.VoiceAudio.Value;
+            if (d.TextFx.HasValue) _textFx = d.TextFx.Value;
+            else if (d.Subtitles.HasValue) _textFx = d.Subtitles.Value;
+            if (d.Volume.HasValue) _volume = Math.Clamp(d.Volume.Value, 0f, 2f);
+            if (d.MinIntervalSeconds.HasValue) _minIntervalSeconds = Math.Clamp(d.MinIntervalSeconds.Value, 0.0, 10.0);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] voice_settings.json invalid, using defaults: " + e.Message);
+        }
+    }
+
+    public static void SetVoiceAudio(bool enabled)
+    {
+        EnsureLoaded();
+        _voiceAudio = enabled;
+        Save();
+    }
+
+    public static void SetTextFx(bool enabled)
+    {
+        EnsureLoaded();
+        _textFx = enabled;
+        Save();
+    }
+
+    private static string? ConfigPath()
+    {
+        try
+        {
+            string asm = Assembly.GetExecutingAssembly().Location;
+            if (string.IsNullOrEmpty(asm)) return null;
+            string? dir = Path.GetDirectoryName(asm);
+            return dir == null ? null : Path.Combine(dir, "voice_settings.json");
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static void Save()
+    {
+        try
+        {
+            string? path = ConfigPath();
+            if (path == null) return;
+            var d = new Data
+            {
+                VoiceAudio = _voiceAudio,
+                TextFx = _textFx,
+                Subtitles = _textFx,
+                Volume = _volume,
+                MinIntervalSeconds = (float)_minIntervalSeconds
+            };
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            File.WriteAllText(path, JsonSerializer.Serialize(d, options));
+            Log.Info($"[DragonbornMod] settings saved: voice_audio={_voiceAudio}, text_fx={_textFx}");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] settings save failed: " + e.Message);
+        }
+    }
+}

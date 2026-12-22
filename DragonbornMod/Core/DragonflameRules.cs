@@ -18,52 +18,41 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Core;
 
-/// <summary>龙炎体系统一规则：施加龙炎、附加焚烧/爆裂/穿透、持续护盾、随机生成龙炎牌。</summary>
+/// <summary>
+/// 灼烧强化规则：对敌人施加灼烧并提供焚烧/爆裂/穿透属性（均为对灼烧的加强，敌人身上只有灼烧一种持续伤害状态）、
+/// 持续护盾、随机生成龙炎词条牌。
+/// </summary>
 public static class DragonflameRules
 {
-    /// <summary>对目标施加龙炎层数（自动遵循最大层数占位配置，并刷新持续时间）。</summary>
-    public static async Task ApplyDragonflameAsync(Creature? target, int stacks, Creature? applier, CardModel? card)
+    /// <summary>对目标施加灼烧层数（敌人身上不再有独立"龙炎"状态）。</summary>
+    public static Task ApplyDragonflameAsync(Creature? target, int stacks, Creature? applier, CardModel? card)
     {
-        if (target == null || !target.IsAlive || stacks <= 0) return;
-        try
-        {
-            var ctx = DragonbornRules.Ctx();
-            int max = DragonflameConfig.MaxStacks;
-            int current = target.GetPowerAmount<DragonBlazePower>();
-            int delta = Math.Min(stacks, Math.Max(0, max - current));
-            if (delta > 0)
-                await PowerCmd.Apply<DragonBlazePower>(ctx, target, delta, applier, card);
-            var power = target.GetPower<DragonBlazePower>();
-            power?.RefreshDuration();
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] ApplyDragonflame failed: " + e.Message);
-        }
+        if (target == null || !target.IsAlive || stacks <= 0) return Task.CompletedTask;
+        return DragonbornRules.ApplyBurnAsync(target, stacks, applier, fromTaggedCard: false, card);
     }
 
-    /// <summary>施加龙炎并附加焚烧属性。</summary>
+    /// <summary>施加灼烧并附加焚烧属性（灼烧每回合自加层数）。</summary>
     public static async Task ApplyScorchAsync(Creature? target, int stacks, Creature? applier, CardModel? card)
     {
         await ApplyDragonflameAsync(target, stacks, applier, card);
         await ApplyAttributeAsync<DragonScorchPower>(target, applier, card);
     }
 
-    /// <summary>施加龙炎并附加爆裂属性。</summary>
+    /// <summary>施加灼烧并附加爆裂属性（回合开始与结束时各结算一次）。</summary>
     public static async Task ApplyBurstAsync(Creature? target, int stacks, Creature? applier, CardModel? card)
     {
         await ApplyDragonflameAsync(target, stacks, applier, card);
         await ApplyAttributeAsync<DragonBurstPower>(target, applier, card);
     }
 
-    /// <summary>施加龙炎并附加穿透属性。</summary>
+    /// <summary>施加灼烧并附加穿透属性（每回合额外触发灼烧伤害）。</summary>
     public static async Task ApplyPierceAsync(Creature? target, int stacks, Creature? applier, CardModel? card)
     {
         await ApplyDragonflameAsync(target, stacks, applier, card);
         await ApplyAttributeAsync<DragonPiercePower>(target, applier, card);
     }
 
-    /// <summary>附加龙炎属性；重复获得同一属性时按配置的 repeat_mode 叠加层数或仅刷新持续时间。</summary>
+    /// <summary>附加灼烧强化属性；重复获得同一属性时按配置的 repeat_mode 叠加层数或仅刷新持续时间。</summary>
     public static async Task ApplyAttributeAsync<T>(Creature? target, Creature? applier, CardModel? card)
         where T : DragonBlazeAttributePower
     {

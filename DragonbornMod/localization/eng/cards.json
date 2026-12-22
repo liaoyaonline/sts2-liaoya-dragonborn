@@ -47,6 +47,8 @@
   "DRAGONBORN_GATHER_ENERGY.title": "Focus Energy",
   "DRAGONBORN_IGNITE.description": "Apply {DragonBurnPower:diff()} [gold]Burn[/gold].",
   "DRAGONBORN_IGNITE.title": "Ignite",
+  "DRAGONBORN_INCINERATE_ALL.title": "Let Flame Burn All",
+  "DRAGONBORN_INCINERATE_ALL.description": "Exhaust all Status and Curse cards in your discard pile and draw pile.\nDraw 1 card for each card exhausted this way.",
   "DRAGONBORN_LEGION_OVERLORD.description": "Can only be played in [gold]Red Dragon Form[/gold].\nWhenever you gain a Treasure card from your Treasure Heap, gain 1 more at random.",
   "DRAGONBORN_LEGION_OVERLORD.title": "Red Dragon Vault",
   "DRAGONBORN_MOLTING.description": "Gain {DragonEnergyPower:diff()} [gold]Dragon Energy[/gold] and draw {Cards:diff()} cards.\nIf transformed, gain 2 more [gold]Dragon Energy[/gold].",

@@ -19,24 +19,24 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>
-/// 财宝淬炼：技能牌，未升级 1 费、升级后 0 费；升级财宝堆中所有财宝卡（只改变费用，不改变效果）。
-/// 不消耗，可重复使用。
+/// 巢穴效应：技能牌（稀有），未升级 1 费、升级后 0 费；消耗，使用后财宝堆中所有财宝卡升级（只改变费用，不改变其他效果）。
 /// </summary>
-public sealed class DragonbornTreasureTempering : DragonCard
+public sealed class DragonbornHiveEffect : DragonCard
 {
     public override string ArtFile => "throne";
     public override DragonLabel Labels => DragonLabel.Treasure;
     public override string PlaceholderArt => "demon_form";
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
 
-    public DragonbornTreasureTempering()
-        : base(TreasureFlowConfig.TemperingCost, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public DragonbornHiveEffect()
+        : base(TreasureFlowConfig.TemperingCost, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;
         int upgraded = DragonbornTreasure.UpgradeAllHeap();
-        Log.Info($"[DragonbornMod] treasure tempering upgraded {upgraded} heap card(s)");
+        Log.Info($"[DragonbornMod] hive effect upgraded {upgraded} heap card(s)");
         if (DragonbornTreasure.Heap.Count == 0)
             DragonbornTreasure.NotifyHeapEmpty(me);
     }
@@ -46,17 +46,17 @@ public sealed class DragonbornTreasureTempering : DragonCard
 }
 
 /// <summary>
-/// 龙威索宝：技能牌，0 费；选择一名敌人，获取其怪物专属财宝卡并放入手牌。
+/// 索取财宝：技能牌，0 费；选择一名敌人，获取其怪物专属财宝卡并放入手牌。
 /// 升级后额外将这张财宝卡升级后再放入手牌。不影响该次对战的卡牌掉落。不消耗，可重复使用。
 /// </summary>
-public sealed class DragonbornDraconicClaim : DragonCard
+public sealed class DragonbornClaimTreasure : DragonCard
 {
     public override string ArtFile => "vassal";
     public override DragonLabel Labels => DragonLabel.Treasure;
     public override string PlaceholderArt => "dominate";
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
 
-    public DragonbornDraconicClaim()
+    public DragonbornClaimTreasure()
         : base(TreasureFlowConfig.ClaimCost, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -67,14 +67,14 @@ public sealed class DragonbornDraconicClaim : DragonCard
         if (entry == null)
         {
             DragonbornTreasure.NotifyNoMonsterTreasure(me);
-            Log.Info("[DragonbornMod] draconic claim target has no mapped treasure card");
+            Log.Info("[DragonbornMod] claim treasure target has no mapped treasure card");
             return;
         }
         bool upgradeCard = base.IsUpgraded && TreasureFlowConfig.ClaimUpgradeCard;
         var card = DragonbornTreasure.CreateTreasureCard(base.Owner, entry, upgradeCard);
         if (card == null)
         {
-            Log.Warn("[DragonbornMod] draconic claim failed to create card: " + entry);
+            Log.Warn("[DragonbornMod] claim treasure failed to create card: " + entry);
             return;
         }
         await CardPileCmd.AddGeneratedCardsToCombat(new[] { card }, PileType.Hand, base.Owner);
@@ -87,10 +87,10 @@ public sealed class DragonbornDraconicClaim : DragonCard
 }
 
 /// <summary>
-/// 余烬回藏：技能牌；选择消耗堆中的一张财宝卡，将其移入手牌，并复制配置数量（默认 2，升级后 3）放入财宝堆。
+/// 搜刮战场：技能牌；选择消耗堆中的一张财宝卡，将其移入手牌，并复制配置数量（默认 2，升级后 3）放入财宝堆。
 /// 复制品保留原卡升级状态。若消耗堆中没有财宝卡，此牌不可使用。不消耗，可重复使用。
 /// </summary>
-public sealed class DragonbornEmberRecovery : DragonCard
+public sealed class DragonbornScourBattlefield : DragonCard
 {
     public override string ArtFile => "energy";
     public override DragonLabel Labels => DragonLabel.Treasure;
@@ -104,7 +104,7 @@ public sealed class DragonbornEmberRecovery : DragonCard
     protected override bool IsPlayable =>
         base.Owner != null && PileType.Exhaust.GetPile(base.Owner).Cards.Any(c => c is MonsterTreasureCard);
 
-    public DragonbornEmberRecovery()
+    public DragonbornScourBattlefield()
         : base(TreasureFlowConfig.RecoveryCost, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -113,10 +113,10 @@ public sealed class DragonbornEmberRecovery : DragonCard
         var exhaustPile = PileType.Exhaust.GetPile(base.Owner);
         if (!exhaustPile.Cards.Any(c => c is MonsterTreasureCard))
         {
-            Log.Info("[DragonbornMod] ember recovery: no treasure card in exhaust pile");
+            Log.Info("[DragonbornMod] scour battlefield: no treasure card in exhaust pile");
             return;
         }
-        var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_EMBER_RECOVERY.selection"), 1)
+        var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_SCOUR_BATTLEFIELD.selection"), 1)
         {
             Cancelable = true
         };
@@ -135,7 +135,8 @@ public sealed class DragonbornEmberRecovery : DragonCard
         int copies = Math.Max(1, base.DynamicVars["Copies"].IntValue);
         for (int i = 0; i < copies; i++)
             DragonbornTreasure.AddHeapEntry(cardEntry, upgraded);
-        Log.Info($"[DragonbornMod] ember recovery returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
+        await DragonbornRules.NotifyHoardStoredAsync(me, copies);
+        Log.Info($"[DragonbornMod] scour battlefield returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
     }
 
     protected override void OnUpgrade()
@@ -205,6 +206,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
             return;
         }
         await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, base.Owner);
+        await DragonbornRules.NotifyTreasureTakenAsync(me, choiceContext);
     }
 
     protected override void OnUpgrade()

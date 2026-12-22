@@ -12,8 +12,8 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>试炼吐息：0费 获得2（3）点龙裔能量。消耗。[蓄能]</summary>
-public sealed class DragonbornTrialBreath : DragonCard
+/// <summary>吞食火焰：0费 获得2（3）点龙裔能量；若已变身，额外获得3点临时血量。消耗。[蓄能]</summary>
+public sealed class DragonbornConsumeFlame : DragonCard
 {
     public override string ArtFile => "energy";
     public override DragonLabel Labels => DragonLabel.Charge;
@@ -22,11 +22,13 @@ public sealed class DragonbornTrialBreath : DragonCard
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonEnergyPower>(2m) };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy };
 
-    public DragonbornTrialBreath() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public DragonbornConsumeFlame() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await AddDragonEnergyAsync(base.DynamicVars["DragonEnergyPower"].IntValue);
+        if (IsTransformed)
+            await GainTempHpAsync(3);
     }
 
     protected override void OnUpgrade() => base.DynamicVars["DragonEnergyPower"].UpgradeValueBy(1m);
@@ -82,20 +84,20 @@ public sealed class DragonbornTailSweep : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(1m);
 }
 
-/// <summary>鳞甲硬化：1费 5（7）格挡；已变身则额外获得2点格挡。</summary>
+/// <summary>鳞甲硬化：1费 7（9）格挡；若已变身，额外获得2点格挡。</summary>
 public sealed class DragonbornScaleHardening : DragonCard
 {
     public override string ArtFile => "scales";
     public override string PlaceholderArt => "armaments";
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new BlockVar(5m, ValueProp.Move) };
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new BlockVar(7m, ValueProp.Move) };
 
     public DragonbornScaleHardening() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars.Block, cardPlay);
-        if (DragonbornRules.GetStage(base.Owner.Creature) >= 1)
+        if (IsTransformed)
             await CreatureCmd.GainBlock(base.Owner.Creature, 2m, ValueProp.Move, cardPlay);
     }
 

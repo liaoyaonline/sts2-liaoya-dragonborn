@@ -12,7 +12,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>攻击：1费 6（8）伤。</summary>
+/// <summary>攻击：1费 6（8）伤。[打击]</summary>
 public sealed class DragonbornClawStrike : DragonCard
 {
     public override string ArtFile => "claw";
@@ -33,7 +33,7 @@ public sealed class DragonbornClawStrike : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>防御：1费 5（8）格挡。</summary>
+/// <summary>防御：1费 5（8）格挡。[防御]</summary>
 public sealed class DragonbornScaleDefend : DragonCard
 {
     public override string ArtFile => "scales";
@@ -73,6 +73,8 @@ public sealed class DragonbornBreath : DragonCard
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
         await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        await ApplyStageBurnOnHitAsync(cardPlay.Target);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade()
@@ -82,7 +84,7 @@ public sealed class DragonbornBreath : DragonCard
     }
 }
 
-/// <summary>凝神蓄能：1费 获得 3（4）点龙裔能量。[蓄能]</summary>
+/// <summary>凝神蓄能：1费 获得 3（4）点龙裔能量；若已变身，下回合获得 2 点能量。[蓄能]</summary>
 public sealed class DragonbornGatherEnergy : DragonCard
 {
     public override string ArtFile => "energy";
@@ -96,6 +98,8 @@ public sealed class DragonbornGatherEnergy : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await AddDragonEnergyAsync(base.DynamicVars["DragonEnergyPower"].IntValue);
+        if (IsTransformed)
+            await GrantNextTurnEnergyAsync(2);
     }
 
     protected override void OnUpgrade() => base.DynamicVars["DragonEnergyPower"].UpgradeValueBy(1m);

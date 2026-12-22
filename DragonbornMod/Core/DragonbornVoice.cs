@@ -1,8 +1,6 @@
 using System;
 using System.IO;
 using System.Reflection;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
@@ -16,55 +14,14 @@ namespace DragonbornMod.Core;
 /// <summary>
 /// 龙裔战斗台词：显示字幕气泡，并在存在对应语音文件时按游戏音效音量播放。
 /// 语音文件可选，放在 mod 目录 art/audio/voice_attack.(wav|ogg|mp3) 与 voice_defense.(wav|ogg|mp3)；
-/// 缺失时只显示字幕，不报错。可选配置文件 mod 目录 voice_settings.json。
+/// 缺失时只显示字幕，不报错。开关存于 mod 目录 voice_settings.json（由 DragonbornSettings 管理）。
 /// </summary>
 public static class DragonbornVoice
 {
     public const string AttackLine = "去死吧，虫子！！！";
     public const string DefenseLine = "你们的伤害不值一提！！";
 
-    private sealed class VoiceConfig
-    {
-        [JsonPropertyName("subtitles")] public bool? Subtitles { get; set; }
-        [JsonPropertyName("volume")] public float? Volume { get; set; }
-        [JsonPropertyName("min_interval_seconds")] public float? MinIntervalSeconds { get; set; }
-    }
-
-    private static bool _loaded;
-    private static bool _subtitles = true;
-    private static float _volume = 1f;
-    private static double _minIntervalSeconds = 1.0;
-
-    public static double MinIntervalSeconds
-    {
-        get
-        {
-            EnsureConfig();
-            return _minIntervalSeconds;
-        }
-    }
-
-    private static void EnsureConfig()
-    {
-        if (_loaded) return;
-        _loaded = true;
-        try
-        {
-            string? dir = ModDirectory();
-            if (dir == null) return;
-            string path = Path.Combine(dir, "voice_settings.json");
-            if (!File.Exists(path)) return;
-            var cfg = JsonSerializer.Deserialize<VoiceConfig>(File.ReadAllText(path));
-            if (cfg == null) return;
-            if (cfg.Subtitles.HasValue) _subtitles = cfg.Subtitles.Value;
-            if (cfg.Volume.HasValue) _volume = Math.Clamp(cfg.Volume.Value, 0f, 2f);
-            if (cfg.MinIntervalSeconds.HasValue) _minIntervalSeconds = Math.Clamp(cfg.MinIntervalSeconds.Value, 0.0, 10.0);
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] voice_settings.json invalid, using defaults: " + e.Message);
-        }
-    }
+    public static double MinIntervalSeconds => DragonbornSettings.MinIntervalSeconds;
 
     private static string? ModDirectory()
     {
@@ -83,9 +40,9 @@ public static class DragonbornVoice
     {
         if (speaker == null || !speaker.IsAlive) return;
         string text = attack ? AttackLine : DefenseLine;
-        EnsureConfig();
+        DragonbornSettings.EnsureLoaded();
 
-        if (_subtitles)
+        if (DragonbornSettings.TextFxEnabled)
         {
             try
             {
@@ -114,7 +71,9 @@ public static class DragonbornVoice
     {
         try
         {
-            if (_volume <= 0.001f) return;
+            if (!DragonbornSettings.VoiceAudioEnabled) return;
+            float modVolume = DragonbornSettings.Volume;
+            if (modVolume <= 0.001f) return;
             string? dir = ModDirectory();
             if (dir == null) return;
             string audioDir = Path.Combine(dir, "art", "audio");
@@ -156,7 +115,8 @@ public static class DragonbornVoice
                 gameVolume = SaveManager.Instance?.SettingsSave?.VolumeSfx ?? 1f;
             }
             catch { }
-            float volume = Math.Clamp(_volume * Math.Clamp(gameVolume, 0f, 1f), 0f, 1f);
+            // 关闭“龙裔卡牌音效”后不播放；开启时仍乘以游戏总 SFX 音量。
+            float volume = Math.Clamp(modVolume * Math.Clamp(gameVolume, 0f, 1f), 0f, 1f);
             if (volume <= 0.001f) return;
 
             var host = NCombatRoom.Instance?.CombatVfxContainer ?? (Node?)NCombatRoom.Instance;

@@ -63,13 +63,18 @@ public sealed class TreasureEnergyReward : Reward
     {
         if (Player == null) return Task.FromResult(false);
         bool ok = DragonbornTreasure.TryClaimEnergy(Player, _roomTag, _amount);
-        if (ok) DragonbornHud.RefreshAll();
+        if (ok)
+        {
+            DragonbornTreasure.MarkEnergyRewardClaimed(_roomTag);
+            DragonbornHud.RefreshAll();
+        }
         return Task.FromResult(ok);
     }
 
     public override SerializableReward ToSerializable()
     {
-        return new SerializableReward { RewardType = MegaCrit.Sts2.Core.Rewards.RewardType.Gold, GoldAmount = 0 };
+        // 原版存档不认识自定义奖励：写一个特殊占位金币值，读档后由 ModifyRewards 补丁按持久化记录重建。
+        return new SerializableReward { RewardType = MegaCrit.Sts2.Core.Rewards.RewardType.Gold, GoldAmount = DragonbornTreasure.SerializedPlaceholderGold };
     }
 
     internal static Control MakeIcon(Texture2D? tex)
@@ -90,10 +95,12 @@ public sealed class TreasureEnergyReward : Reward
 public sealed class TreasureCardReward : Reward
 {
     private readonly string _cardEntry;
+    private readonly string _roomTag;
 
-    public TreasureCardReward(Player player, string cardEntry) : base(player)
+    public TreasureCardReward(Player player, string cardEntry, string roomTag = "") : base(player)
     {
         _cardEntry = cardEntry;
+        _roomTag = roomTag;
     }
 
     private CardModel? Card => DragonbornTreasure.GetCardModel(_cardEntry);
@@ -141,12 +148,17 @@ public sealed class TreasureCardReward : Reward
         if (Player == null) return Task.FromResult(false);
         DragonbornTreasure.EnsureForRun(Player.RunState);
         bool ok = DragonbornTreasure.TryPurchase(Player, _cardEntry);
-        if (ok) DragonbornHud.RefreshAll();
+        if (ok)
+        {
+            DragonbornTreasure.MarkCardRewardClaimed(_roomTag, _cardEntry);
+            DragonbornHud.RefreshAll();
+        }
         return Task.FromResult(ok);
     }
 
     public override SerializableReward ToSerializable()
     {
-        return new SerializableReward { RewardType = MegaCrit.Sts2.Core.Rewards.RewardType.Gold, GoldAmount = 0 };
+        // 原版存档不认识自定义奖励：写一个特殊占位金币值，读档后由 ModifyRewards 补丁按持久化记录重建。
+        return new SerializableReward { RewardType = MegaCrit.Sts2.Core.Rewards.RewardType.Gold, GoldAmount = DragonbornTreasure.SerializedPlaceholderGold };
     }
 }

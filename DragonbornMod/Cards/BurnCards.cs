@@ -29,6 +29,7 @@ public sealed class DragonbornIgnite : DragonCard
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.DynamicVars["DragonBurnPower"].UpgradeValueBy(1m);
@@ -55,35 +56,13 @@ public sealed class DragonbornFlameBreath : DragonCard
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_blunt").Execute(choiceContext);
         await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>炙热鳞片：1费 获得等同目标灼烧层数的格挡（最多8/10）。[龙焰]</summary>
-public sealed class DragonbornSearingScales : DragonCard
-{
-    public override string ArtFile => "scales";
-    public override DragonLabel Labels => DragonLabel.DragonFlame;
-    public override string PlaceholderArt => "barricade";
-    public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Cap", 8m) };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
-    public DragonbornSearingScales() : base(1, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int layers = Math.Min(base.DynamicVars["Cap"].IntValue, DragonbornRules.GetBurn(cardPlay.Target));
-        if (layers > 0)
-            await CreatureCmd.GainBlock(base.Owner.Creature, layers, ValueProp.Move, cardPlay);
-    }
-
-    protected override void OnUpgrade() => base.DynamicVars["Cap"].UpgradeValueBy(2m);
-}
-
-/// <summary>火势蔓延：1（0）费 将目标灼烧层数的一半（向下取整，最多5层）施加给其他所有敌人。[灼烧][龙焰]</summary>
+/// <summary>火势蔓延：1（0）费 将目标灼烧层数的一半（向下取整，无上限）施加给其他所有敌人。[灼烧][龙焰]</summary>
 public sealed class DragonbornSpreadFire : DragonCard
 {
     public override string ArtFile => "fire";
@@ -97,6 +76,7 @@ public sealed class DragonbornSpreadFire : DragonCard
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await DragonbornRules.SpreadBurnAsync(cardPlay.Target, base.Owner.Creature, this);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.EnergyCost.UpgradeBy(-1);
@@ -116,12 +96,13 @@ public sealed class DragonbornEmberRekindle : DragonCard
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await DragonbornRules.TriggerBurnOnceAsync(cardPlay.Target);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>燃尽之息：2费 对所有敌人施加4（6）层灼烧，并立即触发一次（随后正常衰减）。[灼烧][龙焰]</summary>
+/// <summary>燃尽之息：2费 对所有敌人施加4（6）层灼烧，并立即触发一次（随后正常结算）。[灼烧][龙焰]</summary>
 public sealed class DragonbornBurnOutBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -143,6 +124,7 @@ public sealed class DragonbornBurnOutBreath : DragonCard
         {
             if (e.IsAlive) await DragonbornRules.TriggerBurnOnceAsync(e);
         }
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.DynamicVars["DragonBurnPower"].UpgradeValueBy(2m);

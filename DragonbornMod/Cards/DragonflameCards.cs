@@ -13,86 +13,79 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>焚烧：技能牌。施加龙炎并附加焚烧属性，使龙炎每回合自加配置层数，直到配置上限。[龙炎]</summary>
-public sealed class DragonbornScorch : DragonCard
+/// <summary>龙息专精·焚烧：能力牌，2费；敌方所有的灼烧层数每回合 +1。升级：待确认。 [龙炎]</summary>
+public sealed class DragonbornMasteryScorch : DragonCard
 {
     public override string ArtFile => "fire";
     public override DragonLabel Labels => DragonLabel.DragonBlaze;
     public override string PlaceholderArt => "blaze";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new PowerVar<DragonBlazePower>(DragonflameConfig.ScorchBaseStacks),
-        new PowerVar<DragonScorchPower>(DragonflameConfig.AttributeApplyLayers),
-        new DynamicVar("ScorchAdd", DragonflameConfig.ScorchAddPerTurn),
-        new DynamicVar("ScorchCap", DragonflameConfig.ScorchMaxStacks)
+        new PowerVar<BurnOvergrowthPower>(1m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze, TipScorch };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
 
-    public DragonbornScorch() : base(DragonflameConfig.ScorchCost, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
+    public DragonbornMasteryScorch() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        await DragonflameRules.ApplyScorchAsync(cardPlay.Target, base.DynamicVars["DragonBlazePower"].IntValue, base.Owner.Creature, this);
+        await PowerCmd.Apply<BurnOvergrowthPower>(choiceContext, base.Owner.Creature, base.DynamicVars["BurnOvergrowthPower"].IntValue, base.Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
-        => base.DynamicVars["DragonBlazePower"].UpgradeValueBy(DragonflameConfig.ScorchUpgradeStacks);
+    {
+        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
+    }
 }
 
-/// <summary>爆裂：技能牌。施加龙炎并附加爆裂属性，使带有龙炎的目标在回合开始与结束时各受到一次龙炎伤害。[龙炎]</summary>
-public sealed class DragonbornBurst : DragonCard
+/// <summary>龙息专精·爆裂：能力牌，2费；敌方受到的灼烧效果在回合开始和回合结束时各结算一次伤害。升级：待确认。 [龙炎]</summary>
+public sealed class DragonbornMasteryBurst : DragonCard
 {
     public override string ArtFile => "fire";
     public override DragonLabel Labels => DragonLabel.DragonBlaze;
     public override string PlaceholderArt => "blaze";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new PowerVar<DragonBlazePower>(DragonflameConfig.BurstBaseStacks),
-        new PowerVar<DragonBurstPower>(DragonflameConfig.AttributeApplyLayers)
+        new PowerVar<BurnBurstMasteryPower>(1m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze, TipBurst };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
 
-    public DragonbornBurst() : base(DragonflameConfig.BurstCost, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public DragonbornMasteryBurst() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        await DragonflameRules.ApplyBurstAsync(cardPlay.Target, base.DynamicVars["DragonBlazePower"].IntValue, base.Owner.Creature, this);
+        await PowerCmd.Apply<BurnBurstMasteryPower>(choiceContext, base.Owner.Creature, base.DynamicVars["BurnBurstMasteryPower"].IntValue, base.Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
-        => base.DynamicVars["DragonBlazePower"].UpgradeValueBy(DragonflameConfig.BurstUpgradeStacks);
+    {
+        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
+    }
 }
 
-/// <summary>穿透：技能牌。对主目标施加龙炎并附加穿透，同时按配置范围对其他敌人各施加一次龙炎。[龙炎]</summary>
-public sealed class DragonbornPierce : DragonCard
+/// <summary>龙息专精·穿透：能力牌，2费；当增加敌方前方怪物的灼烧层数时，该怪物后方的敌人额外 +1 层灼烧。升级：待确认。 [龙炎]</summary>
+public sealed class DragonbornMasteryPierce : DragonCard
 {
     public override string ArtFile => "breath";
     public override DragonLabel Labels => DragonLabel.DragonBlaze;
     public override string PlaceholderArt => "cascade";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new PowerVar<DragonBlazePower>(DragonflameConfig.PierceBaseStacks),
-        new PowerVar<DragonPiercePower>(DragonflameConfig.AttributeApplyLayers),
-        new DynamicVar("PierceTriggers", DragonflameConfig.PierceTriggersPerTurn)
+        new PowerVar<BurnPierceMasteryPower>(1m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze, TipPierce };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
 
-    public DragonbornPierce() : base(DragonflameConfig.PierceCost, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public DragonbornMasteryPierce() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        var me = base.Owner.Creature;
-        int stacks = base.DynamicVars["DragonBlazePower"].IntValue;
-        await DragonflameRules.ApplyPierceAsync(cardPlay.Target, stacks, me, this);
-        foreach (var other in DragonflameRules.GetPierceExtraTargets(cardPlay.Target))
-            await DragonflameRules.ApplyDragonflameAsync(other, stacks, me, this);
+        await PowerCmd.Apply<BurnPierceMasteryPower>(choiceContext, base.Owner.Creature, base.DynamicVars["BurnPierceMasteryPower"].IntValue, base.Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
-        => base.DynamicVars["DragonBlazePower"].UpgradeValueBy(DragonflameConfig.PierceUpgradeStacks);
+    {
+        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
+    }
 }
 
 /// <summary>龙鳞：技能牌。获得配置点护盾，持续配置回合或直到被打破。[龙炎]</summary>
@@ -125,7 +118,7 @@ public sealed class DragonbornDragonScale : DragonCard
         => base.DynamicVars.Block.UpgradeValueBy(DragonflameConfig.DragonScaleUpgradeBlock);
 }
 
-/// <summary>龙巢：能力牌。每回合对所有敌人施加配置层数龙炎，持续本场战斗。[龙炎]</summary>
+/// <summary>龙巢：能力牌。每回合开始时对所有敌人施加配置层数灼烧，持续本场战斗。[龙炎]</summary>
 public sealed class DragonbornDragonNest : DragonCard
 {
     public override string ArtFile => "throne";
@@ -135,7 +128,7 @@ public sealed class DragonbornDragonNest : DragonCard
     {
         new PowerVar<DragonNestPower>(DragonflameConfig.DragonNestStacks)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
 
     public DragonbornDragonNest() : base(DragonflameConfig.DragonNestCost, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
@@ -153,7 +146,7 @@ public sealed class DragonbornDragonNest : DragonCard
         => base.DynamicVars["DragonNestPower"].UpgradeValueBy(DragonflameConfig.DragonNestUpgradeStacks);
 }
 
-/// <summary>火之君王：能力牌。所有具有龙炎词条的卡牌费用 -1（配置值），最低 0；本场战斗可叠加。[龙炎]</summary>
+/// <summary>火之君王：能力牌。所有具有龙炎词条（DragonBlaze 构筑标签）的卡牌费用 -1（配置值），最低 0；本场战斗可叠加。[龙炎]</summary>
 public sealed class DragonbornFireMonarch : DragonCard
 {
     public override string ArtFile => "throne";
@@ -195,7 +188,6 @@ public sealed class DragonbornAscensionRitual : DragonCard
         new DynamicVar("Stage1Draw", DragonflameConfig.AscensionStage1Draw),
         new DynamicVar("Stage2Str", DragonflameConfig.AscensionStage2Str),
         new DynamicVar("Stage2Dex", DragonflameConfig.AscensionStage2Dex),
-        new DynamicVar("Stage2Discount", DragonflameConfig.AscensionStage2Discount),
         new DynamicVar("Stage2Cards", DragonflameConfig.AscensionStage2Cards)
     };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze, TipRitual };
@@ -234,7 +226,7 @@ public sealed class DragonbornAscensionRitual : DragonCard
         => base.EnergyCost.UpgradeBy(-DragonflameConfig.AscensionUpgradeCostReduction);
 }
 
-/// <summary>火蛇：攻击牌。攻击配置次数；若目标带有焚烧属性，则改为配置的高次数攻击。[龙炎]</summary>
+/// <summary>火蛇：攻击牌。攻击配置次数；若目标带有焚烧（身上带焚烧属性，或拥有龙息专精·焚烧），则改为配置的高次数攻击。[龙炎]</summary>
 public sealed class DragonbornFireSnake : DragonCard
 {
     public override string ArtFile => "fire";
@@ -246,14 +238,14 @@ public sealed class DragonbornFireSnake : DragonCard
         new DynamicVar("Hits", DragonflameConfig.FireSnakeHitsNormal),
         new DynamicVar("ScorchHits", DragonflameConfig.FireSnakeHitsScorch)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipDragonBlaze, TipScorch };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn, TipScorch };
 
     public DragonbornFireSnake() : base(DragonflameConfig.FireSnakeCost, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        bool scorching = cardPlay.Target.HasPower<DragonScorchPower>();
+        bool scorching = DragonbornRules.HasScorchEnhancement(cardPlay.Target, base.Owner.Creature);
         int hits = scorching
             ? Math.Max(1, DragonflameConfig.FireSnakeHitsScorch)
             : Math.Max(1, DragonflameConfig.FireSnakeHitsNormal);
@@ -271,8 +263,7 @@ public sealed class DragonbornFireSnake : DragonCard
 }
 
 /// <summary>
-/// 火焰巨人：攻击牌。直接造成伤害为主要效果，因此归类为攻击牌；给予龙裔护甲为次要持续效果并在此备注。
-/// 攻击敌方 1 次，并给予龙裔配置点护甲，持续配置回合或直到被打破。[龙炎]
+/// 火焰巨人：攻击牌。攻击敌方 1 次，并给予龙裔配置点格挡，持续配置回合或直到被打破。（机制保持现状，仅文案按设计使用“格挡”）[龙炎]
 /// </summary>
 public sealed class DragonbornFlameGiant : DragonCard
 {

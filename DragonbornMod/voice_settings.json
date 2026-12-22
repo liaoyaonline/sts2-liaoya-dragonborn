@@ -1,4 +1,6 @@
 {
+  "voice_audio": true,
+  "text_fx": true,
   "subtitles": true,
   "volume": 1.0,
   "min_interval_seconds": 1.0

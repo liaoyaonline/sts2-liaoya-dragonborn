@@ -12,7 +12,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>始祖龙息（先古）：1费 8（11）伤，施加3（4）层灼烧，获得3点龙裔能量。[龙焰][灼烧][蓄能]</summary>
+/// <summary>始祖龙息（稀有）：1费 8（11）伤，施加3（4）层灼烧，获得3点龙裔能量。[龙焰][灼烧][蓄能]</summary>
 public sealed class DragonbornAncestralBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -26,7 +26,7 @@ public sealed class DragonbornAncestralBreath : DragonCard
     };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn, TipEnergy };
 
-    public DragonbornAncestralBreath() : base(1, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
+    public DragonbornAncestralBreath() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -36,6 +36,7 @@ public sealed class DragonbornAncestralBreath : DragonCard
         await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
         await AddDragonEnergyAsync(base.DynamicVars["DragonEnergyPower"].IntValue);
         await ApplyStageBurnOnHitAsync(cardPlay.Target);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade()

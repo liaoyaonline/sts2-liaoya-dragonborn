@@ -23,6 +23,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.RestSite;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Screens;
@@ -35,6 +37,9 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Saves;
+using MegaCrit.Sts2.Core.Saves.Managers;
+using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using DragonbornMod.Cards;
 using DragonbornMod.Characters;
 using DragonbornMod.Core;
@@ -133,6 +138,8 @@ public static class DragonbornPatches
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureGainBlockPostfix)));
         SafePatch(harmony, GetPropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureHoverTipsPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), "OnFocus"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureOnFocusPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "Init"),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SelectButtonArtPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectButton), "UnlockIfPossible"),
@@ -176,6 +183,18 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(Hook), nameof(Hook.ModifyRewards)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(ModifyRewardsPostfix)));
 
+        // ---- 原版纪念检查：龙裔角色跳过（原版对未知角色会抛 ArgumentOutOfRangeException，导致战斗结算卡住） ----
+        SafePatch(harmony, AccessTools.Method(typeof(ProgressSaveManager), "CheckFifteenElitesDefeatedEpoch"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SkipLegacyEpochCheckPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(ProgressSaveManager), "CheckFifteenBossesDefeatedEpoch"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SkipLegacyEpochCheckPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(ProgressSaveManager), "ObtainCharUnlockEpoch"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SkipLegacyEpochCheckPrefix)));
+
+        // ---- 主菜单：龙裔 mod 设置入口 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NMainMenu), nameof(NMainMenu._Ready)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MainMenuReadyPostfix)));
+
         // ---- 战斗左下角财宝堆入口 ----
         SafePatch(harmony, AccessTools.Method(typeof(NCombatUi), nameof(NCombatUi.Activate)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatUiActivatePostfix)));
@@ -186,6 +205,16 @@ public static class DragonbornPatches
 
         harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
+
+        // ---- 火堆休息场景：龙裔替换铁甲战士立绘 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Create)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NRestSiteRoom), "BeforeExitingRoom"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteBeforeExitingPostfix)));
+
+        // ---- 生命条右端临时血量徽章 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(HealthBarRefreshValuesPostfix)));
 
         // ---- 先古映射 ----
         var tooth = TryGetPropertyGetter(typeof(ArchaicTooth), "TranscendenceUpgrades");
@@ -429,6 +458,16 @@ public static class DragonbornPatches
                 return false;
             }
             art = tc.ArtFile;
+        }
+        if (__instance is DragonCard && !string.IsNullOrEmpty(__instance.Id?.Entry))
+        {
+            // 重构后的逐卡专属卡图：art/cards_v2/<卡牌ID>.png 优先
+            var own = DragonArt.Load("cards_v2/" + __instance.Id.Entry);
+            if (own != null)
+            {
+                __result = own;
+                return false;
+            }
         }
         if (art != null)
         {
@@ -770,15 +809,45 @@ public static class DragonbornPatches
             DragonbornTreasure.EnsureForRun(runState);
             string tag = DragonbornTreasure.RoomTag(runState, cr);
             int drop = DragonbornTreasure.GetCombatDrop(cr, player);
-            if (drop > 0)
-                rewards.Add(new TreasureEnergyReward(player, drop, tag));
-            foreach (var entry in DragonbornTreasure.GetOfferedCards(cr))
-                rewards.Add(new TreasureCardReward(player, entry));
+            var offered = DragonbornTreasure.GetOfferedCards(cr);
+            var record = DragonbornTreasure.GetOrCreatePendingReward(tag, drop, offered);
+
+            // 移除本 mod 自定义奖励（含读档后由占位金币值还原出的条目），避免重复添加。
+            rewards.RemoveAll(r => r is TreasureEnergyReward || r is TreasureCardReward
+                || (r is GoldReward g && g.Amount == DragonbornTreasure.SerializedPlaceholderGold));
+
+            int addedEnergy = 0;
+            if (!record.EnergyClaimed && record.EnergyAmount > 0)
+            {
+                rewards.Add(new TreasureEnergyReward(player, record.EnergyAmount, tag));
+                addedEnergy = record.EnergyAmount;
+            }
+            var addedCards = new List<string>();
+            foreach (var entry in record.OfferedCards)
+            {
+                if (record.ClaimedCards.Contains(entry)) continue;
+                rewards.Add(new TreasureCardReward(player, entry, tag));
+                addedCards.Add(entry);
+            }
+            Log.Info($"[DragonbornMod] room end rewards: room={cr.RoomType}, energy={addedEnergy}, cards=[{string.Join(",", addedCards)}]");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] modify rewards failed: " + e.Message);
+            Log.Warn("[DragonbornMod] modify rewards failed: " + e);
         }
+    }
+
+    private static IHoverTip? BuildTreasureHoverTip(Creature creature)
+    {
+        string? cardEntry = DragonbornTreasure.GetMonsterTreasureEntry(creature);
+        if (cardEntry == null) return null;
+        var card = DragonbornTreasure.GetCardModel(cardEntry);
+        if (card == null)
+        {
+            Log.Warn("[DragonbornMod] hover treasure card model missing: " + cardEntry);
+            return null;
+        }
+        return HoverTipFactory.FromCard(card);
     }
 
     private static void CreatureHoverTipsPostfix(Creature __instance, ref IEnumerable<IHoverTip> __result)
@@ -786,11 +855,8 @@ public static class DragonbornPatches
         try
         {
             if (__instance == null || !__instance.IsMonster) return;
-            string? cardEntry = DragonbornTreasure.GetMonsterTreasureEntry(__instance);
-            if (cardEntry == null) return;
-            var card = DragonbornTreasure.GetCardModel(cardEntry);
-            if (card == null) return;
-            var tip = new CardHoverTip(card);
+            var tip = BuildTreasureHoverTip(__instance);
+            if (tip == null) return;
             var list = (__result ?? Array.Empty<IHoverTip>()).ToList();
             if (!list.Any(t => string.Equals(t.Id, tip.Id, StringComparison.Ordinal)))
                 list.Add(tip);
@@ -798,7 +864,84 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature hover tips patch failed: " + e.Message);
+            Log.Warn("[DragonbornMod] creature hover tips patch failed: " + e);
+        }
+    }
+
+    /// <summary>NCreature.OnFocus 之后兜底：确保悬停怪物（含精英/Boss）时显示其财宝卡；选目标期间不显示。</summary>
+    private static void CreatureOnFocusPostfix(NCreature __instance)
+    {
+        try
+        {
+            if (__instance?.Entity == null || !__instance.Entity.IsMonster) return;
+            if (NTargetManager.Instance != null && NTargetManager.Instance.IsInSelection) return;
+            var tip = BuildTreasureHoverTip(__instance.Entity);
+            if (tip == null) return;
+            var tips = (__instance.Entity.HoverTips ?? Array.Empty<IHoverTip>()).ToList();
+            if (!tips.Any(t => string.Equals(t.Id, tip.Id, StringComparison.Ordinal)))
+                tips.Add(tip);
+            __instance.ShowHoverTips(tips);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] creature focus hover tips failed: " + e);
+        }
+    }
+
+    private static bool SkipLegacyEpochCheckPrefix(Player localPlayer)
+    {
+        // Harmony 前缀返回 false 才会跳过原方法；true = 继续执行原方法。
+        // 原版 CheckFifteenElitesDefeatedEpoch / CheckFifteenBossesDefeatedEpoch / ObtainCharUnlockEpoch
+        // 只认识原版角色，遇到龙裔会抛 ArgumentOutOfRangeException / ArgumentException，
+        // 导致 EndCombatInternal 中断、战斗结算卡住。龙裔跳过这些纪念检查（不做纪念解锁）。
+        if (localPlayer?.Character is Dragonborn)
+        {
+            Log.Info("[DragonbornMod] skipped legacy epoch check for Dragonborn.");
+            return false;
+        }
+        return true;
+    }
+
+    private static void MainMenuReadyPostfix(NMainMenu __instance)
+    {
+        try
+        {
+            if (__instance == null) return;
+            var container = __instance.GetNodeOrNull<Control>("MainMenuTextButtons");
+            if (container == null) return;
+            if (container.GetNodeOrNull("DragonbornModSettingsButton") != null) return;
+            var settingsBtn = container.GetNodeOrNull<NMainMenuTextButton>("SettingsButton");
+            if (settingsBtn == null)
+            {
+                Log.Warn("[DragonbornMod] main menu SettingsButton not found; settings entry skipped.");
+                return;
+            }
+            // Duplicate(4) = 仅复制脚本（保留 NMainMenuTextButton 类型），不复制原按钮的信号连接。
+            if (settingsBtn.Duplicate(4) is not NMainMenuTextButton btn)
+            {
+                Log.Warn("[DragonbornMod] main menu settings button duplicate failed.");
+                return;
+            }
+            btn.Name = "DragonbornModSettingsButton";
+            container.AddChild(btn);
+            container.MoveChild(btn, settingsBtn.GetIndex() + 1);
+            try
+            {
+                typeof(NMainMenuTextButton)
+                    .GetField("_locString", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(btn, null);
+            }
+            catch { }
+            var label = btn.GetChildOrNull<MegaLabel>(0);
+            if (label != null) label.Text = "龙裔 mod 设置";
+            else Log.Warn("[DragonbornMod] main menu settings button label missing.");
+            btn.Connect(NClickableControl.SignalName.Released,
+                Callable.From((Action<NButton>)(_ => DragonbornSettingsPanel.Toggle(__instance))));
+            Log.Info("[DragonbornMod] main menu settings entry added.");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] main menu settings button failed: " + e);
         }
     }
 
@@ -815,6 +958,17 @@ public static class DragonbornPatches
         }
         if (__instance is DragonPower)
         {
+            // 与原版效果一致或高度相似的能力，直接复用原版能力图标。
+            string? vanillaSprite = VanillaPowerIconSpriteId(__instance);
+            if (vanillaSprite != null)
+            {
+                var vanillaTex = LoadPowerAtlasIcon(vanillaSprite);
+                if (vanillaTex != null)
+                {
+                    __result = vanillaTex;
+                    return false;
+                }
+            }
             var tex = DragonArt.Load("powers/" + __instance.Id.Entry.ToLowerInvariant());
             if (tex != null)
             {
@@ -823,6 +977,48 @@ public static class DragonbornPatches
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// 龙裔能力 → 原版 power_atlas 图标 ID 映射（仅在效果与原版能力一致/高度相似时使用）。
+    /// </summary>
+    private static string? VanillaPowerIconSpriteId(PowerModel power)
+    {
+        return power switch
+        {
+            DragonNextTurnEnergyPower => "energy_next_turn_power",   // 原版：侧步/蓄能电池「下回合获得能量」
+            DragonScaleShieldPower => "blur_power",                 // 原版：残影「格挡不消失，持续数回合」
+            DragonNestPower => "noxious_fumes_power",               // 原版：毒雾「每回合开始对所有敌人施加负面层数」
+            BurningBloodlinePower => "envenom_power",               // 原版：涂毒「攻击牌附带负面状态」
+            EmberHarvestPower => "rage_power",                      // 原版：暴怒「打出攻击牌获得格挡」
+            TreasureScentPower => "machine_learning_power",         // 原版：机器学习「回合开始额外抽牌」
+            DragonTempHpPower => "buffer_power",                    // 原版：缓冲「抵消生命损失」
+            BurnBurstMasteryPower => "accelerant_power",            // 原版：催化剂「负面状态额外结算一次」
+            _ => null
+        };
+    }
+
+    private static Texture2D? LoadPowerAtlasIcon(string spriteId)
+    {
+        try
+        {
+            string path = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + spriteId + ".tres");
+            Texture2D? tex = null;
+            if (ResourceLoader.Exists(path))
+            {
+                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
+                if (tex == null || !GodotObject.IsInstanceValid(tex))
+                    tex = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
+                if (tex != null && GodotObject.IsInstanceValid(tex))
+                    return tex;
+            }
+            Log.Warn("[DragonbornMod] vanilla power icon missing: " + spriteId);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] vanilla power icon failed (" + spriteId + "): " + e.Message);
+        }
+        return null;
     }
 
     private static Texture2D? VanillaFlightIcon()
@@ -877,12 +1073,90 @@ public static class DragonbornPatches
 
     private static bool PowerIconPrefix(PowerModel __instance, ref string __result)
     {
-        if (__instance is DragonPower dp)
+        if (__instance is DragonPower)
         {
-            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + dp.PlaceholderIcon + ".tres");
+            // 龙裔 Power 的实际图标由 PowerIconTexturePrefix 加载（优先原版图标，其次 art/powers/<id>.png）；
+            // 这里指向原版图集中存在的图标，避免缺失图集条目报错。
+            string sprite = VanillaPowerIconSpriteId(__instance) ?? "strength_power";
+            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
             return false;
         }
         return true;
+    }
+
+    private static void RestSiteCharacterCreatePostfix(NRestSiteCharacter __result, Player player)
+    {
+        try
+        {
+            if (__result == null || player?.Character is not Dragonborn) return;
+            // 移除原版铁甲战士的 Spine 节点（火堆场景中不再显示战士形象）。
+            foreach (Node child in __result.GetChildren())
+            {
+                if (child is Node2D node2d && node2d.GetClass() == "SpineSprite")
+                {
+                    __result.RemoveChild(child);
+                    child.QueueFree();
+                }
+            }
+            var tex = DragonArt.Load("characters/rest_site");
+            tex ??= DragonArt.Load("characters/stage0");
+            if (tex == null) return;
+
+            var hitbox = __result.GetNodeOrNull<Control>("%Hitbox");
+            Vector2 center = hitbox != null
+                ? hitbox.Position + hitbox.Size * 0.5f
+                : new Vector2(0f, -150f);
+            Vector2 bottom = hitbox != null
+                ? new Vector2(center.X, hitbox.Position.Y + hitbox.Size.Y)
+                : new Vector2(0f, 0f);
+            float targetH = hitbox != null && hitbox.Size.Y > 40f
+                ? Mathf.Clamp(hitbox.Size.Y * 1.12f, 220f, 420f)
+                : 340f;
+
+            Vector2 texSize = tex.GetSize();
+            float scale = targetH / Mathf.Max(1f, texSize.Y);
+            if (texSize.X * scale > 460f) scale = 460f / texSize.X;
+            float drawH = texSize.Y * scale;
+
+            var sprite = new Sprite2D
+            {
+                Name = "DragonbornRestSprite",
+                Texture = tex,
+                Centered = true,
+                Scale = Vector2.One * scale,
+                Position = new Vector2(bottom.X, bottom.Y - drawH * 0.5f),
+                ZIndex = 0
+            };
+            __result.AddChild(sprite);
+            __result.MoveChild(sprite, 0);
+            Log.Info("[DragonbornMod] rest site visual replaced with Dragonborn.");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] rest site dragonborn visual failed: " + e);
+        }
+    }
+
+    private static void RestSiteBeforeExitingPostfix(NRestSiteRoom __instance)
+    {
+        try
+        {
+            if (__instance == null) return;
+            foreach (Node node in __instance.FindChildren("DragonbornRestSprite", "", true, false))
+            {
+                if (node is CanvasItem canvasItem) canvasItem.Visible = false;
+                node.QueueFree();
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] rest site cleanup failed: " + e);
+        }
+    }
+
+    private static void HealthBarRefreshValuesPostfix(NHealthBar __instance)
+    {
+        DragonbornTempHpBadge.Refresh(__instance);
     }
 
     private static void TranscendencePostfix(ref Dictionary<ModelId, CardModel> __result)

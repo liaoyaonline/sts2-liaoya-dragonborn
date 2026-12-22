@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
 using DragonbornMod.Powers;
@@ -38,12 +37,13 @@ public sealed class DragonbornRedDragonBreath : DragonCard
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_blunt").Execute(choiceContext);
         await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        await MarkBurnCardPlayedAsync();
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(4m);
 }
 
-/// <summary>苍穹俯冲：1费 消耗1层飞行，造成14（17）伤，抽1张牌。仅红龙形态可打出。保留。[红龙血脉][飞行]</summary>
+/// <summary>苍穹俯冲：1费 变身后（半人半龙或红龙）且拥有飞行层数时可打出；消耗1层飞行，造成14（17）伤，抽1张牌。保留。[红龙血脉][飞行]</summary>
 public sealed class DragonbornSkyDive : DragonCard
 {
     public override string ArtFile => "wings";
@@ -55,7 +55,7 @@ public sealed class DragonbornSkyDive : DragonCard
 
     public DragonbornSkyDive() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
-    protected override bool IsPlayable => IsRedDragonForm
+    protected override bool IsPlayable => IsTransformed
         && base.Owner?.Creature is MegaCrit.Sts2.Core.Entities.Creatures.Creature c
         && c.HasPower<DragonFlightPower>() && DragonbornRules.GetFlight(c) > 0;
 
@@ -73,7 +73,7 @@ public sealed class DragonbornSkyDive : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>龙翼风暴：1费 对所有敌人造成3（4）点伤害，你每有1层飞行便额外造成1点。仅红龙形态可打出。保留。[红龙血脉][飞行]</summary>
+/// <summary>龙翼风暴：1费 变身后（半人半龙或红龙）可打出；对所有敌人造成3（4）点伤害，每有1层飞行额外造成2点。保留。[红龙血脉][飞行]</summary>
 public sealed class DragonbornWingStorm : DragonCard
 {
     public override string ArtFile => "wings";
@@ -85,50 +85,19 @@ public sealed class DragonbornWingStorm : DragonCard
 
     public DragonbornWingStorm() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
 
-    protected override bool IsPlayable => IsRedDragonForm;
+    protected override bool IsPlayable => IsTransformed;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         int flight = DragonbornRules.GetFlight(base.Owner.Creature);
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + flight).FromCard(this, cardPlay)
+        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + flight * 2).FromCard(this, cardPlay)
             .TargetingAllOpponents(base.CombatState!).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(1m);
 }
 
-/// <summary>红龙威压：1费 对所有敌人施加2（3）层灼烧和1层虚弱，并从宝库随机将1张财宝卡加入手牌。仅红龙形态可打出。保留。[红龙血脉][龙焰][财宝]</summary>
-public sealed class DragonbornRedDragonDread : DragonCard
-{
-    public override string ArtFile => "roar";
-    public override DragonLabel Labels => DragonLabel.RedDragonBlood | DragonLabel.DragonFlame | DragonLabel.Treasure;
-    public override string PlaceholderArt => "bully";
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Retain };
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new PowerVar<DragonBurnPower>(2m),
-        new PowerVar<WeakPower>(1m)
-    };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn, TipTreasure };
-
-    public DragonbornRedDragonDread() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-
-    protected override bool IsPlayable => IsRedDragonForm;
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        var me = base.Owner.Creature;
-        var enemies = base.CombatState!.HittableEnemies.ToList();
-        foreach (var e in enemies)
-            await DragonbornRules.ApplyBurnAsync(e, base.DynamicVars["DragonBurnPower"].IntValue, me, fromTaggedCard: false, this);
-        await PowerCmd.Apply<WeakPower>(choiceContext, enemies, base.DynamicVars.Weak.IntValue, me, this);
-        await DragonbornTreasure.GainRandomAsync(me, choiceContext, 1);
-    }
-
-    protected override void OnUpgrade() => base.DynamicVars["DragonBurnPower"].UpgradeValueBy(1m);
-}
-
-/// <summary>红龙宝库：2（1）费 能力；每当你从宝库获得财宝卡时额外随机获得1张。仅红龙形态可打出。保留。[红龙血脉][财宝]</summary>
+/// <summary>红龙宝库：2（1）费 能力；每当你从财宝堆获得财宝卡时，额外随机获得1张财宝堆中财宝卡。保留。[红龙血脉][财宝]</summary>
 public sealed class DragonbornLegionOverlord : DragonCard
 {
     public override string ArtFile => "throne";
@@ -138,8 +107,6 @@ public sealed class DragonbornLegionOverlord : DragonCard
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<LegionOverlordPower>(1m) };
 
     public DragonbornLegionOverlord() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
-
-    protected override bool IsPlayable => IsRedDragonForm;
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
