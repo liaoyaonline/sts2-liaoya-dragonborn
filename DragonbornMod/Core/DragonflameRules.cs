@@ -131,7 +131,7 @@ public static class DragonflameRules
         }
     }
 
-    /// <summary>生成指定数量的随机龙炎词条卡牌进入手牌，并将其本回合费用设为 0。</summary>
+    /// <summary>生成指定数量的随机灼烧词条卡牌进入手牌，并将其本回合费用设为 0。</summary>
     public static async Task GenerateRandomDragonblazeCardsAsync(Creature? owner, int count, CardModel? sourceCard = null)
     {
         if (owner == null || !owner.IsAlive || count <= 0) return;
@@ -140,7 +140,7 @@ public static class DragonflameRules
         try
         {
             var candidates = ModelDb.AllCards
-                .Where(c => c is DragonCard dc && (dc.Labels & DragonLabel.DragonBlaze) != 0)
+                .Where(c => c is DragonCard dc && (dc.Labels & DragonLabel.Burn) != 0)
                 .ToList();
             if (candidates.Count == 0)
             {

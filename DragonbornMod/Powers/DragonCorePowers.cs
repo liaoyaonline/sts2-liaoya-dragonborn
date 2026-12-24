@@ -143,8 +143,15 @@ public sealed class DragonFlightPower : DragonPower
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side == CombatSide.Player && participants.Contains(Owner))
+        {
             _decrementedThisTurn = false;
-        await Task.CompletedTask;
+            // 未变身时获得的飞行（如「飞龙在天」）只在当回合有效，玩家回合开始时清除。
+            if (DragonbornRules.GetStage(Owner) < 1)
+            {
+                await PowerCmd.Remove(this);
+                return;
+            }
+        }
     }
 
     // 标准减伤写法（与原版 FlutterPower/GuardedPower 一致）：受到攻击伤害 ×0.5

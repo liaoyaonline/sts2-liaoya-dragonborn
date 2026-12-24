@@ -46,47 +46,6 @@ public sealed class DragonbornHiveEffect : DragonCard
 }
 
 /// <summary>
-/// 索取财宝：技能牌，0 费；选择一名敌人，获取其怪物专属财宝卡并放入手牌。
-/// 升级后额外将这张财宝卡升级后再放入手牌。不影响该次对战的卡牌掉落。不消耗，可重复使用。
-/// </summary>
-public sealed class DragonbornClaimTreasure : DragonCard
-{
-    public override string ArtFile => "vassal";
-    public override DragonLabel Labels => DragonLabel.Treasure;
-    public override string PlaceholderArt => "dominate";
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
-    public DragonbornClaimTreasure()
-        : base(TreasureFlowConfig.ClaimCost, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        if (!TryGetMe(out var me)) return;
-        string? entry = DragonbornTreasure.GetMonsterTreasureEntry(cardPlay.Target);
-        if (entry == null)
-        {
-            DragonbornTreasure.NotifyNoMonsterTreasure(me);
-            Log.Info("[DragonbornMod] claim treasure target has no mapped treasure card");
-            return;
-        }
-        bool upgradeCard = base.IsUpgraded && TreasureFlowConfig.ClaimUpgradeCard;
-        var card = DragonbornTreasure.CreateTreasureCard(base.Owner, entry, upgradeCard);
-        if (card == null)
-        {
-            Log.Warn("[DragonbornMod] claim treasure failed to create card: " + entry);
-            return;
-        }
-        await CardPileCmd.AddGeneratedCardsToCombat(new[] { card }, PileType.Hand, base.Owner);
-    }
-
-    protected override void OnUpgrade()
-    {
-        // 升级效果通过 IsUpgraded 与配置读取：获取的财宝卡升级后再放入手牌，费用不变。
-    }
-}
-
-/// <summary>
 /// 搜刮战场：技能牌；选择消耗堆中的一张财宝卡，将其移入手牌，并复制配置数量（默认 2，升级后 3）放入财宝堆。
 /// 复制品保留原卡升级状态。若消耗堆中没有财宝卡，此牌不可使用。不消耗，可重复使用。
 /// </summary>

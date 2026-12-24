@@ -226,6 +226,9 @@ public static class DragonbornPatches
         // ---- 跨版本 Hook：生命损失修正与死亡监听（v0.111.1 与 v0.115.x 方法签名不同） ----
         PatchAbstractModelHooks(harmony);
 
+        // ---- 塔顶建筑师：为龙裔补充对话，修复胜利流程中断 ----
+        PatchArchitectDialogues(harmony);
+
         // ---- 先古映射 ----
         var tooth = TryGetPropertyGetter(typeof(ArchaicTooth), "TranscendenceUpgrades");
         if (tooth != null)
@@ -1285,7 +1288,7 @@ public static class DragonbornPatches
 
     private static bool AbstractModelAfterDeathPrefix(AbstractModel __instance, object[] __args, ref Task __result)
     {
-        if (__instance is not BurnSoulPower burnSoul) return true;
+        if (__instance is not BurnSoulPower && __instance is not EmberRebirthPower) return true;
         PlayerChoiceContext? ctx = null;
         Creature? creature = null;
         bool prevented = false;
@@ -1299,8 +1302,76 @@ public static class DragonbornPatches
             }
         }
         if (ctx == null || creature == null) return true;
-        __result = burnSoul.HandleDeathAsync(ctx, creature, prevented);
-        return false;
+        if (__instance is BurnSoulPower burnSoul)
+        {
+            __result = burnSoul.HandleDeathAsync(ctx, creature, prevented);
+            return false;
+        }
+        if (__instance is EmberRebirthPower emberRebirth)
+        {
+            __result = emberRebirth.HandleDeathAsync(ctx, creature, prevented);
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 龙裔面对塔顶建筑师时注册对话：原版 TheArchitect 只为原版角色定义了对话，
+    /// 龙裔没有对话时 Dialogue 为 null，胜利时 WinRun 访问 Dialogue.EndAttackers 会抛空引用异常，
+    /// 导致击败建筑师后没有后续（无法进入胜利结算）。这里按原版结构为龙裔补 3 段来访对话与 1 段重复对话。
+    /// </summary>
+    private static void PatchArchitectDialogues(Harmony harmony)
+    {
+        try
+        {
+            var method = typeof(MegaCrit.Sts2.Core.Models.Events.TheArchitect)
+                .GetMethod("DefineDialogues", BindingFlags.NonPublic | BindingFlags.Static);
+            if (method != null)
+                SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TheArchitectDefineDialoguesPostfix)));
+            else
+                Log.Warn("[DragonbornMod] TheArchitect.DefineDialogues not found; architect dialogue patch skipped.");
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] architect dialogue patch failed: " + e.Message);
+        }
+    }
+
+    private static void TheArchitectDefineDialoguesPostfix(ref MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogueSet __result)
+    {
+        try
+        {
+            if (__result?.CharacterDialogues == null) return;
+            string key = "DRAGONBORN";
+            try { key = ModelDb.Character<Dragonborn>().Id.Entry; } catch { }
+            __result.CharacterDialogues[key] = new List<MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogue>
+            {
+                new MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogue("", "")
+                {
+                    VisitIndex = 0,
+                    EndAttackers = MegaCrit.Sts2.Core.Entities.Ancients.ArchitectAttackers.Both
+                },
+                new MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogue("", "")
+                {
+                    VisitIndex = 1,
+                    EndAttackers = MegaCrit.Sts2.Core.Entities.Ancients.ArchitectAttackers.Both
+                },
+                new MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogue("", "")
+                {
+                    VisitIndex = 2,
+                    EndAttackers = MegaCrit.Sts2.Core.Entities.Ancients.ArchitectAttackers.Both
+                },
+                new MegaCrit.Sts2.Core.Entities.Ancients.AncientDialogue("", "")
+                {
+                    VisitIndex = null,
+                    EndAttackers = MegaCrit.Sts2.Core.Entities.Ancients.ArchitectAttackers.Both
+                }
+            };
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] register dragonborn architect dialogue failed: " + e.Message);
+        }
     }
 
     private static Creature? GetArgCreature(object[]? args, int index)

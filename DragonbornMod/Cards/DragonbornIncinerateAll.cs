@@ -13,7 +13,7 @@ namespace DragonbornMod.Cards;
 
 /// <summary>
 /// 让火焰焚烧一切：技能牌，稀有，1（0）费，消耗。
-/// 将弃牌堆和抽牌堆中的所有状态牌与诅咒牌烧掉（消耗）；每烧掉1张，抽1张牌。[龙炎]
+/// 将手牌、弃牌堆和抽牌堆中的所有状态牌与诅咒牌烧掉（消耗）；每烧掉1张，抽1张牌。[龙炎]
 /// </summary>
 public sealed class DragonbornIncinerateAll : DragonCard
 {
@@ -28,7 +28,7 @@ public sealed class DragonbornIncinerateAll : DragonCard
     {
         if (base.Owner == null) return;
         var targets = new List<CardModel>();
-        foreach (var pileType in new[] { PileType.Discard, PileType.Draw })
+        foreach (var pileType in new[] { PileType.Hand, PileType.Discard, PileType.Draw })
         {
             var pile = pileType.GetPile(base.Owner);
             if (pile == null) continue;
@@ -46,7 +46,7 @@ public sealed class DragonbornIncinerateAll : DragonCard
             try
             {
                 if (card.Pile == null) continue;
-                if (card.Pile.Type != PileType.Discard && card.Pile.Type != PileType.Draw) continue;
+                if (card.Pile.Type != PileType.Hand && card.Pile.Type != PileType.Discard && card.Pile.Type != PileType.Draw) continue;
                 await CardCmd.Exhaust(choiceContext, card);
                 burned++;
             }

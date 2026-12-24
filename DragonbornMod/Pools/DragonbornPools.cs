@@ -90,9 +90,13 @@ public sealed class DragonbornCardPool : CardPoolModel
             ModelDb.Card<DragonbornBurnSoul>(),
             ModelDb.Card<DragonbornFireElementalKing>(),
             ModelDb.Card<DragonbornIncinerateAll>(),
-            // 财宝流（10）
+            // 灼烧 / 蓄能补充（4）
+            ModelDb.Card<DragonbornFlameBulwark>(),
+            ModelDb.Card<DragonbornEmberRebirth>(),
+            ModelDb.Card<DragonbornDragonflameBaptism>(),
+            ModelDb.Card<DragonbornScaleMaintenance>(),
+            // 财宝流（9）
             ModelDb.Card<DragonbornHiveEffect>(),
-            ModelDb.Card<DragonbornClaimTreasure>(),
             ModelDb.Card<DragonbornScourBattlefield>(),
             ModelDb.Card<DragonbornTreasureBounty>(),
             ModelDb.Card<DragonbornOfferingOfPower>(),

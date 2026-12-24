@@ -124,7 +124,7 @@ public sealed class BurnBurstMasteryPower : DragonPower
     }
 }
 
-/// <summary>龙息专精·穿透：当你对某敌人施加灼烧时，其后方（下一槽位）的敌人额外获得 1 层灼烧。逻辑在 ApplyBurnAsync 中读取本 Power。</summary>
+/// <summary>龙息专精·穿透：当你对某敌人施加灼烧时，其后方（下一槽位）的敌人额外获得等同于本 Power 层数的灼烧（1 层，升级后 2 层）。逻辑在 ApplyBurnAsync 中读取本 Power。</summary>
 public sealed class BurnPierceMasteryPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -285,7 +285,7 @@ public sealed class BurnSoulPower : DragonPower
     {
         if (wasRemovalPrevented || Amount <= 0 || !Owner.IsAlive) return;
         if (creature == Owner || !creature.IsEnemy) return;
-        int layers = DragonbornRules.ConsumePendingBurnDeath(creature);
+        int layers = DragonbornRules.GetPendingBurnDeath(creature);
         if (layers <= 0) return;
         var state = Owner.CombatState;
         if (state == null) return;
@@ -295,6 +295,25 @@ public sealed class BurnSoulPower : DragonPower
             if (other == creature || !other.IsAlive) continue;
             await DragonbornRules.ApplyBurnAsync(other, layers * Amount, Owner, fromTaggedCard: false, null, allowPierce: false);
         }
+    }
+}
+
+/// <summary>焚烬回生：每当一个敌人因灼烧死亡时，回复等同于层数的生命。</summary>
+public sealed class EmberRebirthPower : DragonPower
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override string PlaceholderIcon => "dark_embrace";
+
+    // 由于 v0.111.1 与 v0.115.x 的 AfterDeath 签名不同，不直接 override，
+    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.AfterDeath 后调用本方法。
+    public async Task HandleDeathAsync(PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented)
+    {
+        if (wasRemovalPrevented || Amount <= 0 || !Owner.IsAlive) return;
+        if (creature == Owner || !creature.IsEnemy) return;
+        if (DragonbornRules.GetPendingBurnDeath(creature) <= 0) return;
+        Flash();
+        await CreatureCmd.Heal(Owner, Amount);
     }
 }
 

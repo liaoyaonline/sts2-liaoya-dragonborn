@@ -247,12 +247,16 @@ public static class DragonbornRules
             add += 1;
         await PowerCmd.Apply<DragonBurnPower>(ctx, target, add, applier, card);
 
-        // 龙息专精·穿透：前方的敌人增加灼烧时，其后方敌人额外 +1 层
-        if (allowPierce && applier != null && applier.GetPowerAmount<BurnPierceMasteryPower>() > 0)
+        // 龙息专精·穿透：前方的敌人增加灼烧时，其后方敌人额外获得等同于 Power 层数的灼烧（基础 1 层，升级后 2 层）
+        if (allowPierce && applier != null)
         {
-            var behind = GetEnemyBehind(target);
-            if (behind != null)
-                await PowerCmd.Apply<DragonBurnPower>(ctx, behind, 1, applier, card, silent: true);
+            int pierceLayers = applier.GetPowerAmount<BurnPierceMasteryPower>();
+            if (pierceLayers > 0)
+            {
+                var behind = GetEnemyBehind(target);
+                if (behind != null)
+                    await PowerCmd.Apply<DragonBurnPower>(ctx, behind, pierceLayers, applier, card, silent: true);
+            }
         }
 
         if (!fromTaggedCard || applier == null || GetStage(applier) < 2) return;
@@ -293,17 +297,24 @@ public static class DragonbornRules
         if (target == null || !target.IsAlive) return;
         int amount = GetBurn(target);
         if (amount <= 0) return;
-        // 灼烧之魂：预期会因此次灼烧死亡时，记录层数供死亡钩子读取
+        // 灼烧致死判定：预期会因此次灼烧死亡时，记录层数供死亡钩子读取（多个钩子可同时读取，结算后统一清理）
         if (amount >= target.CurrentHp)
             PendingBurnDeaths[target] = amount;
         await CreatureCmd.Damage(Ctx(), target, amount, ValueProp.Unblockable | ValueProp.Unpowered, null, null);
-        if (target.IsAlive && PendingBurnDeaths.ContainsKey(target))
-            PendingBurnDeaths.Remove(target);
         await NotifyBurnTriggeredAsync(target);
+        PendingBurnDeaths.Remove(target);
     }
 
     /// <summary>立即触发一次目标的灼烧伤害（不衰减）。</summary>
     public static Task TriggerBurnOnceAsync(Creature target) => TriggerBurnTickAsync(target);
+
+    /// <summary>读取本次死亡是否由灼烧造成（不移除记录，允许多个死亡钩子同时判定）。</summary>
+    public static int GetPendingBurnDeath(Creature? creature)
+    {
+        if (creature != null && PendingBurnDeaths.TryGetValue(creature, out int layers))
+            return layers;
+        return 0;
+    }
 
     public static int ConsumePendingBurnDeath(Creature? creature)
     {

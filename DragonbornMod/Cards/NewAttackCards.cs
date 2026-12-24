@@ -45,7 +45,7 @@ public sealed class DragonbornDragonTreasure : DragonCard
     }
 }
 
-/// <summary>夺宝打击：0费 造成6（8）点伤害，将敌方对应的财宝卡放入手牌（升级后放入升级状态）。[财宝]</summary>
+/// <summary>索取财宝：0费 造成6（8）点伤害，将敌方对应的财宝卡放入手牌（升级后放入升级状态）。[财宝]</summary>
 public sealed class DragonbornPlunderStrike : DragonCard
 {
     public override string ArtFile => "claw";

@@ -69,7 +69,7 @@ public sealed class DragonbornSkyAscent : DragonCard
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (TryGetMe(out var me) && DragonbornRules.GetStage(me) >= 1)
+        if (TryGetMe(out var me))
             await DragonbornRules.GainFlightAsync(me, 1, this);
     }
 

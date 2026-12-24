@@ -29,15 +29,15 @@
   "DRAGON_PIERCE_POWER.title": "穿透",
   "DRAGON_SCALE_SHIELD_POWER.description": "获得等同层数的护盾；持续期间每回合结束补充护盾，到期或护盾被打破时移除。",
   "DRAGON_SCALE_SHIELD_POWER.title": "龙鳞护盾",
-  "DRAGON_NEST_POWER.description": "每回合开始时，对所有敌人施加{Amount}层龙炎。",
+  "DRAGON_NEST_POWER.description": "每回合开始时，对所有敌人施加{Amount}层[gold]灼烧[/gold]。",
   "DRAGON_NEST_POWER.title": "龙巢",
-  "FIRE_MONARCH_POWER.description": "所有具有龙炎词条的卡牌费用-{Amount}，最低为0。可叠加。",
+  "FIRE_MONARCH_POWER.description": "所有具有[gold]灼烧[/gold]词条的卡牌费用-{Amount}，最低为0。可叠加。",
   "FIRE_MONARCH_POWER.title": "火之君王",
   "ASCENSION_RITE_STAGE_ZERO_POWER.description": "每回合开始时获得{Amount}点能量。",
   "ASCENSION_RITE_STAGE_ZERO_POWER.title": "成神仪式·龙裔",
-  "ASCENSION_RITE_STAGE_ONE_POWER.description": "每回合额外抽牌，并使具有龙炎词条的卡牌费用降低。可叠加。",
+  "ASCENSION_RITE_STAGE_ONE_POWER.description": "每回合额外抽牌，并使具有[gold]灼烧[/gold]词条的卡牌费用降低。可叠加。",
   "ASCENSION_RITE_STAGE_ONE_POWER.title": "成神仪式·半人半龙",
-  "ASCENSION_RITE_STAGE_TWO_POWER.description": "使具有龙炎词条的卡牌费用降低。可叠加。",
+  "ASCENSION_RITE_STAGE_TWO_POWER.description": "红龙阶段的成神仪式已生效（力量、敏捷提升与生成卡牌效果在打出时结算）。",
   "ASCENSION_RITE_STAGE_TWO_POWER.title": "成神仪式·红龙",
   "TREASURE_RESONANCE_POWER.title": "财宝共鸣",
   "TREASURE_RESONANCE_POWER.description": "每回合开始时，随机自动使用财宝堆中的一张财宝卡；不支付费用且目标随机，使用后消耗。",
@@ -70,5 +70,7 @@
   "FIRE_ELEMENTAL_KING_POWER.title": "火元素君王",
   "FIRE_ELEMENTAL_KING_POWER.description": "每当一个敌人触发灼烧时，你获得3点临时生命。",
   "BURN_PLAYED_THIS_TURN_POWER.title": "余温",
-  "BURN_PLAYED_THIS_TURN_POWER.description": "隐藏标记：本回合打出过带有灼烧效果的牌。"
+  "BURN_PLAYED_THIS_TURN_POWER.description": "隐藏标记：本回合打出过带有灼烧效果的牌。",
+  "EMBER_REBIRTH_POWER.title": "焚烬回生",
+  "EMBER_REBIRTH_POWER.description": "每当一个敌人因灼烧死亡时，回复等同于层数的生命。"
 }

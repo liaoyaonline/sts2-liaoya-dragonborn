@@ -154,6 +154,11 @@ reg = ['using System.Collections.Generic;', '', 'namespace DragonbornMod.Core;',
        '    public static readonly Dictionary<string, string> MonsterToCard = new Dictionary<string, string>()', '    {']
 for entry in entries:
     reg.append('        ["%s"] = "%s",' % (entry, monster_to_card[entry]))
+# 多段式怪物（如残杀千足虫前/中/后段）共用同一张财宝卡
+for alias, target in [('DECIMILLIPEDE_SEGMENT_FRONT', 'DECIMILLIPEDE_SEGMENT'),
+                      ('DECIMILLIPEDE_SEGMENT_MIDDLE', 'DECIMILLIPEDE_SEGMENT'),
+                      ('DECIMILLIPEDE_SEGMENT_BACK', 'DECIMILLIPEDE_SEGMENT')]:
+    reg.append('        ["%s"] = "%s",' % (alias, monster_to_card[target]))
 reg.append('    };')
 reg.append('}')
 (mod_root / 'Core' / 'TreasureRegistry.cs').write_text('\n'.join(reg) + '\n', encoding='utf-8')

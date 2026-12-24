@@ -32,16 +32,18 @@
   "DRAGON_PIERCE_POWER.title": "Pierce",
   "DRAGON_SCALE_SHIELD_POWER.description": "Gain Block equal to stacks; refresh Block at turn end while active, removed when broken or expired.",
   "DRAGON_SCALE_SHIELD_POWER.title": "Dragon Scale Shield",
-  "DRAGON_NEST_POWER.description": "At the start of each turn, apply {Amount} Dragonflame to ALL enemies.",
+  "DRAGON_NEST_POWER.description": "At the start of each turn, apply {Amount} [gold]Burn[/gold] to ALL enemies.",
   "DRAGON_NEST_POWER.title": "Dragon Nest",
-  "FIRE_MONARCH_POWER.description": "All cards with the Dragonflame tag cost {Amount} less (minimum 0). Stacks.",
+  "FIRE_MONARCH_POWER.description": "All cards with the [gold]Burn[/gold] tag cost {Amount} less (minimum 0). Stacks.",
   "FIRE_MONARCH_POWER.title": "Fire Monarch",
   "ASCENSION_RITE_STAGE_ZERO_POWER.description": "Gain {Amount} Energy at the start of each turn.",
   "ASCENSION_RITE_STAGE_ZERO_POWER.title": "Ascension Rite • Dragonborn",
-  "ASCENSION_RITE_STAGE_ONE_POWER.description": "Draw additional cards each turn and reduce the cost of Dragonflame-tagged cards. Stacks.",
+  "ASCENSION_RITE_STAGE_ONE_POWER.description": "Draw additional cards each turn and reduce the cost of [gold]Burn[/gold]-tagged cards. Stacks.",
   "ASCENSION_RITE_STAGE_ONE_POWER.title": "Ascension Rite • Half-Dragon",
-  "ASCENSION_RITE_STAGE_TWO_POWER.description": "Reduce the cost of Dragonflame-tagged cards. Stacks.",
+  "ASCENSION_RITE_STAGE_TWO_POWER.description": "The Red Dragon stage of the Ascension Rite is active (Strength, Dexterity and generated cards are applied when played).",
   "ASCENSION_RITE_STAGE_TWO_POWER.title": "Ascension Rite • Red Dragon",
   "TREASURE_RESONANCE_POWER.title": "Treasure Resonance",
-  "TREASURE_RESONANCE_POWER.description": "At the start of each turn, randomly auto-play a Treasure card from your Treasure Heap; costs no energy with a random target, then exhausts."
+  "TREASURE_RESONANCE_POWER.description": "At the start of each turn, randomly auto-play a Treasure card from your Treasure Heap; costs no energy with a random target, then exhausts.",
+  "EMBER_REBIRTH_POWER.title": "Ember Rebirth",
+  "EMBER_REBIRTH_POWER.description": "Whenever an enemy dies from Burn, heal HP equal to this power's amount."
 }

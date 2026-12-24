@@ -13,7 +13,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>龙息专精·焚烧：能力牌，2费；敌方所有的灼烧层数每回合 +1。升级：待确认。 [龙炎]</summary>
+/// <summary>龙息专精·焚烧：能力牌，2（1）费；敌方所有的灼烧层数每回合 +1。 [龙炎]</summary>
 public sealed class DragonbornMasteryScorch : DragonCard
 {
     public override string ArtFile => "fire";
@@ -33,12 +33,10 @@ public sealed class DragonbornMasteryScorch : DragonCard
     }
 
     protected override void OnUpgrade()
-    {
-        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
-    }
+        => base.EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>龙息专精·爆裂：能力牌，2费；敌方受到的灼烧效果在回合开始和回合结束时各结算一次伤害。升级：待确认。 [龙炎]</summary>
+/// <summary>龙息专精·爆裂：能力牌，2（1）费；敌方受到的灼烧效果在回合开始和回合结束时各结算一次伤害。 [龙炎]</summary>
 public sealed class DragonbornMasteryBurst : DragonCard
 {
     public override string ArtFile => "fire";
@@ -58,12 +56,10 @@ public sealed class DragonbornMasteryBurst : DragonCard
     }
 
     protected override void OnUpgrade()
-    {
-        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
-    }
+        => base.EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>龙息专精·穿透：能力牌，2费；当增加敌方前方怪物的灼烧层数时，该怪物后方的敌人额外 +1 层灼烧。升级：待确认。 [龙炎]</summary>
+/// <summary>龙息专精·穿透：能力牌，2费；当增加敌方前方怪物的灼烧层数时，该怪物后方的敌人额外获得 1（2）层灼烧。 [龙炎]</summary>
 public sealed class DragonbornMasteryPierce : DragonCard
 {
     public override string ArtFile => "breath";
@@ -83,9 +79,7 @@ public sealed class DragonbornMasteryPierce : DragonCard
     }
 
     protected override void OnUpgrade()
-    {
-        // 设计文档：升级：待确认（未写明的升级效果，当前升级不改变数值）。
-    }
+        => base.DynamicVars["BurnPierceMasteryPower"].UpgradeValueBy(1m);
 }
 
 /// <summary>龙鳞：技能牌。获得配置点护盾，持续配置回合或直到被打破。[龙炎]</summary>
@@ -146,7 +140,7 @@ public sealed class DragonbornDragonNest : DragonCard
         => base.DynamicVars["DragonNestPower"].UpgradeValueBy(DragonflameConfig.DragonNestUpgradeStacks);
 }
 
-/// <summary>火之君王：能力牌。所有具有龙炎词条（DragonBlaze 构筑标签）的卡牌费用 -1（配置值），最低 0；本场战斗可叠加。[龙炎]</summary>
+/// <summary>火之君王：能力牌。所有具有灼烧词条（Burn 构筑标签）的卡牌费用 -1（配置值），最低 0；本场战斗可叠加。[龙炎]</summary>
 public sealed class DragonbornFireMonarch : DragonCard
 {
     public override string ArtFile => "throne";

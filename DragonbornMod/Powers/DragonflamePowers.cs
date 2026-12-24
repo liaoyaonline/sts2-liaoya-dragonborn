@@ -181,7 +181,7 @@ public sealed class DragonNestPower : DragonPower
     }
 }
 
-/// <summary>火之君王：所有具有龙炎（DragonBlaze）构筑标签的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
+/// <summary>火之君王：所有具有灼烧（Burn）构筑标签的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
 public sealed class FireMonarchPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -194,7 +194,7 @@ public sealed class FireMonarchPower : DragonPower
         if (Amount <= 0 || originalCost <= 0m) return false;
         if (card.Owner != Owner.Player) return false;
         if (card.EnergyCost.CostsX) return false;
-        if (card is not DragonCard dc || (dc.Labels & DragonLabel.DragonBlaze) == 0) return false;
+        if (card is not DragonCard dc || (dc.Labels & DragonLabel.Burn) == 0) return false;
         modifiedCost = Math.Max(0m, originalCost - Amount);
         return modifiedCost != originalCost;
     }
@@ -215,7 +215,7 @@ public sealed class AscensionRiteStageZeroPower : DragonPower
     }
 }
 
-/// <summary>成神仪式·第一阶段：每回合多抽牌、龙炎词条牌费用再减；可叠加。</summary>
+/// <summary>成神仪式·第一阶段：每回合多抽牌、灼烧词条牌费用再减；可叠加。</summary>
 public sealed class AscensionRiteStageOnePower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -234,7 +234,7 @@ public sealed class AscensionRiteStageOnePower : DragonPower
         if (Amount <= 0 || originalCost <= 0m) return false;
         if (card.Owner != Owner.Player) return false;
         if (card.EnergyCost.CostsX) return false;
-        if (card is not DragonCard dc || (dc.Labels & DragonLabel.DragonBlaze) == 0) return false;
+        if (card is not DragonCard dc || (dc.Labels & DragonLabel.Burn) == 0) return false;
         modifiedCost = Math.Max(0m, originalCost - DragonflameConfig.AscensionStage1Discount * Amount);
         return modifiedCost != originalCost;
     }
