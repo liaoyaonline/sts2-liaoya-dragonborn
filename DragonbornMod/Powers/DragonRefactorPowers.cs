@@ -156,7 +156,7 @@ public sealed class BurningBloodlinePower : DragonPower
         if (state == null) return;
         var enemies = state.HittableEnemies.Where(e => e.IsAlive).ToList();
         if (enemies.Count == 0) return;
-        var target = enemies[DragonbornTreasure.RandomIndex(enemies.Count)];
+        var target = enemies[DragonbornTreasure.RandomIndex(enemies.Count, Owner.Player)];
         Flash();
         await DragonbornRules.ApplyBurnAsync(target, Amount, Owner, fromTaggedCard: false, cardPlay.Card, allowPierce: false);
     }
@@ -220,7 +220,7 @@ public sealed class TreasureScentPower : DragonPower
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player || Amount <= 0 || !Owner.IsAlive) return;
-        int heapCount = DragonbornTreasure.Heap.Count;
+        int heapCount = DragonbornTreasure.For(player).Heap.Count;
         if (heapCount == 0)
         {
             Log.Info("[DragonbornMod] treasure scent skipped: heap empty.");

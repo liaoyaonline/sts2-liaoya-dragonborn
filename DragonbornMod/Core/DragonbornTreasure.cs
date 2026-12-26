@@ -6,10 +6,12 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Godot;
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
@@ -20,6 +22,7 @@ using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using DragonbornMod.Cards;
+using DragonbornMod.Characters;
 using DragonbornMod.Powers;
 using DragonbornMod.Relics;
 
@@ -38,7 +41,7 @@ public readonly struct TreasureHeapEntry
     }
 }
 
-public static class DragonbornTreasure
+public sealed class DragonbornTreasure
 {
     public const int InitialEnergy = 5;
     public const int BasePurchaseCost = 3;
@@ -65,57 +68,48 @@ public static class DragonbornTreasure
         public List<PendingRoomReward> PendingRewards { get; set; } = new List<PendingRoomReward>();
     }
 
-    private static string _runKey = "";
-    private static readonly List<string> VaultEntries = new List<string>();
-    // 财宝堆：每场战斗开始时从藏宝库深拷贝出的独立快照（重复条目表示数量）。
-    // 当前藏宝库数据仅包含卡牌 ID 列表（无额外强化/状态字段）；此列表与藏宝库完全分离，
-    // 对财宝堆的增删改不会回写藏宝库或存档。升级状态仅保存在本场战斗的财宝堆条目中。
-    private static readonly List<TreasureHeapEntry> HeapEntries = new List<TreasureHeapEntry>();
-    private static readonly List<string> ClaimedTags = new List<string>();
-    private static readonly List<PendingRoomReward> PendingRoomRewards = new List<PendingRoomReward>();
-    private static readonly Random Rng = new Random();
+    // 游戏同步会更新既有 Player 实例；每个玩家对象持有独立状态，新开或重载不会复用旧对象。
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Player, DragonbornTreasure> States = new();
+    private readonly Player _player;
+    private readonly string _runKey;
+    private readonly List<string> VaultEntries = new();
+    private readonly List<TreasureHeapEntry> HeapEntries = new();
+    private readonly List<string> ClaimedTags = new();
+    private readonly List<PendingRoomReward> PendingRoomRewards = new();
+    private ICombatState? _heapCombatState;
 
-    public static int Energy { get; private set; }
-    public static IReadOnlyList<string> Vault => VaultEntries;
-    public static IReadOnlyList<TreasureHeapEntry> Heap => HeapEntries;
-    public static string RunKey => _runKey;
-    public static int RandomIndex(int count) => count <= 0 ? 0 : Rng.Next(count);
+    public static DragonbornTreasure For(Player player) => States.GetValue(player, p => new DragonbornTreasure(p));
+    public int Energy { get; private set; } = InitialEnergy;
+    public IReadOnlyList<string> Vault => VaultEntries;
+    public IReadOnlyList<TreasureHeapEntry> Heap => EnsureCombatReady() ? HeapEntries : Array.Empty<TreasureHeapEntry>();
+
+    // 回退不使用本地随机数，避免缺失 RNG 时各客户端选出不同结果。
+    public static int RandomIndex(int count, Player? player)
+        => count <= 1 ? 0 : player?.RunState?.Rng?.CombatCardGeneration?.NextInt(count) ?? 0;
 
     private static string FilePath => Path.Combine(OS.GetUserDataDir(), "dragonborn_treasure.json");
     private static string CardCategory => ModelDb.GetCategory(typeof(CardModel));
+    private bool IsLocalPlayer => !LocalContext.NetId.HasValue || LocalContext.IsMe(_player);
 
-    public static void EnsureForRun(IRunState? runState)
+    private DragonbornTreasure(Player player)
     {
-        if (runState == null) return;
-        string key;
-        try
-        {
-            string seed = runState.Rng?.StringSeed ?? "";
-            string ch = runState.Players.Count > 0 ? runState.Players[0].Character.Id.Entry : "?";
-            key = seed + "|" + ch;
-        }
-        catch
-        {
-            key = "unknown";
-        }
-        if (key == _runKey) return;
-
-        _runKey = key;
-        Energy = InitialEnergy;
-        VaultEntries.Clear();
-        HeapEntries.Clear();
-        ClaimedTags.Clear();
-        PendingRoomRewards.Clear();
-
+        _player = player;
+        var run = player.RunState;
+        _runKey = (run.Rng?.StringSeed ?? "") + "|" + (run.Players.FirstOrDefault()?.Character.Id.Entry ?? "?");
+        bool loadedFromRelic = ReadRelicState();
+        if (!IsLocalPlayer || player.Character is not Dragonborn) return;
         try
         {
             if (File.Exists(FilePath))
             {
                 var saved = JsonSerializer.Deserialize<SavedState>(File.ReadAllText(FilePath));
-                if (saved != null && saved.RunKey == key)
+                if (saved?.RunKey == _runKey)
                 {
-                    Energy = Math.Clamp(saved.Energy, 0, MaxEnergy);
-                    VaultEntries.AddRange(saved.Vault ?? new List<string>());
+                    if (!loadedFromRelic)
+                    {
+                        Energy = Math.Clamp(saved.Energy, 0, MaxEnergy);
+                        VaultEntries.AddRange(saved.Vault ?? new List<string>());
+                    }
                     ClaimedTags.AddRange(saved.ClaimedTags ?? new List<string>());
                     PendingRoomRewards.AddRange(saved.PendingRewards ?? new List<PendingRoomReward>());
                 }
@@ -125,11 +119,53 @@ public static class DragonbornTreasure
         {
             Log.Warn("[DragonbornMod] treasure load failed: " + e.Message);
         }
-        Save();
+        WriteRelicState();
     }
 
-    private static void Save()
+    private void WriteRelicState()
     {
+        if (!IsLocalPlayer) return;
+        try
+        {
+            string vaultData = string.Join("\n", VaultEntries);
+            foreach (var relic in _player.Relics.OfType<DragonRelic>())
+            {
+                relic.TreasureVaultData = vaultData;
+                relic.TreasureEnergyData = Energy;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] write relic treasure state failed: " + e.Message);
+        }
+    }
+
+    private bool ReadRelicState()
+    {
+        try
+        {
+            var relic = _player.Relics.OfType<DragonRelic>().FirstOrDefault(r => r.TreasureEnergyData >= 0);
+            if (relic == null) return false;
+            Energy = Math.Clamp(relic.TreasureEnergyData, 0, MaxEnergy);
+            VaultEntries.Clear();
+            foreach (string raw in (relic.TreasureVaultData ?? "").Split('\n'))
+            {
+                string entry = raw.Trim();
+                if (entry.Length > 0) VaultEntries.Add(entry);
+            }
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] read relic treasure state failed: " + e.Message);
+            return false;
+        }
+    }
+
+    private void Save()
+    {
+        if (!IsLocalPlayer || _player.Character is not Dragonborn) return;
+        WriteRelicState();
         try
         {
             var state = new SavedState
@@ -150,53 +186,52 @@ public static class DragonbornTreasure
         DragonbornHeapHud.RefreshAll();
     }
 
-    /// <summary>对战开始时从藏宝库深拷贝一份财宝堆快照；后续对财宝堆的增删/升级不影响藏宝库。</summary>
-    public static void BeginCombatHeap(Player? player)
+    // 仅在进入新的战斗时从该玩家自己的遗物快照初始化；绝不覆盖战斗中已消耗的财宝堆。
+    public bool EnsureCombatReady()
     {
-        EnsureForRun(player?.RunState);
+        var combat = _player.Creature.CombatState;
+        if (combat == null) return false;
+        if (ReferenceEquals(_heapCombatState, combat)) return true;
+        if (!IsLocalPlayer)
+        {
+            // 联机的开战同步会更新远端 Player 的遗物；只在新战斗开始时重读。
+            Energy = InitialEnergy;
+            VaultEntries.Clear();
+            ReadRelicState();
+        }
         HeapEntries.Clear();
         HeapEntries.AddRange(VaultEntries.Select(e => new TreasureHeapEntry(e, false)));
-        Log.Info($"[DragonbornMod] heap initialized from vault with {HeapEntries.Count} card(s)");
-        DragonbornHeapHud.RefreshAll();
+        _heapCombatState = combat;
+        Log.Info($"[DragonbornMod] heap initialized for player {_player.NetId}: {HeapEntries.Count} card(s)");
+        return true;
     }
 
-    public static bool AddHeapEntry(string cardEntry, bool upgraded = false)
-        => AddHeapEntry(new TreasureHeapEntry(cardEntry, upgraded));
-
-    public static bool AddHeapEntry(TreasureHeapEntry entry)
+    public bool AddHeapEntry(string cardEntry, bool upgraded = false)
     {
-        if (string.IsNullOrEmpty(entry.CardEntry)) return false;
-        HeapEntries.Add(entry);
+        if (string.IsNullOrEmpty(cardEntry) || !EnsureCombatReady()) return false;
+        HeapEntries.Add(new TreasureHeapEntry(cardEntry, upgraded));
         DragonbornHeapHud.RefreshAll();
         return true;
     }
 
-    public static bool RemoveHeapEntry(string cardEntry)
+    public bool RemoveHeapEntryAt(int index)
     {
-        int index = HeapEntries.FindIndex(e => e.CardEntry == cardEntry);
-        if (index < 0) return false;
+        if (!EnsureCombatReady() || index < 0 || index >= HeapEntries.Count) return false;
         HeapEntries.RemoveAt(index);
         DragonbornHeapHud.RefreshAll();
         return true;
     }
 
-    public static bool RemoveHeapEntryAt(int index)
+    public void ClearHeap()
     {
-        if (index < 0 || index >= HeapEntries.Count) return false;
-        HeapEntries.RemoveAt(index);
-        DragonbornHeapHud.RefreshAll();
-        return true;
-    }
-
-    public static void ClearHeap()
-    {
+        if (!EnsureCombatReady()) return;
         HeapEntries.Clear();
         DragonbornHeapHud.RefreshAll();
     }
 
-    /// <summary>将财宝堆中所有财宝卡标记为已升级；只影响本场财宝堆，不影响藏宝库。</summary>
-    public static int UpgradeAllHeap()
+    public int UpgradeAllHeap()
     {
+        if (!EnsureCombatReady()) return 0;
         int upgraded = 0;
         for (int i = 0; i < HeapEntries.Count; i++)
         {
@@ -204,16 +239,14 @@ public static class DragonbornTreasure
             HeapEntries[i] = new TreasureHeapEntry(HeapEntries[i].CardEntry, true);
             upgraded++;
         }
-        if (upgraded > 0)
-            DragonbornHeapHud.RefreshAll();
+        if (upgraded > 0) DragonbornHeapHud.RefreshAll();
         return upgraded;
     }
 
-    /// <summary>随机取出一张财宝堆条目并从财宝堆移除（不影响藏宝库）。</summary>
-    public static TreasureHeapEntry? TakeRandomEntry()
+    public TreasureHeapEntry? TakeRandomEntry()
     {
-        if (HeapEntries.Count == 0) return null;
-        int index = Rng.Next(HeapEntries.Count);
+        if (!EnsureCombatReady() || HeapEntries.Count == 0) return null;
+        int index = RandomIndex(HeapEntries.Count, _player);
         var entry = HeapEntries[index];
         HeapEntries.RemoveAt(index);
         DragonbornHeapHud.RefreshAll();
@@ -235,7 +268,7 @@ public static class DragonbornTreasure
         }
     }
 
-    public static void AddEnergy(int amount)
+    public void AddEnergy(int amount)
     {
         if (amount == 0) return;
         Energy = Math.Clamp(Energy + amount, 0, MaxEnergy);
@@ -249,9 +282,8 @@ public static class DragonbornTreasure
         return BasePurchaseCost;
     }
 
-    public static bool TryPurchase(Player player, string cardEntry)
+    public bool TryPurchase(Player player, string cardEntry)
     {
-        EnsureForRun(player.RunState);
         int cost = GetPurchaseCost(player);
         if (Energy < cost) return false;
         Energy -= cost;
@@ -260,9 +292,8 @@ public static class DragonbornTreasure
         return true;
     }
 
-    public static string RoomTag(IRunState runState, AbstractRoom room)
+    public string RoomTag(IRunState runState, AbstractRoom room)
     {
-        EnsureForRun(runState);
         return _runKey + "#" + runState.CurrentRoomCount + "#" + room.ModelId;
     }
 
@@ -280,9 +311,8 @@ public static class DragonbornTreasure
     }
 
     /// <summary>领取本场战斗的财宝能量奖励（每个房间只能领取一次）。</summary>
-    public static bool TryClaimEnergy(Player player, string roomTag, int amount)
+    public bool TryClaimEnergy(Player player, string roomTag, int amount)
     {
-        EnsureForRun(player.RunState);
         if (amount <= 0) return false;
         if (ClaimedTags.Contains(roomTag)) return false;
         ClaimedTags.Add(roomTag);
@@ -292,7 +322,7 @@ public static class DragonbornTreasure
     }
 
     /// <summary>取得（或新建）某房间的待领财宝奖励记录；同一房间重复调用不会覆盖已有选项。</summary>
-    public static PendingRoomReward GetOrCreatePendingReward(string roomTag, int energyAmount, IEnumerable<string>? offered)
+    public PendingRoomReward GetOrCreatePendingReward(string roomTag, int energyAmount, IEnumerable<string>? offered)
     {
         var rec = PendingRoomRewards.FirstOrDefault(r => r.RoomTag == roomTag);
         if (rec == null)
@@ -320,7 +350,7 @@ public static class DragonbornTreasure
         return rec;
     }
 
-    public static void MarkEnergyRewardClaimed(string roomTag)
+    public void MarkEnergyRewardClaimed(string roomTag)
     {
         if (string.IsNullOrEmpty(roomTag)) return;
         var rec = PendingRoomRewards.FirstOrDefault(r => r.RoomTag == roomTag);
@@ -329,7 +359,7 @@ public static class DragonbornTreasure
         Save();
     }
 
-    public static void MarkCardRewardClaimed(string roomTag, string cardEntry)
+    public void MarkCardRewardClaimed(string roomTag, string cardEntry)
     {
         if (string.IsNullOrEmpty(roomTag) || string.IsNullOrEmpty(cardEntry)) return;
         var rec = PendingRoomRewards.FirstOrDefault(r => r.RoomTag == roomTag);
@@ -452,28 +482,22 @@ public static class DragonbornTreasure
         }
     }
 
-    private static TreasureHeapEntry? PickRandomEntry()
-    {
-        if (HeapEntries.Count == 0) return null;
-        return HeapEntries[Rng.Next(HeapEntries.Count)];
-    }
-
     /// <summary>从财宝堆随机抽取并移除 count 张财宝卡加入手牌；不足时按实际数量并提示。</summary>
-    public static async Task<int> GainRandomAsync(Creature me, PlayerChoiceContext ctx, int count)
+    public async Task<int> GainRandomAsync(Creature me, PlayerChoiceContext ctx, int count)
         => await TakeRandomToHandAsync(me, ctx, count, false);
 
     /// <summary>从财宝堆随机抽取并移除 count 张财宝卡，以升级状态加入手牌；不足时按实际数量并提示。</summary>
-    public static async Task<int> GainRandomUpgradedAsync(Creature me, PlayerChoiceContext ctx, int count)
+    public async Task<int> GainRandomUpgradedAsync(Creature me, PlayerChoiceContext ctx, int count)
         => await TakeRandomToHandAsync(me, ctx, count, true);
 
     /// <summary>
     /// 从财宝堆随机抽取并移除最多 count 张财宝卡（含红龙宝库额外 +1）加入手牌。
     /// 财宝堆不足时按实际数量抽取并弹出“财宝堆不足”提示；不会复制已有财宝卡。
     /// </summary>
-    public static async Task<int> TakeRandomToHandAsync(Creature me, PlayerChoiceContext ctx, int count, bool forceUpgraded)
+    public async Task<int> TakeRandomToHandAsync(Creature me, PlayerChoiceContext ctx, int count, bool forceUpgraded)
     {
         if (me == null || !me.IsAlive || count <= 0) return 0;
-        EnsureForRun(me.Player?.RunState);
+        if (!ReferenceEquals(me.Player, _player) || !EnsureCombatReady()) return 0;
         if (HeapEntries.Count == 0)
         {
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
@@ -497,10 +521,10 @@ public static class DragonbornTreasure
     }
 
     /// <summary>从财宝堆按顺序取出最多 count 张财宝卡（并移除）加入手牌。</summary>
-    public static async Task<int> GainFirstAsync(Creature me, PlayerChoiceContext ctx, int count)
+    public async Task<int> GainFirstAsync(Creature me, PlayerChoiceContext ctx, int count)
     {
         if (me == null || !me.IsAlive || count <= 0) return 0;
-        EnsureForRun(me.Player?.RunState);
+        if (!ReferenceEquals(me.Player, _player) || !EnsureCombatReady()) return 0;
         if (HeapEntries.Count == 0)
         {
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
@@ -523,10 +547,10 @@ public static class DragonbornTreasure
     }
 
     /// <summary>开库取宝：从财宝堆随机的 options 张牌中选择 1 张财宝卡置入手牌，并把选中的那张从财宝堆移除。</summary>
-    public static async Task<int> GainRandomChoiceAsync(Creature me, PlayerChoiceContext ctx, int options)
+    public async Task<int> GainRandomChoiceAsync(Creature me, PlayerChoiceContext ctx, int options)
     {
         if (me == null || !me.IsAlive || options <= 0) return 0;
-        EnsureForRun(me.Player?.RunState);
+        if (!ReferenceEquals(me.Player, _player) || !EnsureCombatReady()) return 0;
         var player = me.Player;
         if (player == null) return 0;
         if (HeapEntries.Count == 0)
@@ -538,7 +562,7 @@ public static class DragonbornTreasure
         var pool = Enumerable.Range(0, HeapEntries.Count).ToList();
         for (int i = 0; i < options && pool.Count > 0; i++)
         {
-            int k = Rng.Next(pool.Count);
+            int k = RandomIndex(pool.Count, player);
             indices.Add(pool[k]);
             pool.RemoveAt(k);
         }
@@ -597,7 +621,7 @@ public static class DragonbornTreasure
     }
 
     /// <summary>宝库异能：将消耗堆中的所有财宝卡移出战斗并存入财宝堆；返回存入数量。</summary>
-    public static async Task<int> StoreExhaustTreasureToHeapAsync(Creature me)
+    public async Task<int> StoreExhaustTreasureToHeapAsync(Creature me)
     {
         var player = me?.Player;
         if (me == null || player == null || !me.IsAlive) return 0;

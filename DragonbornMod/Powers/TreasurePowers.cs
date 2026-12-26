@@ -18,9 +18,12 @@ public sealed class ExpandLegionPower : DragonPower
     {
         if (side != CombatSide.Player || !participants.Contains(Owner)) return;
         if (Amount <= 0 || !Owner.IsAlive) return;
-        if (DragonbornTreasure.Heap.Count == 0) return;
+        var player = Owner.Player;
+        if (player == null) return;
+        var treasure = DragonbornTreasure.For(player);
+        if (treasure.Heap.Count == 0) return;
         Flash();
-        await DragonbornTreasure.GainRandomAsync(Owner, DragonbornRules.Ctx(), Amount);
+        await treasure.GainRandomAsync(Owner, DragonbornRules.Ctx(), Amount);
     }
 }
 

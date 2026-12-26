@@ -33,7 +33,7 @@ public static class DragonbornHud
         }
     }
 
-    public static void AttachToTopBar(NTopBar topBar)
+    public static void AttachToTopBar(NTopBar topBar, Player player)
     {
         try
         {
@@ -116,8 +116,8 @@ public static class DragonbornHud
 
             void Refresh()
             {
-                energyLabel.Text = DragonbornTreasure.Energy.ToString();
-                vaultLabel.Text = DragonbornTreasure.Vault.Count.ToString();
+                energyLabel.Text = DragonbornTreasure.For(player).Energy.ToString();
+                vaultLabel.Text = DragonbornTreasure.For(player).Vault.Count.ToString();
             }
             Refresh();
             Refreshers.Add(Refresh);
@@ -227,7 +227,7 @@ public static class DragonbornHud
 
             // 将原版牌组界面的卡牌集合替换为宝库财宝卡（排序按钮/点击详情/返回按钮全部沿用原版逻辑）
             var models = new List<CardModel>();
-            foreach (var entry in DragonbornTreasure.Vault)
+            foreach (var entry in DragonbornTreasure.For(player).Vault)
             {
                 var model = DragonbornTreasure.GetCardModel(entry);
                 if (model != null) models.Add(model);

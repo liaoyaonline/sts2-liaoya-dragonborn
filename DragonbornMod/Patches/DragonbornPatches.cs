@@ -202,7 +202,9 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(NMainMenu), nameof(NMainMenu._Ready)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MainMenuReadyPostfix)));
 
-        // ---- 战斗左下角财宝堆入口 ----
+        // ---- 战斗财宝堆初始化与左下角入口 ----
+        SafePatch(harmony, AccessTools.Method(typeof(CombatManager), nameof(CombatManager.SetUpCombat)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatSetupPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCombatUi), nameof(NCombatUi.Activate)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatUiActivatePostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Disable)),
@@ -464,7 +466,8 @@ public static class DragonbornPatches
         if (__instance is DragonCard dc) art = dc.ArtFile;
         else if (__instance is MonsterTreasureCard tc)
         {
-            var portrait = DragonTreasureArt.GetPortrait(tc.MonsterEntry, tc.Theme);
+            var portrait = MonsterPortraitRenderer.GetPortrait(tc)
+                ?? DragonTreasureArt.GetPortrait(tc.MonsterEntry);
             if (portrait != null)
             {
                 __result = portrait;
@@ -776,12 +779,25 @@ public static class DragonbornPatches
             if (runState == null) return;
             var me = LocalContext.GetMe(runState);
             if (me?.Character is not Dragonborn) return;
-            DragonbornTreasure.EnsureForRun(runState);
-            DragonbornHud.AttachToTopBar(__instance);
+            DragonbornHud.AttachToTopBar(__instance, me);
         }
         catch (Exception e)
         {
             Log.Warn("[DragonbornMod] top bar initialize failed: " + e.Message);
+        }
+    }
+
+    private static void CombatSetupPostfix(CombatState state)
+    {
+        try
+        {
+            foreach (var player in state.Players)
+                if (player.Character is Dragonborn)
+                    DragonbornTreasure.For(player).EnsureCombatReady();
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] combat treasure initialization failed: " + e.Message);
         }
     }
 
@@ -791,9 +807,8 @@ public static class DragonbornPatches
         {
             if (__instance == null || state == null) return;
             var me = LocalContext.GetMe(state);
-            if (me?.Character is not Dragonborn) return;
-            DragonbornTreasure.BeginCombatHeap(me);
-            DragonbornHeapHud.AttachToCombat(__instance, me);
+            if (me?.Character is Dragonborn)
+                DragonbornHeapHud.AttachToCombat(__instance, me);
         }
         catch (Exception e)
         {
@@ -819,11 +834,11 @@ public static class DragonbornPatches
             if (player.Character is not Dragonborn) return;
             if (room is not CombatRoom cr) return;
             if (cr.RoomType != RoomType.Monster && cr.RoomType != RoomType.Elite && cr.RoomType != RoomType.Boss) return;
-            DragonbornTreasure.EnsureForRun(runState);
-            string tag = DragonbornTreasure.RoomTag(runState, cr);
+            var treasure = DragonbornTreasure.For(player);
+            string tag = treasure.RoomTag(runState, cr);
             int drop = DragonbornTreasure.GetCombatDrop(cr, player);
             var offered = DragonbornTreasure.GetOfferedCards(cr);
-            var record = DragonbornTreasure.GetOrCreatePendingReward(tag, drop, offered);
+            var record = treasure.GetOrCreatePendingReward(tag, drop, offered);
 
             // 移除本 mod 自定义奖励（含读档后由占位金币值还原出的条目），避免重复添加。
             rewards.RemoveAll(r => r is TreasureEnergyReward || r is TreasureCardReward
@@ -1007,6 +1022,24 @@ public static class DragonbornPatches
             TreasureScentPower => "machine_learning_power",         // 原版：机器学习「回合开始额外抽牌」
             DragonTempHpPower => "buffer_power",                    // 原版：缓冲「抵消生命损失」
             BurnBurstMasteryPower => "accelerant_power",            // 原版：催化剂「负面状态额外结算一次」
+            TreasureAxebotRebootPower => "buffer_power",            // 原版：缓冲「防止下一次生命损失」
+            TreasureBygoneEffigyPower => "intangible_power",        // 原版：无实体「所受伤害降为 0/1」
+            TreasureCalcifiedRitualPower => "demon_form_power",     // 原版：恶魔形态「回合开始获得力量」
+            TreasureCubexCadencePower => "adaptable_power",         // 原版：适应「获得格挡时触发增益」
+            TreasureDevotedRitualPower => "ritual_power",           // 原版：仪式「回合结束获得力量」
+            TreasureEntomancerHivePower => "flame_barrier_power",   // 原版：火焰屏障「火焰与防御反击」
+            TreasureExoskeletonSavePower => "hard_to_kill_power",   // 原版：难死「以 1 点生命承受致命伤害」
+            TreasureKinPriestPrayerPower => "vicious_power",        // 原版：凶恶「施加负面状态后抽牌」
+            TreasureLagavulinBulwarkPower => "unmovable_power",     // 原版：不动「每回合首次格挡获得强化」
+            TreasureLivingFogMiasmaPower => "noxious_fumes_power",  // 原版：毒雾「持续对敌人施加负面层数」
+            TreasureMagiShieldPower => "curious_power",             // 原版：好奇「能力牌费用减少」
+            TreasureMechaKnightForgePower => "despair_power",       // 原版：绝望「施加负面状态时获得格挡」
+            TreasureMysteriousOathPower => "enrage_power",          // 原版：激怒「按牌型获得力量」
+            TreasureParafrightIllusionPower => "flutter_power",     // 原版：振翅「减少受到的攻击伤害」
+            TreasureQueenMajestyPower => "demesne_power",           // 原版：领域「回合开始获得资源并抽牌」
+            TreasureSpinyToadThornsPower => "thorns_power",         // 原版：荆棘「受到攻击时反击」
+            TreasureTheObscuraStepPower => "vigor_power",           // 原版：活力「下一张攻击牌伤害增加」
+            TreasureWaterfallSteamPower => "hailstorm_power",       // 原版：冰雹风暴「回合结束时对全体敌人造成伤害」
             _ => null
         };
     }

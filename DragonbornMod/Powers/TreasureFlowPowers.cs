@@ -30,11 +30,11 @@ public sealed class TreasureResonancePower : DragonPower
         if (count <= 0) return;
         var player = Owner.Player;
         if (player == null) return;
-
+        var treasure = DragonbornTreasure.For(player);
         bool usedAny = false;
         for (int i = 0; i < count && Owner.IsAlive; i++)
         {
-            var entry = DragonbornTreasure.TakeRandomEntry();
+            var entry = treasure.TakeRandomEntry();
             if (!entry.HasValue)
             {
                 if (!usedAny)

@@ -62,10 +62,10 @@ public sealed class TreasureEnergyReward : Reward
     protected override Task<bool> OnSelect()
     {
         if (Player == null) return Task.FromResult(false);
-        bool ok = DragonbornTreasure.TryClaimEnergy(Player, _roomTag, _amount);
+        bool ok = DragonbornTreasure.For(Player).TryClaimEnergy(Player, _roomTag, _amount);
         if (ok)
         {
-            DragonbornTreasure.MarkEnergyRewardClaimed(_roomTag);
+            DragonbornTreasure.For(Player).MarkEnergyRewardClaimed(_roomTag);
             DragonbornHud.RefreshAll();
         }
         return Task.FromResult(ok);
@@ -146,11 +146,10 @@ public sealed class TreasureCardReward : Reward
     protected override Task<bool> OnSelect()
     {
         if (Player == null) return Task.FromResult(false);
-        DragonbornTreasure.EnsureForRun(Player.RunState);
-        bool ok = DragonbornTreasure.TryPurchase(Player, _cardEntry);
+        bool ok = DragonbornTreasure.For(Player).TryPurchase(Player, _cardEntry);
         if (ok)
         {
-            DragonbornTreasure.MarkCardRewardClaimed(_roomTag, _cardEntry);
+            DragonbornTreasure.For(Player).MarkCardRewardClaimed(_roomTag, _cardEntry);
             DragonbornHud.RefreshAll();
         }
         return Task.FromResult(ok);

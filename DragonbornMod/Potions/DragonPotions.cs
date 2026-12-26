@@ -71,8 +71,7 @@ public sealed class DragonbornGreedPotion : DragonPotion
 
     protected override Task OnUse(PlayerChoiceContext choiceContext, Creature? target)
     {
-        DragonbornTreasure.EnsureForRun(base.Owner.RunState);
-        DragonbornTreasure.AddEnergy(2);
+        DragonbornTreasure.For(base.Owner).AddEnergy(2);
         return Task.CompletedTask;
     }
 }

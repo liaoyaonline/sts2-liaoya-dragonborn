@@ -27,7 +27,7 @@ public sealed class DragonbornDragonMight : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var me = base.Owner.Creature;
-        int got = await DragonbornTreasure.GainRandomAsync(me, choiceContext, 1);
+        int got = await DragonbornTreasure.For(base.Owner).GainRandomAsync(me, choiceContext, 1);
         if (got == 0)
             await CardPileCmd.Draw(choiceContext, 1, base.Owner);
     }
@@ -50,7 +50,7 @@ public sealed class DragonbornDragonAwe : DragonCard
     {
         var me = base.Owner.Creature;
         await PowerCmd.Apply<WeakPower>(choiceContext, base.CombatState!.HittableEnemies, base.DynamicVars.Weak.IntValue, me, this);
-        await DragonbornTreasure.GainRandomAsync(me, choiceContext, 1);
+        await DragonbornTreasure.For(base.Owner).GainRandomAsync(me, choiceContext, 1);
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Weak.UpgradeValueBy(1m);
@@ -68,7 +68,7 @@ public sealed class DragonbornSacrifice : DragonCard
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await DragonbornTreasure.GainRandomChoiceAsync(base.Owner.Creature, choiceContext, 3);
+        await DragonbornTreasure.For(base.Owner).GainRandomChoiceAsync(base.Owner.Creature, choiceContext, 3);
     }
 
     protected override void OnUpgrade() => base.EnergyCost.UpgradeBy(-1);
@@ -87,7 +87,7 @@ public sealed class DragonbornCommandVassals : DragonCard
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await DragonbornTreasure.TakeRandomToHandAsync(base.Owner.Creature, choiceContext, 2, base.IsUpgraded);
+        await DragonbornTreasure.For(base.Owner).TakeRandomToHandAsync(base.Owner.Creature, choiceContext, 2, base.IsUpgraded);
     }
 
     protected override void OnUpgrade()
@@ -228,7 +228,7 @@ public sealed class DragonbornVaultTransfer : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var me = base.Owner.Creature;
-        int count = await DragonbornTreasure.StoreExhaustTreasureToHeapAsync(me);
+        int count = await DragonbornTreasure.For(base.Owner).StoreExhaustTreasureToHeapAsync(me);
         if (count <= 0) return;
         await DragonbornRules.NotifyHoardStoredAsync(me, count);
         await CardPileCmd.Draw(choiceContext, count, base.Owner);

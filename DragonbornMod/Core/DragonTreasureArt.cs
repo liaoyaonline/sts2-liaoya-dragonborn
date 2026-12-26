@@ -1,21 +1,20 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Godot;
 using MegaCrit.Sts2.Core.Logging;
-using DragonbornMod.Cards;
 
 namespace DragonbornMod.Core;
 
 /// <summary>
 /// 财宝卡专属卡面：读取怪物自身的 Spine 图集纹理，自动裁出最大的不透明怪物部件，
-/// 合成到按财宝主题着色的卡面底板上，并缓存为 ImageTexture。
+/// 合成到对应红龙军团背景上，并缓存为 ImageTexture。
 /// </summary>
 public static class DragonTreasureArt
 {
     private const int Size = 384;
     private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
 
-    public static Texture2D? GetPortrait(string monsterEntry, TreasureTheme theme)
+    public static Texture2D? GetPortrait(string monsterEntry)
     {
         if (Cache.TryGetValue(monsterEntry, out var cached) && GodotObject.IsInstanceValid(cached))
             return cached;
@@ -52,36 +51,7 @@ public static class DragonTreasureArt
             if (crop == null || crop.IsEmpty())
                 return null;
 
-            var canvas = BuildBackground(theme);
-            if (canvas == null)
-                return null;
-
-            int maxW = Size - 52;
-            int maxH = Size - 68;
-            float scale = Math.Min((float)maxW / crop.GetWidth(), (float)maxH / crop.GetHeight());
-            int nw = Math.Max(1, (int)Math.Round(crop.GetWidth() * scale));
-            int nh = Math.Max(1, (int)Math.Round(crop.GetHeight() * scale));
-            if (nw != crop.GetWidth() || nh != crop.GetHeight())
-                crop.Resize(nw, nh, Image.Interpolation.Lanczos);
-
-            int dx = (Size - nw) / 2;
-            int dy = (Size - nh) / 2;
-            canvas.BlendRect(crop, new Rect2I(0, 0, nw, nh), new Vector2I(dx, dy));
-
-            var (_, _, accent) = Palette(theme);
-            Color frame = accent;
-            frame.A = 0.92f;
-            int border = 8;
-            canvas.FillRect(new Rect2I(0, 0, Size, border), frame);
-            canvas.FillRect(new Rect2I(0, Size - border, Size, border), frame);
-            canvas.FillRect(new Rect2I(0, 0, border, Size), frame);
-            canvas.FillRect(new Rect2I(Size - border, 0, border, Size), frame);
-            // 四角金属钉
-            Color stud = accent.Lightened(0.35f);
-            foreach (int cx in new[] { 10, Size - 28 })
-            foreach (int cy in new[] { 10, Size - 28 })
-                canvas.FillRect(new Rect2I(cx, cy, 18, 18), stud);
-
+            using var canvas = ComposePortrait(crop, monsterEntry);
             var texture = ImageTexture.CreateFromImage(canvas);
             if (texture == null) return null;
             Cache[monsterEntry] = texture;
@@ -94,34 +64,85 @@ public static class DragonTreasureArt
         }
     }
 
-    private static Image? BuildBackground(TreasureTheme theme)
+    internal static Image ComposePortrait(Image crop, string? monsterEntry = null)
     {
-        var (top, bottom, accent) = Palette(theme);
-        byte[] data = new byte[Size * Size * 4];
-        int i = 0;
-        for (int y = 0; y < Size; y++)
+        var canvas = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
+        canvas.Fill(new Color(0f, 0f, 0f, 0f));
+        using var background = LoadBackground(monsterEntry);
+        if (background != null)
+            canvas.BlitRect(background, new Rect2I(0, 0, Size, Size), Vector2I.Zero);
+
+        float scale = Math.Min((float)(Size - 52) / crop.GetWidth(), (float)(Size - 68) / crop.GetHeight());
+        int nw = Math.Max(1, (int)Math.Round(crop.GetWidth() * scale));
+        int nh = Math.Max(1, (int)Math.Round(crop.GetHeight() * scale));
+        if (nw != crop.GetWidth() || nh != crop.GetHeight())
+            crop.Resize(nw, nh, Image.Interpolation.Lanczos);
+        var destination = new Vector2I((Size - nw) / 2, (Size - nh) / 2);
+        if (background == null)
         {
-            float t = y / (float)(Size - 1);
-            Color row = top.Lerp(bottom, t);
-            for (int x = 0; x < Size; x++)
-            {
-                float dx = (x - Size * 0.5f) / (Size * 0.58f);
-                float dy = (y - Size * 0.5f) / (Size * 0.58f);
-                float glow = Math.Max(0f, 1f - (dx * dx + dy * dy));
-                Color c = row.Lerp(accent, glow * 0.24f);
-                // 轻微斜向纹理
-                int stripe = ((x + y) & 31) < 2 ? 1 : 0;
-                float shade = 1f - stripe * 0.05f;
-                data[i++] = ToByte(c.R * shade);
-                data[i++] = ToByte(c.G * shade);
-                data[i++] = ToByte(c.B * shade);
-                data[i++] = 255;
-            }
+            canvas.BlitRect(crop, new Rect2I(0, 0, nw, nh), destination);
+            return canvas;
         }
-        return Image.CreateFromData(Size, Size, false, Image.Format.Rgba8, data);
+        CompositeOver(canvas, crop, destination);
+        return canvas;
     }
 
-    private static byte ToByte(float v) => (byte)Math.Clamp((int)(v * 255f), 0, 255);
+    private static Image? LoadBackground(string? monsterEntry)
+    {
+        if (string.IsNullOrWhiteSpace(monsterEntry)) return null;
+        Texture2D? texture = DragonArt.Load("treasure_bg/" + monsterEntry);
+        if (texture == null || !GodotObject.IsInstanceValid(texture)) return null;
+        Image? image = texture.GetImage();
+        if (image == null || image.IsEmpty()) return null;
+        if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
+        image.ClearMipmaps();
+        image.Convert(Image.Format.Rgba8);
+        if (image.GetWidth() != Size || image.GetHeight() != Size)
+            image.Resize(Size, Size, Image.Interpolation.Lanczos);
+        if (image.GetWidth() != Size || image.GetHeight() != Size)
+        {
+            image.Dispose();
+            return null;
+        }
+        return image;
+    }
+
+    // The monster stays a separate upper layer: its opaque pixels are copied verbatim
+    // and only its partially transparent silhouette edge blends over the backdrop.
+    private static void CompositeOver(Image canvas, Image sprite, Vector2I destination)
+    {
+        int sw = sprite.GetWidth();
+        int sh = sprite.GetHeight();
+        byte[] src = sprite.GetData();
+        byte[] dst = canvas.GetData();
+        if (src.Length < sw * sh * 4 || dst.Length < Size * Size * 4)
+            throw new InvalidOperationException("unexpected portrait pixel buffer");
+        for (int y = 0; y < sh; y++)
+        {
+            for (int x = 0; x < sw; x++)
+            {
+                int si = (y * sw + x) * 4;
+                int alpha = src[si + 3];
+                if (alpha == 0) continue;
+                int di = ((destination.Y + y) * Size + destination.X + x) * 4;
+                if (alpha == 255)
+                {
+                    dst[di] = src[si];
+                    dst[di + 1] = src[si + 1];
+                    dst[di + 2] = src[si + 2];
+                }
+                else
+                {
+                    int inv = 255 - alpha;
+                    dst[di] = (byte)((src[si] * alpha + dst[di] * inv + 127) / 255);
+                    dst[di + 1] = (byte)((src[si + 1] * alpha + dst[di + 1] * inv + 127) / 255);
+                    dst[di + 2] = (byte)((src[si + 2] * alpha + dst[di + 2] * inv + 127) / 255);
+                }
+                dst[di + 3] = 255;
+            }
+        }
+        canvas.SetData(Size, Size, false, Image.Format.Rgba8, dst);
+    }
 
     private static Rect2I LargestOpaqueRegion(Image img)
     {
@@ -189,25 +210,4 @@ public static class DragonTreasureArt
         int y1 = Math.Min(h - 1, bestY1 + pad);
         return new Rect2I(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
-
-    private static (Color top, Color bottom, Color accent) Palette(TreasureTheme theme) => theme switch
-    {
-        TreasureTheme.FANG => (new Color(0.20f, 0.05f, 0.05f), new Color(0.46f, 0.12f, 0.08f), new Color(1.00f, 0.55f, 0.22f)),
-        TreasureTheme.CORRODE => (new Color(0.06f, 0.16f, 0.08f), new Color(0.18f, 0.34f, 0.12f), new Color(0.62f, 0.92f, 0.28f)),
-        TreasureTheme.SWARM => (new Color(0.22f, 0.14f, 0.04f), new Color(0.44f, 0.30f, 0.08f), new Color(1.00f, 0.78f, 0.28f)),
-        TreasureTheme.PLUNDER => (new Color(0.18f, 0.12f, 0.04f), new Color(0.42f, 0.30f, 0.08f), new Color(1.00f, 0.84f, 0.30f)),
-        TreasureTheme.RITE => (new Color(0.12f, 0.05f, 0.20f), new Color(0.28f, 0.12f, 0.42f), new Color(0.80f, 0.45f, 1.00f)),
-        TreasureTheme.CARAPACE => (new Color(0.08f, 0.11f, 0.16f), new Color(0.20f, 0.28f, 0.36f), new Color(0.62f, 0.82f, 0.95f)),
-        TreasureTheme.WINGS => (new Color(0.05f, 0.14f, 0.20f), new Color(0.12f, 0.34f, 0.44f), new Color(0.55f, 0.90f, 1.00f)),
-        TreasureTheme.SHADE => (new Color(0.08f, 0.05f, 0.16f), new Color(0.20f, 0.14f, 0.36f), new Color(0.62f, 0.55f, 1.00f)),
-        TreasureTheme.DETONATE => (new Color(0.22f, 0.05f, 0.02f), new Color(0.50f, 0.16f, 0.04f), new Color(1.00f, 0.50f, 0.16f)),
-        TreasureTheme.CRYSTAL => (new Color(0.04f, 0.14f, 0.18f), new Color(0.10f, 0.34f, 0.40f), new Color(0.40f, 0.95f, 0.95f)),
-        TreasureTheme.THORNS => (new Color(0.05f, 0.14f, 0.06f), new Color(0.14f, 0.30f, 0.12f), new Color(0.55f, 0.85f, 0.35f)),
-        TreasureTheme.REGALIA => (new Color(0.20f, 0.03f, 0.06f), new Color(0.46f, 0.08f, 0.10f), new Color(1.00f, 0.75f, 0.25f)),
-        TreasureTheme.SIEGE => (new Color(0.10f, 0.11f, 0.13f), new Color(0.26f, 0.28f, 0.32f), new Color(0.82f, 0.86f, 0.92f)),
-        TreasureTheme.VITAL => (new Color(0.04f, 0.16f, 0.08f), new Color(0.14f, 0.38f, 0.18f), new Color(0.65f, 1.00f, 0.45f)),
-        TreasureTheme.HOURGLASS => (new Color(0.08f, 0.10f, 0.18f), new Color(0.20f, 0.26f, 0.42f), new Color(0.75f, 0.85f, 1.00f)),
-        TreasureTheme.HEX => (new Color(0.12f, 0.03f, 0.14f), new Color(0.32f, 0.08f, 0.32f), new Color(0.95f, 0.40f, 0.85f)),
-        _ => (new Color(0.12f, 0.08f, 0.08f), new Color(0.30f, 0.16f, 0.12f), new Color(1.00f, 0.70f, 0.35f))
-    };
 }

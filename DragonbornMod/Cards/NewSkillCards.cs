@@ -188,8 +188,9 @@ public sealed class DragonbornHoardEruption : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var me = base.Owner.Creature;
-        int count = DragonbornTreasure.Heap.Count;
-        DragonbornTreasure.ClearHeap();
+        var treasure = DragonbornTreasure.For(base.Owner);
+        int count = treasure.Heap.Count;
+        treasure.ClearHeap();
         if (count <= 0)
         {
             DragonbornTreasure.NotifyHeapEmpty(me);

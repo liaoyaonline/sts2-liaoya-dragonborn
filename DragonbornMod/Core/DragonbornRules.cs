@@ -76,18 +76,27 @@ public static class DragonbornRules
     {
         if (owner == null || amount <= 0 || !owner.IsAlive) return;
         var ctx = Ctx();
+        var treasureState = owner.GetPower<TreasureCombatPower>();
+        treasureState?.TryBoostEnergyGain(ref amount);
+        int actualGained = 0;
         if (GetStage(owner) < 2)
         {
             int add = Math.Min(amount, MaxEnergy - GetEnergy(owner));
             if (add > 0)
+            {
                 await PowerCmd.Apply<DragonEnergyPower>(ctx, owner, add, applier ?? owner, card);
+                actualGained = add;
+            }
             await CheckTransformAsync(owner, ctx);
         }
         else
         {
             // 红龙形态后，溢出的龙裔能量全部转化为格挡（不再限制每回合 3 点）。
             await CreatureCmd.GainBlock(owner, amount, ValueProp.Unpowered, null);
+            actualGained = amount;
         }
+        if (actualGained > 0)
+            treasureState?.NotifyEnergyGained(actualGained);
     }
 
     public static async Task CheckTransformAsync(Creature owner, PlayerChoiceContext? ctx = null)
@@ -245,7 +254,15 @@ public static class DragonbornRules
         // 炭火匣：对原本没有灼烧的敌人施加灼烧时，额外施加 1 层
         if (cur == 0 && applier?.Player?.GetRelic<DragonbornEmberBox>() != null)
             add += 1;
+        // 财宝卡：本回合下一次施加灼烧额外层数
+        if (applier != null)
+        {
+            var treasureState = applier.GetPower<TreasureCombatPower>();
+            int extraBurn = treasureState?.ConsumeNextBurnBonus() ?? 0;
+            if (extraBurn > 0) add += extraBurn;
+        }
         await PowerCmd.Apply<DragonBurnPower>(ctx, target, add, applier, card);
+        await NotifyTreasureBurnAppliedAsync(applier, target, add, card);
 
         // 龙息专精·穿透：前方的敌人增加灼烧时，其后方敌人额外获得等同于 Power 层数的灼烧（基础 1 层，升级后 2 层）
         if (allowPierce && applier != null)
@@ -255,7 +272,10 @@ public static class DragonbornRules
             {
                 var behind = GetEnemyBehind(target);
                 if (behind != null)
+                {
                     await PowerCmd.Apply<DragonBurnPower>(ctx, behind, pierceLayers, applier, card, silent: true);
+                    await NotifyTreasureBurnAppliedAsync(applier, behind, pierceLayers, card);
+                }
             }
         }
 
@@ -272,6 +292,7 @@ public static class DragonbornRules
             int give = Math.Min(perOther, EmberPerEnemyPerTurn - granted);
             if (give <= 0) continue;
             await PowerCmd.Apply<DragonBurnPower>(ctx, other, give, applier, card, silent: true);
+            await NotifyTreasureBurnAppliedAsync(applier, other, give, card);
             await PowerCmd.Apply<EmberMarkPower>(ctx, other, give, applier, card, silent: true);
         }
     }
@@ -327,6 +348,14 @@ public static class DragonbornRules
     }
 
     /// <summary>敌人触发灼烧时通知：火元素君王使玩家获得临时生命。</summary>
+    public static async Task NotifyTreasureBurnAppliedAsync(Creature? owner, Creature? target, int layers, CardModel? card)
+    {
+        if (owner == null || target == null || layers <= 0) return;
+        var power = owner.GetPower<TreasureCombatPower>();
+        if (power != null)
+            await power.HandleBurnAppliedAsync(target, layers, card);
+    }
+
     public static async Task NotifyBurnTriggeredAsync(Creature? target)
     {
         try
@@ -338,8 +367,11 @@ public static class DragonbornRules
             {
                 if (pc == null || !pc.IsAlive) continue;
                 int stacks = pc.GetPowerAmount<FireElementalKingPower>();
-                if (stacks <= 0) continue;
-                await PowerCmd.Apply<DragonTempHpPower>(ctx, pc, FireElementalKingPower.TempHpPerTrigger * stacks, pc, null, silent: true);
+                if (stacks > 0)
+                    await PowerCmd.Apply<DragonTempHpPower>(ctx, pc, FireElementalKingPower.TempHpPerTrigger * stacks, pc, null, silent: true);
+                var treasurePower = pc.GetPower<TreasureCombatPower>();
+                if (treasurePower != null && target != null)
+                    await treasurePower.HandleBurnTickAsync(target);
             }
         }
         catch (Exception e)

@@ -177,7 +177,7 @@ public static class DragonbornHeapHud
             void Refresh()
             {
                 if (!GodotObject.IsInstanceValid(countLabel)) return;
-                countLabel.Text = DragonbornTreasure.Heap.Count.ToString();
+                countLabel.Text = DragonbornTreasure.For(player).Heap.Count.ToString();
             }
             Refresh();
             Refreshers.Add(Refresh);
@@ -285,7 +285,7 @@ public static class DragonbornHeapHud
             cap.Open(screen);
 
             var models = new List<CardModel>();
-            foreach (var entry in DragonbornTreasure.Heap)
+            foreach (var entry in DragonbornTreasure.For(player).Heap)
             {
                 var model = DragonbornTreasure.GetDisplayModel(entry);
                 if (model != null) models.Add(model);

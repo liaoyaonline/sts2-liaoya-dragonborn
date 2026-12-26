@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using DragonbornMod.Cards;
 using DragonbornMod.Core;
+using DragonbornMod.Powers;
 
 namespace DragonbornMod.Relics;
 
@@ -20,6 +21,7 @@ public sealed class DragonbornBloodAmulet : DragonRelic
     public override async Task BeforeCombatStart()
     {
         _triggeredThisTurn = false;
+        await TreasureCombatPower.EnsureAsync(DragonbornRules.Ctx(), base.Owner.Creature);
         Flash();
         await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 1, base.Owner.Creature);
     }
@@ -49,6 +51,7 @@ public sealed class DragonbornAncientDragonSoul : DragonRelic
     public override async Task BeforeCombatStart()
     {
         _triggeredThisTurn = 0;
+        await TreasureCombatPower.EnsureAsync(DragonbornRules.Ctx(), base.Owner.Creature);
         Flash();
         await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 2, base.Owner.Creature);
     }

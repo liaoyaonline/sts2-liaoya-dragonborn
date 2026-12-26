@@ -191,7 +191,7 @@ public sealed class DragonbornAscensionRitual : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         // 只清空本场战斗的财宝堆，不触碰龙裔藏宝库。
-        DragonbornTreasure.ClearHeap();
+        DragonbornTreasure.For(base.Owner).ClearHeap();
 
         var me = base.Owner.Creature;
         int stage = DragonbornRules.GetStage(me);

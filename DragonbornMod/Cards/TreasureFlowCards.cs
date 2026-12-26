@@ -35,9 +35,9 @@ public sealed class DragonbornHiveEffect : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;
-        int upgraded = DragonbornTreasure.UpgradeAllHeap();
+        int upgraded = DragonbornTreasure.For(base.Owner).UpgradeAllHeap();
         Log.Info($"[DragonbornMod] hive effect upgraded {upgraded} heap card(s)");
-        if (DragonbornTreasure.Heap.Count == 0)
+        if (DragonbornTreasure.For(base.Owner).Heap.Count == 0)
             DragonbornTreasure.NotifyHeapEmpty(me);
     }
 
@@ -93,7 +93,7 @@ public sealed class DragonbornScourBattlefield : DragonCard
 
         int copies = Math.Max(1, base.DynamicVars["Copies"].IntValue);
         for (int i = 0; i < copies; i++)
-            DragonbornTreasure.AddHeapEntry(cardEntry, upgraded);
+            DragonbornTreasure.For(base.Owner).AddHeapEntry(cardEntry, upgraded);
         await DragonbornRules.NotifyHoardStoredAsync(me, copies);
         Log.Info($"[DragonbornMod] scour battlefield returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
     }
@@ -127,7 +127,13 @@ public sealed class DragonbornTreasureBounty : DragonCard
     }
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
 
-    protected override bool IsPlayable => base.Owner != null && DragonbornTreasure.Heap.Count > 0;
+    protected override bool IsPlayable
+    {
+        get
+        {
+            return base.Owner != null && DragonbornTreasure.For(base.Owner).Heap.Count > 0;
+        }
+    }
 
     public DragonbornTreasureBounty()
         : base(TreasureFlowConfig.BountyCost, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
@@ -135,7 +141,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;
-        if (DragonbornTreasure.Heap.Count == 0)
+        if (DragonbornTreasure.For(base.Owner).Heap.Count == 0)
         {
             DragonbornTreasure.NotifyHeapEmpty(me);
             return;
@@ -145,7 +151,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
         var cards = new List<CardModel>();
         for (int d = 0; d < draw; d++)
         {
-            var entry = DragonbornTreasure.TakeRandomEntry();
+            var entry = DragonbornTreasure.For(base.Owner).TakeRandomEntry();
             if (!entry.HasValue)
             {
                 if (d == 0) DragonbornTreasure.NotifyHeapEmpty(me);
@@ -188,7 +194,13 @@ public sealed class DragonbornOfferingOfPower : DragonCard
     };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
 
-    protected override bool IsPlayable => base.Owner != null && DragonbornTreasure.Heap.Count > 0;
+    protected override bool IsPlayable
+    {
+        get
+        {
+            return base.Owner != null && DragonbornTreasure.For(base.Owner).Heap.Count > 0;
+        }
+    }
 
     public DragonbornOfferingOfPower()
         : base(TreasureFlowConfig.OfferingCost, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
@@ -196,7 +208,7 @@ public sealed class DragonbornOfferingOfPower : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;
-        var snapshot = DragonbornTreasure.Heap.ToList();
+        var snapshot = DragonbornTreasure.For(base.Owner).Heap.ToList();
         if (snapshot.Count == 0)
         {
             DragonbornTreasure.NotifyHeapEmpty(me);
@@ -230,7 +242,7 @@ public sealed class DragonbornOfferingOfPower : DragonCard
         if (heapIndex < 0 || heapIndex >= snapshot.Count) return;
 
         var chosenEntry = snapshot[heapIndex];
-        if (!DragonbornTreasure.RemoveHeapEntryAt(heapIndex)) return;
+        if (!DragonbornTreasure.For(base.Owner).RemoveHeapEntryAt(heapIndex)) return;
 
         var consumed = DragonbornTreasure.CreateTreasureCard(base.Owner, chosenEntry.CardEntry, chosenEntry.Upgraded);
         if (consumed != null)

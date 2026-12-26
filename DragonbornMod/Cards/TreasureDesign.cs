@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using MegaCrit.Sts2.Core.Entities.Cards;
+
+namespace DragonbornMod.Cards;
+
+/// <summary>一张财宝卡的重设计元数据。</summary>
+public readonly record struct TreasureCardDesign(
+    CardType Type,
+    CardRarity Rarity,
+    int Cost,
+    TargetType Target,
+    bool IsRedesign,
+    bool GainsBlock,
+    bool UsesBurn,
+    bool UsesEnergy);
+
+/// <summary>127 张财宝卡的类型、费用、稀有度、目标与重设计标记。</summary>
+public static class TreasureDesign
+{
+    private static readonly Dictionary<string, TreasureCardDesign> Designs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["AEONGLASS"] = new(CardType.Power, CardRarity.Rare, 1, TargetType.Self, true, true, false, true),
+        ["ARCHITECT"] = new(CardType.Skill, CardRarity.Rare, 1, TargetType.Self, false, false, true, true),
+        ["ASSASSIN_RUBY_RAIDER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["ATTACK_MOVE_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, true, false),
+        ["AXEBOT"] = new(CardType.Power, CardRarity.Common, 2, TargetType.Self, true, true, false, false),
+        ["AXE_RUBY_RAIDER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["BATTLE_FRIEND_V1"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BATTLE_FRIEND_V2"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BATTLE_FRIEND_V3"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BIG_DUMMY"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BOWLBUG_EGG"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["BOWLBUG_NECTAR"] = new(CardType.Power, CardRarity.Common, 0, TargetType.Self, true, true, true, false),
+        ["BOWLBUG_ROCK"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["BOWLBUG_SILK"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, true, false),
+        ["BRUTE_RUBY_RAIDER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["BYGONE_EFFIGY"] = new(CardType.Power, CardRarity.Uncommon, 1, TargetType.Self, true, false, false, false),
+        ["BYRDINE_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BYRDONIS"] = new(CardType.Attack, CardRarity.Uncommon, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["BYRDONIS_NEST"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["BYRDPIP"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["CALCIFIED_CULTIST"] = new(CardType.Power, CardRarity.Common, 0, TargetType.Self, true, false, true, false),
+        ["CEREMONIAL_BEAST"] = new(CardType.Attack, CardRarity.Rare, 2, TargetType.AnyEnemy, true, true, false, false),
+        ["CHOMPER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["COCOON"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["CORPSE_SLUG"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["CROSSBOW_RUBY_RAIDER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["CRUSHER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["CUBEX_CONSTRUCT"] = new(CardType.Power, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["DAMP_CULTIST"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, false, true),
+        ["DECIMILLIPEDE_SEGMENT"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["DEPRECATED_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, true, false),
+        ["DEVOTED_SCULPTOR"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, true, false),
+        ["ENTOMANCER"] = new(CardType.Power, CardRarity.Common, 0, TargetType.Self, true, true, true, false),
+        ["EXOSKELETON"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, false, false),
+        ["EYE_WITH_TEETH"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, true),
+        ["FABRICATOR"] = new(CardType.Power, CardRarity.Common, 2, TargetType.Self, true, true, false, true),
+        ["FAKE_MERCHANT_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, false),
+        ["FAT_GREMLIN"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["FLAIL_KNIGHT"] = new(CardType.Attack, CardRarity.Uncommon, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["FLYCONID"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, false),
+        ["FOGMOG"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, true, false),
+        ["FOSSIL_STALKER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["FROG_KNIGHT"] = new(CardType.Attack, CardRarity.Uncommon, 2, TargetType.AllEnemies, true, false, false, false),
+        ["FUZZY_WURM_CRAWLER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["GAS_BOMB"] = new(CardType.Attack, CardRarity.Uncommon, 0, TargetType.AllEnemies, true, false, true, false),
+        ["GAZING_MOTH"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["GEM_EATER"] = new(CardType.Skill, CardRarity.Uncommon, 1, TargetType.Self, false, false, false, true),
+        ["GLOBE_HEAD"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, true, false),
+        ["GREMLIN_MERC"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, true),
+        ["GUARDBOT"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["HATCHLING"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["HAUNTED_SHIP"] = new(CardType.Skill, CardRarity.Uncommon, 1, TargetType.Self, true, false, false, false),
+        ["HUNTER_KILLER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["INFESTED_PRISM"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, true),
+        ["INKLET"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, false),
+        ["KIN_FOLLOWER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["KIN_PRIEST"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, true, false, false),
+        ["KNOWLEDGE_DEMON"] = new(CardType.Skill, CardRarity.Rare, 1, TargetType.Self, true, false, false, true),
+        ["LAGAVULIN_MATRIARCH"] = new(CardType.Power, CardRarity.Uncommon, 2, TargetType.Self, true, true, false, false),
+        ["LEAF_SLIME_M"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, true, false),
+        ["LEAF_SLIME_S"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, false),
+        ["LIVING_FOG"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, true, false),
+        ["LIVING_SHIELD"] = new(CardType.Skill, CardRarity.Common, 1, TargetType.Self, true, true, false, false),
+        ["LOUSE_PROGENITOR"] = new(CardType.Skill, CardRarity.Uncommon, 1, TargetType.Self, true, true, true, false),
+        ["MAGI_KNIGHT"] = new(CardType.Power, CardRarity.Uncommon, 1, TargetType.Self, true, true, false, false),
+        ["MAWLER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["MECHA_KNIGHT"] = new(CardType.Power, CardRarity.Uncommon, 2, TargetType.Self, true, true, true, false),
+        ["MOCK_ATTACK_AND_SUMMON_MINION_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, true, false),
+        ["MOCK_ATTACK_MONSTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, true, false),
+        ["MYSTERIOUS_KNIGHT"] = new(CardType.Power, CardRarity.Uncommon, 1, TargetType.Self, true, false, false, false),
+        ["MYTE"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, true, false),
+        ["NIBBIT"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["NOISEBOT"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, false, false),
+        ["OSTY"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, false, false),
+        ["OVICOPTER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["OWL_MAGISTRATE"] = new(CardType.Attack, CardRarity.Uncommon, 2, TargetType.AnyEnemy, true, false, false, false),
+        ["PAELS_LEGION"] = new(CardType.Skill, CardRarity.Rare, 1, TargetType.Self, false, false, true, true),
+        ["PARAFRIGHT"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, false, false),
+        ["PHANTASMAL_GARDENER"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, true, false, false),
+        ["PHROG_PARASITE"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, true, false),
+        ["PUNCH_CONSTRUCT"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["QUEEN"] = new(CardType.Power, CardRarity.Rare, 3, TargetType.Self, true, true, false, true),
+        ["ROCKET"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, false, false, true),
+        ["SCROLL_OF_BITING"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, true, false),
+        ["SEAPUNK"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, false, false, true),
+        ["SEWER_CLAM"] = new(CardType.Skill, CardRarity.Common, 1, TargetType.Self, true, true, false, false),
+        ["SHRINKER_BEETLE"] = new(CardType.Skill, CardRarity.Uncommon, 0, TargetType.Self, true, false, false, false),
+        ["SKULKING_COLONY"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AllEnemies, true, false, false, false),
+        ["SLIMED_BERSERKER"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, false, false, false),
+        ["SLITHERING_STRANGLER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["SLUDGE_SPINNER"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, false, true, false),
+        ["SLUMBERING_BEETLE"] = new(CardType.Skill, CardRarity.Common, 1, TargetType.Self, true, true, false, false),
+        ["SNAPPING_JAXFRUIT"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, true, true),
+        ["SNEAKY_GREMLIN"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["SOUL_FYSH"] = new(CardType.Skill, CardRarity.Uncommon, 1, TargetType.Self, true, false, false, false),
+        ["SOUL_NEXUS"] = new(CardType.Attack, CardRarity.Rare, 2, TargetType.AnyEnemy, true, false, false, false),
+        ["SPECTRAL_KNIGHT"] = new(CardType.Attack, CardRarity.Uncommon, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["SPINY_TOAD"] = new(CardType.Power, CardRarity.Common, 1, TargetType.Self, true, false, true, false),
+        ["STABBOT"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["TERROR_EEL"] = new(CardType.Attack, CardRarity.Common, 2, TargetType.AllEnemies, true, true, false, false),
+        ["TEST_SUBJECT"] = new(CardType.Power, CardRarity.Rare, 2, TargetType.Self, true, false, false, true),
+        ["THE_ADVERSARY_MK_ONE"] = new(CardType.Attack, CardRarity.Rare, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["THE_ADVERSARY_MK_THREE"] = new(CardType.Attack, CardRarity.Rare, 1, TargetType.AnyEnemy, true, false, false, false),
+        ["THE_ADVERSARY_MK_TWO"] = new(CardType.Attack, CardRarity.Rare, 1, TargetType.AnyEnemy, true, false, true, false),
+        ["THE_ARM"] = new(CardType.Skill, CardRarity.Rare, 0, TargetType.Self, false, false, true, false),
+        ["THE_BELL"] = new(CardType.Skill, CardRarity.Rare, 0, TargetType.Self, false, false, true, false),
+        ["THE_DREAMER"] = new(CardType.Skill, CardRarity.Rare, 0, TargetType.Self, false, false, true, false),
+        ["THE_FORGOTTEN"] = new(CardType.Skill, CardRarity.Rare, 0, TargetType.Self, true, false, false, false),
+        ["THE_INSATIABLE"] = new(CardType.Attack, CardRarity.Rare, 1, TargetType.AnyEnemy, true, false, false, true),
+        ["THE_LOST"] = new(CardType.Skill, CardRarity.Rare, 0, TargetType.Self, true, false, false, false),
+        ["THE_OBSCURA"] = new(CardType.Power, CardRarity.Rare, 1, TargetType.Self, true, true, false, false),
+        ["THIEVING_HOPPER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, true, true),
+        ["TOADPOLE"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["TORCH_HEAD_AMALGAM"] = new(CardType.Attack, CardRarity.Uncommon, 1, TargetType.AnyEnemy, true, false, true, false),
+        ["TOUGH_EGG"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, false, false),
+        ["TRACKER_RUBY_RAIDER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["TUNNELER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, false, false),
+        ["TURRET_OPERATOR"] = new(CardType.Attack, CardRarity.Uncommon, 0, TargetType.AnyEnemy, true, false, false, false),
+        ["TWIG_SLIME_M"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, true, true, false),
+        ["TWIG_SLIME_S"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, true, true, false),
+        ["TWO_TAILED_RAT"] = new(CardType.Skill, CardRarity.Common, 1, TargetType.Self, true, false, false, false),
+        ["VANTOM"] = new(CardType.Attack, CardRarity.Common, 1, TargetType.AnyEnemy, true, true, false, false),
+        ["VINE_SHAMBLER"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, true, false, true, false),
+        ["WATERFALL_GIANT"] = new(CardType.Power, CardRarity.Rare, 2, TargetType.Self, true, true, true, true),
+        ["WRIGGLER"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, true, false),
+        ["WUPPY"] = new(CardType.Skill, CardRarity.Common, 0, TargetType.Self, false, false, true, false),
+        ["ZAPBOT"] = new(CardType.Attack, CardRarity.Common, 0, TargetType.AnyEnemy, true, false, false, false),
+    };
+
+    public static TreasureCardDesign For(string entry)
+    {
+        string key = entry.StartsWith("TREASURE_", StringComparison.OrdinalIgnoreCase)
+            ? entry.Substring("TREASURE_".Length)
+            : entry;
+        return Designs[key];
+    }
+
+    public static bool TryFor(string entry, out TreasureCardDesign design)
+    {
+        string key = entry.StartsWith("TREASURE_", StringComparison.OrdinalIgnoreCase)
+            ? entry.Substring("TREASURE_".Length)
+            : entry;
+        return Designs.TryGetValue(key, out design);
+    }
+}

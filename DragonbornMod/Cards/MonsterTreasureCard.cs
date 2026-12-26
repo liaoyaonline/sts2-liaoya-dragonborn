@@ -30,7 +30,7 @@ public enum TreasureTheme
 /// 龙裔财宝卡基类：每个怪物一张，存放于龙裔宝库（不进卡组），战斗中才能从宝库抽取/随机获得。
 /// 财宝卡均具有保留与消耗词缀；效果、卡名与卡面均与掉落它的怪物绑定。
 /// </summary>
-public abstract class MonsterTreasureCard : CardModel
+public abstract partial class MonsterTreasureCard : CardModel
 {
     protected MonsterTreasureCard()
         : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, shouldShowInCardLibrary: false)
@@ -42,8 +42,12 @@ public abstract class MonsterTreasureCard : CardModel
     {
     }
 
-    public override CardType Type => TypeFor(Theme);
-    public override TargetType TargetType => TargetFor(Theme);
+    private TreasureCardDesign Design => TreasureDesign.For(MonsterEntry);
+
+    public override CardType Type => Design.IsRedesign ? Design.Type : TypeFor(Theme);
+    public override TargetType TargetType => Design.IsRedesign ? Design.Target : TargetFor(Theme);
+    public override CardRarity Rarity => Design.Rarity;
+    protected override int CanonicalEnergyCost => Design.Cost;
 
     /// <summary>对应怪物条目（大写），如 AXE_RUBY_RAIDER。</summary>
     public abstract string MonsterEntry { get; }
@@ -51,7 +55,7 @@ public abstract class MonsterTreasureCard : CardModel
     /// <summary>该怪物财宝卡的主题效果类别。</summary>
     public abstract TreasureTheme Theme { get; }
 
-    /// <summary>0=普通，1=精英，2=首领；作为额外数值加成。</summary>
+    /// <summary>0=普通，1=精英，2=首领；只影响财宝卡稀有度，不参与数值加成。</summary>
     protected virtual int Tier => 0;
 
     public string ArtFile => ThemeArt(Theme);
@@ -61,15 +65,15 @@ public abstract class MonsterTreasureCard : CardModel
     public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
     public override string BetaPortraitPath => PortraitPath;
 
-    public override bool GainsBlock => HasBlock(Theme);
+    public override bool GainsBlock => Design.IsRedesign ? Design.GainsBlock : HasBlock(Theme);
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Retain, CardKeyword.Exhaust };
 
     protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
     protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));
 
-    /// <summary>宝库能力（龙之宝库等）提供的数值加成 + 怪物阶级加成。</summary>
-    protected int Bonus => (base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0) + Tier;
+    /// <summary>宝库能力（龙之宝库等）提供的数值加成。</summary>
+    protected int Bonus => base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0;
 
     protected bool TryGetMe(out Creature me)
     {
@@ -129,12 +133,12 @@ public abstract class MonsterTreasureCard : CardModel
         _ => "claw"
     };
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => Theme switch
+    protected override IEnumerable<DynamicVar> CanonicalVars => Design.IsRedesign ? Array.Empty<DynamicVar>() : Theme switch
     {
         TreasureTheme.FANG => new DynamicVar[]
         {
             new DamageVar(6m, ValueProp.Move),
-            new PowerVar<DragonBurnPower>(2m)
+            new PowerVar<DragonBurnPower>(1m)
         },
         TreasureTheme.CORRODE => new DynamicVar[]
         {
@@ -163,7 +167,7 @@ public abstract class MonsterTreasureCard : CardModel
         },
         TreasureTheme.WINGS => new DynamicVar[]
         {
-            new BlockVar(5m, ValueProp.Move),
+            new BlockVar(3m, ValueProp.Move),
             new PowerVar<WeakPower>(1m),
             new CardsVar(1)
         },
@@ -174,8 +178,8 @@ public abstract class MonsterTreasureCard : CardModel
         },
         TreasureTheme.DETONATE => new DynamicVar[]
         {
-            new DamageVar(5m, ValueProp.Move),
-            new PowerVar<DragonBurnPower>(2m)
+            new DamageVar(8m, ValueProp.Move),
+            new PowerVar<DragonBurnPower>(3m)
         },
         TreasureTheme.CRYSTAL => new DynamicVar[]
         {
@@ -196,13 +200,13 @@ public abstract class MonsterTreasureCard : CardModel
         },
         TreasureTheme.SIEGE => new DynamicVar[]
         {
-            new DamageVar(5m, ValueProp.Move),
-            new BlockVar(5m, ValueProp.Move)
+            new DamageVar(4m, ValueProp.Move),
+            new BlockVar(4m, ValueProp.Move)
         },
         TreasureTheme.VITAL => new DynamicVar[]
         {
             new BlockVar(5m, ValueProp.Move),
-            new CardsVar(2)
+            new CardsVar(1)
         },
         TreasureTheme.HOURGLASS => new DynamicVar[]
         {
@@ -211,9 +215,9 @@ public abstract class MonsterTreasureCard : CardModel
         },
         TreasureTheme.HEX => new DynamicVar[]
         {
-            new PowerVar<DragonBurnPower>(3m),
-            new PowerVar<WeakPower>(1m),
-            new PowerVar<VulnerablePower>(1m)
+            new PowerVar<DragonBurnPower>(5m),
+            new PowerVar<WeakPower>(2m),
+            new PowerVar<VulnerablePower>(2m)
         },
         _ => new DynamicVar[] { new DamageVar(4m, ValueProp.Move) }
     };
@@ -223,6 +227,12 @@ public abstract class MonsterTreasureCard : CardModel
         get
         {
             var tips = new List<IHoverTip>();
+            if (Design.IsRedesign)
+            {
+                if (Design.UsesBurn) tips.Add(TipBurn);
+                if (Design.UsesEnergy) tips.Add(TipEnergy);
+                return tips;
+            }
             if (UsesBurn(Theme)) tips.Add(TipBurn);
             if (UsesEnergy(Theme)) tips.Add(TipEnergy);
             return tips;
@@ -243,6 +253,11 @@ public abstract class MonsterTreasureCard : CardModel
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!TryGetMe(out var me)) return;
+        if (Design.IsRedesign)
+        {
+            await PlayRedesignedAsync(choiceContext, cardPlay, MonsterEntry);
+            return;
+        }
         int bonus = Bonus;
         var state = base.CombatState;
 
@@ -251,10 +266,16 @@ public abstract class MonsterTreasureCard : CardModel
             case TreasureTheme.FANG:
             {
                 if (cardPlay.Target == null) return;
-                await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
+                bool isArm = MonsterEntry == "THE_ARM";
+                int fangDamage = isArm ? 9 : 6;
+                int fangBurn = isArm ? 3 : 1;
+                await DamageCmd.Attack(fangDamage + bonus).FromCard(this, cardPlay)
                     .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
                 if (cardPlay.Target.IsAlive)
-                    await DragonbornRules.ApplyBurnAsync(cardPlay.Target, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                {
+                    await ApplyDragonStageBurnAsync(cardPlay.Target);
+                    await DragonbornRules.ApplyBurnAsync(cardPlay.Target, fangBurn + bonus, me, fromTaggedCard: false, this);
+                }
                 break;
             }
             case TreasureTheme.CORRODE:
@@ -268,8 +289,11 @@ public abstract class MonsterTreasureCard : CardModel
             case TreasureTheme.SWARM:
             {
                 if (state == null) return;
+                var hitTargets = state.HittableEnemies.Where(e => e.IsAlive).ToList();
                 await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
                     .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                foreach (var hit in hitTargets)
+                    await ApplyDragonStageBurnAsync(hit);
                 foreach (var e in state.HittableEnemies.ToList())
                     if (e.IsAlive)
                         await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
@@ -280,6 +304,7 @@ public abstract class MonsterTreasureCard : CardModel
                 if (cardPlay.Target == null) return;
                 await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
                     .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                await ApplyDragonStageBurnAsync(cardPlay.Target);
                 await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
                 break;
             }
@@ -323,8 +348,11 @@ public abstract class MonsterTreasureCard : CardModel
             case TreasureTheme.DETONATE:
             {
                 if (state == null) return;
+                var hitTargets = state.HittableEnemies.Where(e => e.IsAlive).ToList();
                 await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
                     .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                foreach (var hit in hitTargets)
+                    await ApplyDragonStageBurnAsync(hit);
                 foreach (var e in state.HittableEnemies.ToList())
                     if (e.IsAlive)
                         await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
@@ -349,21 +377,28 @@ public abstract class MonsterTreasureCard : CardModel
             {
                 if (state == null) return;
                 await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
+                bool isPaels = MonsterEntry == "PAELS_LEGION";
+                int regaliaBurn = isPaels ? 3 : V("DragonBurnPower");
+                int regaliaWeak = isPaels ? 2 : V("WeakPower");
                 var enemies = state.HittableEnemies.ToList();
                 foreach (var e in enemies)
                     if (e.IsAlive)
-                        await DragonbornRules.ApplyBurnAsync(e, V("DragonBurnPower") + bonus, me, fromTaggedCard: false, this);
+                        await DragonbornRules.ApplyBurnAsync(e, regaliaBurn + bonus, me, fromTaggedCard: false, this);
                 var alive = enemies.Where(e => e.IsAlive).ToList();
                 if (alive.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(choiceContext, alive, V("WeakPower"), me, this);
-                await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
+                    await PowerCmd.Apply<WeakPower>(choiceContext, alive, regaliaWeak, me, this);
+                if (!isPaels)
+                    await DragonbornRules.GainEnergyAsync(me, V("DragonEnergyPower") + bonus, me, this);
                 break;
             }
             case TreasureTheme.SIEGE:
             {
                 if (state == null) return;
+                var hitTargets = state.HittableEnemies.Where(e => e.IsAlive).ToList();
                 await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + bonus).FromCard(this, cardPlay)
                     .TargetingAllOpponents(state).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+                foreach (var hit in hitTargets)
+                    await ApplyDragonStageBurnAsync(hit);
                 await CreatureCmd.GainBlock(me, base.DynamicVars.Block.BaseValue + bonus, ValueProp.Move, cardPlay);
                 break;
             }

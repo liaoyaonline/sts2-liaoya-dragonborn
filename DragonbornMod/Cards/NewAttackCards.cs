@@ -31,7 +31,7 @@ public sealed class DragonbornDragonTreasure : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int heap = DragonbornTreasure.Heap.Count;
+        int heap = DragonbornTreasure.For(base.Owner).Heap.Count;
         decimal total = base.DynamicVars.Damage.BaseValue + heap * base.DynamicVars["PerTreasure"].BaseValue;
         await DamageCmd.Attack(total).FromCard(this, cardPlay).Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);

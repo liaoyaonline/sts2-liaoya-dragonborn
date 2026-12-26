@@ -133,7 +133,7 @@ public sealed class DragonbornScaleMaintenance : DragonCard
                 .ToList();
             if (candidates.Count > 0)
             {
-                var pick = candidates[DragonbornTreasure.RandomIndex(candidates.Count)];
+                var pick = candidates[DragonbornTreasure.RandomIndex(candidates.Count, base.Owner)];
                 try
                 {
                     if (pick.Pile != null && pick.Pile.Type == PileType.Draw)
