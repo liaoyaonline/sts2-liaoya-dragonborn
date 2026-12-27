@@ -51,6 +51,7 @@ using DragonbornMod.Powers;
 using DragonbornMod.Relics;
 using DragonbornMod.Potions;
 using DragonbornMod.Pools;
+using BaseLib.Utils.NodeFactories;
 
 namespace DragonbornMod.Patches;
 
@@ -158,17 +159,13 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Enable)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesEnablePostfix)));
 
-        // ---- 火堆休息场景：龙裔替换铁甲战士立绘 ----
+        // ---- 火堆休息场景：用 BaseLib 工厂从龙裔贴图生成完整 NRestSiteCharacter ----
         SafePatch(harmony, AccessTools.Method(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Create)),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
-        SafePatch(harmony, AccessTools.Method(typeof(NRestSiteRoom), "BeforeExitingRoom"),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteBeforeExitingPostfix)));
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePrefix)));
 
-        // ---- 商店场景：龙裔替换铁甲战士商人立绘 ----
+        // ---- 商店场景：用 BaseLib 工厂生成龙裔 NMerchantCharacter 并替换原版视觉节点 ----
         SafePatch(harmony, AccessTools.Method(typeof(NMerchantRoom), nameof(NMerchantRoom._Ready)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MerchantRoomReadyPostfix)));
-        SafePatch(harmony, AccessTools.Method(typeof(NMerchantCharacter), nameof(NMerchantCharacter.PlayAnimation)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MerchantCharacterPlayAnimationPrefix)));
 
         // ---- 生命条右端临时血量徽章 ----
         SafePatch(harmony, AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
@@ -926,73 +923,35 @@ public static class DragonbornPatches
         return true;
     }
 
-    private static void RestSiteCharacterCreatePostfix(NRestSiteCharacter __result, Player player)
+    private static bool RestSiteCharacterCreatePrefix(Player player, int characterIndex, ref NRestSiteCharacter __result)
     {
+        if (player?.Character is not Dragonborn) return true;
         try
         {
-            if (__result == null || player?.Character is not Dragonborn) return;
-            // 移除原版铁甲战士的 Spine 节点（火堆场景中不再显示战士形象）。
-            foreach (Node child in __result.GetChildren())
-            {
-                if (child is Node2D node2d && node2d.GetClass() == "SpineSprite")
-                {
-                    __result.RemoveChild(child);
-                    child.QueueFree();
-                }
-            }
             var tex = DragonArt.Load("characters/rest_site");
             tex ??= DragonArt.Load("characters/stage0");
-            if (tex == null) return;
+            if (tex == null) return true;
 
-            var hitbox = __result.GetNodeOrNull<Control>("%Hitbox");
-            Vector2 center = hitbox != null
-                ? hitbox.Position + hitbox.Size * 0.5f
-                : new Vector2(0f, -150f);
-            Vector2 bottom = hitbox != null
-                ? new Vector2(center.X, hitbox.Position.Y + hitbox.Size.Y)
-                : new Vector2(0f, 0f);
-            float targetH = hitbox != null && hitbox.Size.Y > 40f
-                ? Mathf.Clamp(hitbox.Size.Y * 1.8f, 460f, 560f)
-                : 500f;
+            // BaseLib 的 NRestSiteCharacterFactory 会从贴图生成 ControlRoot、Hitbox、
+            // SelectionReticle、ThoughtBubbleLeft/Right，并正确对齐悬停与气泡锚点。
+            var node = NodeFactory<NRestSiteCharacter>.CreateFromResource(tex);
+            var playerSetter = AccessTools.PropertySetter(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Player));
+            if (playerSetter != null)
+                playerSetter.Invoke(node, new object[] { player });
+            else
+                AccessTools.Field(typeof(NRestSiteCharacter), "<Player>k__BackingField")?.SetValue(node, player);
+            AccessTools.Field(typeof(NRestSiteCharacter), "_characterIndex")?.SetValue(node, characterIndex);
 
-            Vector2 texSize = tex.GetSize();
-            float scale = targetH / Mathf.Max(1f, texSize.Y);
-            if (texSize.X * scale > 520f) scale = 520f / texSize.X;
-            float drawH = texSize.Y * scale;
-
-            var sprite = new Sprite2D
-            {
-                Name = "DragonbornRestSprite",
-                Texture = tex,
-                Centered = true,
-                Scale = Vector2.One * scale,
-                Position = new Vector2(bottom.X, bottom.Y - drawH * 0.5f),
-                ZIndex = 0
-            };
-            __result.AddChild(sprite);
-            __result.MoveChild(sprite, 0);
-            ModEntry.Logger.Info("rest site visual replaced with Dragonborn.");
+            // 600x800 贴图按 0.7 缩放后约 560 像素高；缩放根节点会同步缩放 Hitbox 与气泡锚点。
+            node.Scale = Vector2.One * 0.7f;
+            __result = node;
+            ModEntry.Logger.Info("rest site character created by BaseLib NRestSiteCharacterFactory.");
+            return false;
         }
         catch (Exception e)
         {
-            ModEntry.Logger.Warn("rest site dragonborn visual failed: " + e);
-        }
-    }
-
-    private static void RestSiteBeforeExitingPostfix(NRestSiteRoom __instance)
-    {
-        try
-        {
-            if (__instance == null) return;
-            foreach (Node node in __instance.FindChildren("DragonbornRestSprite", "", true, false))
-            {
-                if (node is CanvasItem canvasItem) canvasItem.Visible = false;
-                node.QueueFree();
-            }
-        }
-        catch (Exception e)
-        {
-            ModEntry.Logger.Warn("rest site cleanup failed: " + e);
+            ModEntry.Logger.Warn("rest site BaseLib factory failed: " + e);
+            return true;
         }
     }
 
@@ -1009,51 +968,39 @@ public static class DragonbornPatches
             var tex = DragonArt.Load("characters/merchant");
             if (tex == null) return;
 
+            var visualList = visuals as IList<NMerchantCharacter>;
             int count = Math.Min(players.Count, visuals.Count);
             for (int i = 0; i < count; i++)
             {
                 if (players[i]?.Character is not Dragonborn) continue;
-                var visual = visuals[i];
-                if (visual == null || !GodotObject.IsInstanceValid(visual)) continue;
-                if (visual.GetNodeOrNull<Sprite2D>("DragonbornMerchantSprite") != null) continue;
+                var oldVisual = visuals[i];
+                if (oldVisual == null || !GodotObject.IsInstanceValid(oldVisual)) continue;
+                var parent = oldVisual.GetParent();
+                if (parent == null) continue;
 
-                // 移除铁甲战士的 Spine 立绘，保留 NMerchantCharacter 的根节点与定位。
-                foreach (Node child in visual.GetChildren())
-                {
-                    if (child is Node2D node2d && node2d.GetClass() == "SpineSprite")
-                    {
-                        visual.RemoveChild(child);
-                        child.QueueFree();
-                    }
-                }
+                int childIndex = oldVisual.GetIndex();
+                Vector2 oldPosition = oldVisual.Position;
+                Color oldModulate = oldVisual.Modulate;
 
-                Vector2 texSize = tex.GetSize();
-                const float merchantScale = 0.6f;
-                float drawH = texSize.Y * merchantScale;
-                var sprite = new Sprite2D
-                {
-                    Name = "DragonbornMerchantSprite",
-                    Texture = tex,
-                    Centered = true,
-                    Scale = Vector2.One * merchantScale,
-                    Position = new Vector2(0f, -drawH * 0.5f)
-                };
-                visual.AddChild(sprite);
-                visual.MoveChild(sprite, 0);
-                ModEntry.Logger.Info("merchant visual replaced with Dragonborn.");
+                // BaseLib 的 NMerchantCharacterFactory 生成带 Sprite2D "Visuals" 的节点；
+                // BaseLib 的 MerchantCharacterAnimPatch 会为非 Spine 工厂节点跳过动画调用。
+                var replacement = NodeFactory<NMerchantCharacter>.CreateFromResource(tex);
+                replacement.Position = oldPosition;
+                replacement.Modulate = oldModulate;
+                replacement.Scale = Vector2.One * 0.6f;
+
+                parent.RemoveChild(oldVisual);
+                oldVisual.QueueFree();
+                parent.AddChild(replacement);
+                parent.MoveChild(replacement, childIndex);
+                if (visualList != null && i < visualList.Count) visualList[i] = replacement;
+                ModEntry.Logger.Info("merchant character created by BaseLib NMerchantCharacterFactory.");
             }
         }
         catch (Exception e)
         {
-            ModEntry.Logger.Warn("merchant dragonborn visual failed: " + e);
+            ModEntry.Logger.Warn("merchant BaseLib factory failed: " + e);
         }
-    }
-
-    private static bool MerchantCharacterPlayAnimationPrefix(NMerchantCharacter __instance)
-    {
-        if (__instance.GetChildCount() == 0) return false;
-        if (__instance.GetChild(0) is GodotObject godotObj && godotObj.GetClass() != "SpineSprite") return false;
-        return true;
     }
 
     private static void HealthBarRefreshValuesPostfix(NHealthBar __instance)
