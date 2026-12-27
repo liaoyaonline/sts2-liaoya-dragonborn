@@ -10,7 +10,8 @@ namespace DragonbornMod.Core;
 /// </summary>
 public static class DragonTreasureArt
 {
-    private const int Size = 384;
+    private const int CardWidth = 640;
+    private const int CardHeight = 480;
     private static readonly Dictionary<string, Texture2D> Cache = new Dictionary<string, Texture2D>();
 
     public static Texture2D? GetPortrait(string monsterEntry)
@@ -65,18 +66,19 @@ public static class DragonTreasureArt
 
     internal static Image ComposePortrait(Image crop, string? monsterEntry = null)
     {
-        var canvas = Image.CreateEmpty(Size, Size, false, Image.Format.Rgba8);
-        canvas.Fill(new Color(0f, 0f, 0f, 0f));
+        // 与游戏卡面插画区域（以及 art/cards_v2 的 640x480）保持同一画幅，避免左右黑边。
+        var canvas = Image.CreateEmpty(CardWidth, CardHeight, false, Image.Format.Rgba8);
+        canvas.Fill(new Color(0.04f, 0.035f, 0.03f, 1f));
         using var background = LoadBackground(monsterEntry);
         if (background != null)
-            canvas.BlitRect(background, new Rect2I(0, 0, Size, Size), Vector2I.Zero);
+            canvas.BlitRect(background, new Rect2I(0, 0, CardWidth, CardHeight), Vector2I.Zero);
 
-        float scale = Math.Min((float)(Size - 52) / crop.GetWidth(), (float)(Size - 68) / crop.GetHeight());
+        float scale = Math.Min((float)(CardWidth - 96) / crop.GetWidth(), (float)(CardHeight - 80) / crop.GetHeight());
         int nw = Math.Max(1, (int)Math.Round(crop.GetWidth() * scale));
         int nh = Math.Max(1, (int)Math.Round(crop.GetHeight() * scale));
         if (nw != crop.GetWidth() || nh != crop.GetHeight())
             crop.Resize(nw, nh, Image.Interpolation.Lanczos);
-        var destination = new Vector2I((Size - nw) / 2, (Size - nh) / 2);
+        var destination = new Vector2I((CardWidth - nw) / 2, (CardHeight - nh) / 2);
         if (background == null)
         {
             canvas.BlitRect(crop, new Rect2I(0, 0, nw, nh), destination);
@@ -96,11 +98,28 @@ public static class DragonTreasureArt
         if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);
-        if (image.GetWidth() != Size || image.GetHeight() != Size)
-            image.Resize(Size, Size, Image.Interpolation.Lanczos);
-        if (image.GetWidth() != Size || image.GetHeight() != Size)
+        int iw = image.GetWidth();
+        int ih = image.GetHeight();
+        if (iw <= 0 || ih <= 0) { image.Dispose(); return null; }
+        if (iw != CardWidth || ih != CardHeight)
         {
-            image.Dispose();
+            // 背景按比例缩放铺满 640x480，再居中裁掉溢出部分，不拉伸画面。
+            float cover = Math.Max((float)CardWidth / iw, (float)CardHeight / ih);
+            int nw = Math.Max(CardWidth, (int)Math.Round(iw * cover));
+            int nh = Math.Max(CardHeight, (int)Math.Round(ih * cover));
+            image.Resize(nw, nh, Image.Interpolation.Lanczos);
+            int ox = (nw - CardWidth) / 2;
+            int oy = (nh - CardHeight) / 2;
+            if (ox != 0 || oy != 0 || nw != CardWidth || nh != CardHeight)
+            {
+                var cropped = image.GetRegion(new Rect2I(ox, oy, CardWidth, CardHeight));
+                image.Dispose();
+                image = cropped;
+            }
+        }
+        if (image == null || image.IsEmpty() || image.GetWidth() != CardWidth || image.GetHeight() != CardHeight)
+        {
+            image?.Dispose();
             return null;
         }
         return image;
@@ -114,7 +133,7 @@ public static class DragonTreasureArt
         int sh = sprite.GetHeight();
         byte[] src = sprite.GetData();
         byte[] dst = canvas.GetData();
-        if (src.Length < sw * sh * 4 || dst.Length < Size * Size * 4)
+        if (src.Length < sw * sh * 4 || dst.Length < CardWidth * CardHeight * 4)
             throw new InvalidOperationException("unexpected portrait pixel buffer");
         for (int y = 0; y < sh; y++)
         {
@@ -123,7 +142,7 @@ public static class DragonTreasureArt
                 int si = (y * sw + x) * 4;
                 int alpha = src[si + 3];
                 if (alpha == 0) continue;
-                int di = ((destination.Y + y) * Size + destination.X + x) * 4;
+                int di = ((destination.Y + y) * CardWidth + destination.X + x) * 4;
                 if (alpha == 255)
                 {
                     dst[di] = src[si];
@@ -140,7 +159,7 @@ public static class DragonTreasureArt
                 dst[di + 3] = 255;
             }
         }
-        canvas.SetData(Size, Size, false, Image.Format.Rgba8, dst);
+        canvas.SetData(CardWidth, CardHeight, false, Image.Format.Rgba8, dst);
     }
 
     private static Rect2I LargestOpaqueRegion(Image img)

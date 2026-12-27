@@ -11,7 +11,8 @@ namespace DragonbornMod.Core;
 /// <summary>Snapshot the game's complete combat sprite into an ordinary, cached card texture.</summary>
 internal static class MonsterPortraitRenderer
 {
-    private const int CardSize = 384;
+    private const int CardWidth = 640;
+    private const int CardHeight = 480;
     private const int CaptureSize = 768;
     // No verified matching combat scene. Keep the existing art, including for test entries
     // that borrow another character's visuals and the abstract decimillipede segment.
@@ -49,7 +50,8 @@ internal static class MonsterPortraitRenderer
         if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;
         image.ClearMipmaps();
         image.Convert(Image.Format.Rgba8);
-        image.Resize(CardSize, CardSize, Image.Interpolation.Lanczos);
+        if (image.GetWidth() != CardWidth || image.GetHeight() != CardHeight)
+            image.Resize(CardWidth, CardHeight, Image.Interpolation.Lanczos);
         var target = ImageTexture.CreateFromImage(image);
         Portraits.Add(entry, target);
         Queue.Enqueue(new Job(entry, path, model, target));
