@@ -9,6 +9,8 @@
 > Steam 创意工坊：[龙裔 Dragonborn — 《杀戮尖塔 2》角色 Mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3858114081)
 >
 > B 站介绍视频：https://www.bilibili.com/video/BV1XqUezREhx/?vd_source=c7781b09f5bacbf18fb30de61bd5557a
+>
+> 共同开发者：[zib11](https://github.com/zib11)（三形态 2D 骨骼立绘动画、吐息特效等）
 
 ---
 
