@@ -28,6 +28,7 @@ using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Screens;
@@ -162,6 +163,12 @@ public static class DragonbornPatches
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NRestSiteRoom), "BeforeExitingRoom"),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteBeforeExitingPostfix)));
+
+        // ---- 商店场景：龙裔替换铁甲战士商人立绘 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NMerchantRoom), nameof(NMerchantRoom._Ready)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MerchantRoomReadyPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NMerchantCharacter), nameof(NMerchantCharacter.PlayAnimation)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MerchantCharacterPlayAnimationPrefix)));
 
         // ---- 生命条右端临时血量徽章 ----
         SafePatch(harmony, AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
@@ -987,6 +994,63 @@ public static class DragonbornPatches
         {
             ModEntry.Logger.Warn("rest site cleanup failed: " + e);
         }
+    }
+
+    private static void MerchantRoomReadyPostfix(NMerchantRoom __instance)
+    {
+        try
+        {
+            if (__instance == null) return;
+            var visuals = __instance.PlayerVisuals;
+            if (visuals == null || visuals.Count == 0) return;
+
+            var players = AccessTools.Field(typeof(NMerchantRoom), "_players")?.GetValue(__instance) as IList<Player>;
+            if (players == null) return;
+            var tex = DragonArt.Load("characters/merchant");
+            if (tex == null) return;
+
+            int count = Math.Min(players.Count, visuals.Count);
+            for (int i = 0; i < count; i++)
+            {
+                if (players[i]?.Character is not Dragonborn) continue;
+                var visual = visuals[i];
+                if (visual == null || !GodotObject.IsInstanceValid(visual)) continue;
+                if (visual.GetNodeOrNull<Sprite2D>("DragonbornMerchantSprite") != null) continue;
+
+                // 移除铁甲战士的 Spine 立绘，保留 NMerchantCharacter 的根节点与定位。
+                foreach (Node child in visual.GetChildren())
+                {
+                    if (child is Node2D node2d && node2d.GetClass() == "SpineSprite")
+                    {
+                        visual.RemoveChild(child);
+                        child.QueueFree();
+                    }
+                }
+
+                Vector2 texSize = tex.GetSize();
+                var sprite = new Sprite2D
+                {
+                    Name = "DragonbornMerchantSprite",
+                    Texture = tex,
+                    Centered = true,
+                    Position = new Vector2(0f, -texSize.Y * 0.5f)
+                };
+                visual.AddChild(sprite);
+                visual.MoveChild(sprite, 0);
+                ModEntry.Logger.Info("merchant visual replaced with Dragonborn.");
+            }
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("merchant dragonborn visual failed: " + e);
+        }
+    }
+
+    private static bool MerchantCharacterPlayAnimationPrefix(NMerchantCharacter __instance)
+    {
+        if (__instance.GetChildCount() == 0) return false;
+        if (__instance.GetChild(0) is GodotObject godotObj && godotObj.GetClass() != "SpineSprite") return false;
+        return true;
     }
 
     private static void HealthBarRefreshValuesPostfix(NHealthBar __instance)
