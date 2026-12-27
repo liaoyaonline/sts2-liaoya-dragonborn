@@ -1028,12 +1028,15 @@ public static class DragonbornPatches
                 }
 
                 Vector2 texSize = tex.GetSize();
+                const float merchantScale = 0.6f;
+                float drawH = texSize.Y * merchantScale;
                 var sprite = new Sprite2D
                 {
                     Name = "DragonbornMerchantSprite",
                     Texture = tex,
                     Centered = true,
-                    Position = new Vector2(0f, -texSize.Y * 0.5f)
+                    Scale = Vector2.One * merchantScale,
+                    Position = new Vector2(0f, -drawH * 0.5f)
                 };
                 visual.AddChild(sprite);
                 visual.MoveChild(sprite, 0);
