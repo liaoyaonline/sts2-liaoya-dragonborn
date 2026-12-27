@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -37,7 +36,7 @@ public static class DragonArt
             }
             catch (Exception e)
             {
-                Log.Error("[DragonbornMod] art root lookup failed: " + e.Message);
+                ModEntry.Logger.Error("art root lookup failed: " + e.Message);
             }
             return null;
         }
@@ -64,9 +63,9 @@ public static class DragonArt
         }
         catch (Exception e)
         {
-            Log.Error($"[DragonbornMod] failed to load art '{relative}': {e.Message}");
+            ModEntry.Logger.Error($"failed to load art '{relative}': {e.Message}");
         }
-        if (tex == null) Log.Warn("[DragonbornMod] missing art: " + relative);
+        if (tex == null) ModEntry.Logger.Warn("missing art: " + relative);
         Cache[relative] = tex;
         return tex;
     }

@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using BaseLib.Abstracts;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,11 +12,14 @@ using DragonbornMod.Core;
 namespace DragonbornMod.Potions;
 
 /// <summary>龙裔专属药水的基类（供图标补丁与药水研究所可见性补丁识别）。</summary>
-public abstract class DragonPotion : PotionModel
+public abstract class DragonPotion : CustomPotionModel
 {
+    protected DragonPotion() : base(true) { }
 }
 
 /// <summary>龙血药剂：获得3点龙裔能量。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornPotionPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLOOD_POTION")]
 public sealed class DragonbornBloodPotion : DragonPotion
 {
     public override PotionRarity Rarity => PotionRarity.Common;
@@ -30,6 +34,8 @@ public sealed class DragonbornBloodPotion : DragonPotion
 }
 
 /// <summary>烈焰药剂：对所有敌人施加4层灼烧。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornPotionPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FLAME_POTION")]
 public sealed class DragonbornFlamePotion : DragonPotion
 {
     public override PotionRarity Rarity => PotionRarity.Common;
@@ -50,6 +56,8 @@ public sealed class DragonbornFlamePotion : DragonPotion
 }
 
 /// <summary>龙翼药剂：获得2层飞行。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornPotionPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WING_POTION")]
 public sealed class DragonbornWingPotion : DragonPotion
 {
     public override PotionRarity Rarity => PotionRarity.Uncommon;
@@ -63,6 +71,8 @@ public sealed class DragonbornWingPotion : DragonPotion
 }
 
 /// <summary>贪婪药剂：获得2点财宝能量（跨关卡保留）。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornPotionPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_GREED_POTION")]
 public sealed class DragonbornGreedPotion : DragonPotion
 {
     public override PotionRarity Rarity => PotionRarity.Rare;

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -21,7 +21,6 @@ using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -29,6 +28,7 @@ using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Screens;
@@ -51,6 +51,7 @@ using DragonbornMod.Powers;
 using DragonbornMod.Relics;
 using DragonbornMod.Potions;
 using DragonbornMod.Pools;
+using BaseLib.Utils.NodeFactories;
 
 namespace DragonbornMod.Patches;
 
@@ -60,60 +61,10 @@ namespace DragonbornMod.Patches;
 /// </summary>
 public static class DragonbornPatches
 {
-    private static readonly Dictionary<string, Func<string>> CharacterPathMap = new Dictionary<string, Func<string>>
-    {
-        // 战斗立绘改由 Dragonborn.CreateVisuals 补丁返回 DragonbornVisuals；这里保留铁甲战士场景作为预加载占位路径
-        ["VisualsPath"] = () => SceneHelper.GetScenePath("creature_visuals/ironclad"),
-        ["IconTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad.png"),
-        ["IconOutlineTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad_outline.png"),
-        ["IconPath"] = () => SceneHelper.GetScenePath("ui/character_icons/ironclad_icon"),
-        ["EnergyCounterPath"] = () => SceneHelper.GetScenePath("combat/energy_counters/ironclad_energy_counter"),
-        ["MerchantAnimPath"] = () => SceneHelper.GetScenePath("merchant/characters/ironclad_merchant"),
-        ["RestSiteAnimPath"] = () => SceneHelper.GetScenePath("rest_site/characters/ironclad_rest_site"),
-        ["CharacterSelectBg"] = () => SceneHelper.GetScenePath("screens/char_select/char_select_bg_ironclad"),
-        ["CharacterSelectTransitionPath"] = () => "res://materials/transitions/ironclad_transition_mat.tres",
-        ["TrailPath"] = () => SceneHelper.GetScenePath("vfx/card_trail_ironclad"),
-        ["ArmPointingTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_point.png"),
-        ["ArmRockTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_rock.png"),
-        ["ArmPaperTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_paper.png"),
-        ["ArmScissorsTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_scissors.png"),
-        ["CharacterSelectIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad.png"),
-        ["CharacterSelectLockedIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad_locked.png"),
-        ["MapMarkerPath"] = () => ImageHelper.GetImagePath("packed/map/icons/map_marker_ironclad.png"),
-        ["CharacterSelectSfx"] = () => "event:/sfx/characters/ironclad/ironclad_select",
-        ["AttackSfx"] = () => "event:/sfx/characters/ironclad/ironclad_attack",
-        ["CastSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
-        ["DeathSfx"] = () => "event:/sfx/characters/ironclad/ironclad_die",
-        ["PowerUpSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
-        ["CharacterTransitionSfx"] = () => "event:/sfx/ui/wipe_ironclad"
-    };
-
     public static void Apply(Harmony harmony)
     {
-        // ---- 角色名单与基础映射 ----
-        harmony.Patch(GetPropertyGetter(typeof(ModelDb), nameof(ModelDb.AllCharacters)),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AllCharactersPostfix)));
-
         // ---- 龙裔单人模式 A1-A10 难度选择 ----
         PatchDragonbornAscension(harmony);
-
-        foreach (var propName in CharacterPathMap.Keys)
-        {
-            try
-            {
-                var getter = TryGetPropertyGetter(typeof(CharacterModel), propName);
-                if (getter == null)
-                {
-                    Log.Warn("[DragonbornMod] CharacterModel property getter not found, skipped: " + propName);
-                    continue;
-                }
-                harmony.Patch(getter, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterPathPrefix)));
-            }
-            catch (Exception e)
-            {
-                Log.Warn("[DragonbornMod] failed to patch CharacterModel." + propName + ": " + e.Message);
-            }
-        }
 
         harmony.Patch(GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.RunWonAchievement)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RunWonPrefix)));
@@ -123,10 +74,6 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconTexturePrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), "IconOutlineTexture"),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconOutlineTexturePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.Icon)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconControlPrefix)));
-        SafePatch(harmony, AccessTools.Method(typeof(CharacterModel), nameof(CharacterModel.CreateVisuals)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreateVisualsPrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(CardModel), nameof(CardModel.Portrait)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardPortraitPrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.Icon)),
@@ -212,14 +159,13 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Enable)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesEnablePostfix)));
 
-        harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
-
-        // ---- 火堆休息场景：龙裔替换铁甲战士立绘 ----
+        // ---- 火堆休息场景：用 BaseLib 工厂从龙裔贴图生成完整 NRestSiteCharacter ----
         SafePatch(harmony, AccessTools.Method(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Create)),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
-        SafePatch(harmony, AccessTools.Method(typeof(NRestSiteRoom), "BeforeExitingRoom"),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteBeforeExitingPostfix)));
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePrefix)));
+
+        // ---- 商店场景：用 BaseLib 工厂生成龙裔 NMerchantCharacter 并替换原版视觉节点 ----
+        SafePatch(harmony, AccessTools.Method(typeof(NMerchantRoom), nameof(NMerchantRoom._Ready)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(MerchantRoomReadyPostfix)));
 
         // ---- 生命条右端临时血量徽章 ----
         SafePatch(harmony, AccessTools.Method(typeof(NHealthBar), nameof(NHealthBar.RefreshValues)),
@@ -236,20 +182,20 @@ public static class DragonbornPatches
         if (tooth != null)
             harmony.Patch(tooth, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TranscendencePostfix)));
         else
-            Log.Error("[DragonbornMod] ArchaicTooth.TranscendenceUpgrades not found; ancient upgrade mapping skipped.");
+            ModEntry.Logger.Error("ArchaicTooth.TranscendenceUpgrades not found; ancient upgrade mapping skipped.");
 
         var orobas = TryGetPropertyGetter(typeof(TouchOfOrobas), "RefinementUpgrades");
         if (orobas != null)
             harmony.Patch(orobas, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RefinementPostfix)));
         else
-            Log.Error("[DragonbornMod] TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
+            ModEntry.Logger.Error("TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
     }
 
     private static void SafePatch(Harmony harmony, MethodInfo? target, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
     {
         if (target == null)
         {
-            Log.Warn("[DragonbornMod] patch target missing: " + (prefix?.method?.Name ?? postfix?.method?.Name));
+            ModEntry.Logger.Warn("patch target missing: " + (prefix?.method?.Name ?? postfix?.method?.Name));
             return;
         }
         try
@@ -258,7 +204,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn($"[DragonbornMod] failed to patch {target.DeclaringType?.Name}.{target.Name}: {e.Message}");
+            ModEntry.Logger.Warn($"failed to patch {target.DeclaringType?.Name}.{target.Name}: {e.Message}");
         }
     }
 
@@ -271,27 +217,6 @@ public static class DragonbornPatches
     {
         var prop = type.GetProperty(propName, BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
         return prop?.GetGetMethod(true);
-    }
-
-    private static void AllCharactersPostfix(ref IEnumerable<CharacterModel> __result)
-    {
-        var list = __result.ToList();
-        var dragonborn = ModelDb.Character<Dragonborn>();
-        if (!list.Contains(dragonborn)) list.Add(dragonborn);
-        __result = list;
-    }
-
-    private static bool CharacterPathPrefix(CharacterModel __instance, MethodBase __originalMethod, ref string __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        string name = __originalMethod.Name;
-        if (name.StartsWith("get_")) name = name.Substring(4);
-        if (CharacterPathMap.TryGetValue(name, out var factory))
-        {
-            __result = factory();
-            return false;
-        }
-        return true;
     }
 
     private static bool RunWonPrefix(CharacterModel __instance, ref Achievement __result)
@@ -321,37 +246,6 @@ public static class DragonbornPatches
         return false;
     }
 
-    private static bool CharacterIconControlPrefix(CharacterModel __instance, ref Control __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        var tex = DragonArt.Load("characters/select_full");
-        var root = new Control { Name = "DragonbornIcon", MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        if (tex != null)
-        {
-            var rect = new TextureRect
-            {
-                Name = "DragonbornPortrait",
-                Texture = tex,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            root.AddChild(rect);
-            rect.Owner = root;
-        }
-        __result = root;
-        return false;
-    }
-
-    private static bool CreateVisualsPrefix(CharacterModel __instance, ref NCreatureVisuals __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        __result = new DragonbornVisuals();
-        return false;
-    }
-
     private static void CreatureTriggerPostfix(NCreature __instance, string trigger)
     {
         try
@@ -360,7 +254,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature trigger fx failed: " + e.Message);
+            ModEntry.Logger.Warn("creature trigger fx failed: " + e.Message);
         }
     }
 
@@ -375,7 +269,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature block fx failed: " + e.Message);
+            ModEntry.Logger.Warn("creature block fx failed: " + e.Message);
         }
     }
 
@@ -395,7 +289,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] select button art failed: " + e.Message);
+            ModEntry.Logger.Warn("select button art failed: " + e.Message);
         }
     }
 
@@ -409,7 +303,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] select background failed: " + e.Message);
+            ModEntry.Logger.Warn("select background failed: " + e.Message);
         }
     }
 
@@ -422,7 +316,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] random select background failed: " + e.Message);
+            ModEntry.Logger.Warn("random select background failed: " + e.Message);
         }
     }
 
@@ -555,7 +449,7 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             DragonFlightPower.IgnoreForIntentPreview = false;
-            Log.Warn("[DragonbornMod] attack intent full damage failed: " + e.Message);
+            ModEntry.Logger.Warn("attack intent full damage failed: " + e.Message);
             return true;
         }
     }
@@ -603,7 +497,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] intent label patch failed: " + e.Message);
+            ModEntry.Logger.Warn("intent label patch failed: " + e.Message);
         }
     }
 
@@ -623,7 +517,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library treasure registration failed: " + e.Message);
+            ModEntry.Logger.Warn("card library treasure registration failed: " + e.Message);
         }
     }
 
@@ -636,19 +530,18 @@ public static class DragonbornPatches
             var parent = iron.GetParent();
             if (parent == null) return;
 
-            AddPoolFilter(__instance, iron, parent, "DragonbornPoolFilter", "characters/icon",
-                "POOL_DRAGONBORN_TIP", c => c.Pool is DragonbornCardPool && c is not MonsterTreasureCard, registerCharacter: true);
+            // 龙裔角色筛选按钮由 BaseLib 的 CustomCharacterModel 自动创建；这里只补充财宝卡筛选。
             AddPoolFilter(__instance, iron, parent, "TreasureCardPoolFilter", "ui/vault_icon",
-                "POOL_TREASURE_TIP", c => c is MonsterTreasureCard, registerCharacter: false);
+                "POOL_TREASURE_TIP", c => c is MonsterTreasureCard);
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library filter setup failed: " + e.Message);
+            ModEntry.Logger.Warn("card library filter setup failed: " + e.Message);
         }
     }
 
     private static void AddPoolFilter(NCardLibrary lib, NCardPoolFilter template, Node parent, string filterName,
-        string iconPath, string locKey, Func<CardModel, bool> predicate, bool registerCharacter)
+        string iconPath, string locKey, Func<CardModel, bool> predicate)
     {
         if (parent.GetNodeOrNull(filterName) != null) return;
 
@@ -674,14 +567,6 @@ public static class DragonbornPatches
         var poolFiltersField = AccessTools.Field(typeof(NCardLibrary), "_poolFilters");
         if (poolFiltersField?.GetValue(lib) is Dictionary<NCardPoolFilter, Func<CardModel, bool>> poolFilters)
             poolFilters[filter] = predicate;
-        if (registerCharacter)
-        {
-            var charFiltersField = AccessTools.Field(typeof(NCardLibrary), "_cardPoolFilters");
-            if (charFiltersField?.GetValue(lib) is Dictionary<CharacterModel, NCardPoolFilter> charFilters)
-            {
-                try { charFilters[ModelDb.Character<Dragonborn>()] = filter; } catch { }
-            }
-        }
         filter.Visible = true;
         filter.Connect(NCardPoolFilter.SignalName.Toggled, Callable.From<NCardPoolFilter>(f => OnDragonbornPoolToggled(lib, f)));
     }
@@ -694,7 +579,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library filter toggle failed: " + e.Message);
+            ModEntry.Logger.Warn("card library filter toggle failed: " + e.Message);
         }
     }
 
@@ -726,7 +611,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library detail failed: " + e.Message);
+            ModEntry.Logger.Warn("card library detail failed: " + e.Message);
             return true;
         }
     }
@@ -750,7 +635,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] relic collection visibility failed: " + e.Message);
+            ModEntry.Logger.Warn("relic collection visibility failed: " + e.Message);
         }
     }
 
@@ -768,7 +653,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] potion lab visibility failed: " + e.Message);
+            ModEntry.Logger.Warn("potion lab visibility failed: " + e.Message);
         }
     }
 
@@ -783,7 +668,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] top bar initialize failed: " + e.Message);
+            ModEntry.Logger.Warn("top bar initialize failed: " + e.Message);
         }
     }
 
@@ -797,7 +682,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] combat treasure initialization failed: " + e.Message);
+            ModEntry.Logger.Warn("combat treasure initialization failed: " + e.Message);
         }
     }
 
@@ -812,7 +697,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] combat heap setup failed: " + e.Message);
+            ModEntry.Logger.Warn("combat heap setup failed: " + e.Message);
         }
     }
 
@@ -857,11 +742,11 @@ public static class DragonbornPatches
                 rewards.Add(new TreasureCardReward(player, entry, tag));
                 addedCards.Add(entry);
             }
-            Log.Info($"[DragonbornMod] room end rewards: room={cr.RoomType}, energy={addedEnergy}, cards=[{string.Join(",", addedCards)}]");
+            ModEntry.Logger.Info($"room end rewards: room={cr.RoomType}, energy={addedEnergy}, cards=[{string.Join(",", addedCards)}]");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] modify rewards failed: " + e);
+            ModEntry.Logger.Warn("modify rewards failed: " + e);
         }
     }
 
@@ -872,7 +757,7 @@ public static class DragonbornPatches
         var card = DragonbornTreasure.GetCardModel(cardEntry);
         if (card == null)
         {
-            Log.Warn("[DragonbornMod] hover treasure card model missing: " + cardEntry);
+            ModEntry.Logger.Warn("hover treasure card model missing: " + cardEntry);
             return null;
         }
         return HoverTipFactory.FromCard(card);
@@ -892,7 +777,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature hover tips patch failed: " + e);
+            ModEntry.Logger.Warn("creature hover tips patch failed: " + e);
         }
     }
 
@@ -912,7 +797,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature focus hover tips failed: " + e);
+            ModEntry.Logger.Warn("creature focus hover tips failed: " + e);
         }
     }
 
@@ -924,7 +809,7 @@ public static class DragonbornPatches
         // 导致 EndCombatInternal 中断、战斗结算卡住。龙裔跳过这些纪念检查（不做纪念解锁）。
         if (localPlayer?.Character is Dragonborn)
         {
-            Log.Info("[DragonbornMod] skipped legacy epoch check for Dragonborn.");
+            ModEntry.Logger.Info("skipped legacy epoch check for Dragonborn.");
             return false;
         }
         return true;
@@ -941,13 +826,13 @@ public static class DragonbornPatches
             var settingsBtn = container.GetNodeOrNull<NMainMenuTextButton>("SettingsButton");
             if (settingsBtn == null)
             {
-                Log.Warn("[DragonbornMod] main menu SettingsButton not found; settings entry skipped.");
+                ModEntry.Logger.Warn("main menu SettingsButton not found; settings entry skipped.");
                 return;
             }
             // Duplicate(4) = 仅复制脚本（保留 NMainMenuTextButton 类型），不复制原按钮的信号连接。
             if (settingsBtn.Duplicate(4) is not NMainMenuTextButton btn)
             {
-                Log.Warn("[DragonbornMod] main menu settings button duplicate failed.");
+                ModEntry.Logger.Warn("main menu settings button duplicate failed.");
                 return;
             }
             btn.Name = "DragonbornModSettingsButton";
@@ -962,14 +847,14 @@ public static class DragonbornPatches
             catch { }
             var label = btn.GetChildOrNull<MegaLabel>(0);
             if (label != null) label.Text = "龙裔 mod 设置";
-            else Log.Warn("[DragonbornMod] main menu settings button label missing.");
+            else ModEntry.Logger.Warn("main menu settings button label missing.");
             btn.Connect(NClickableControl.SignalName.Released,
                 Callable.From((Action<NButton>)(_ => DragonbornSettingsPanel.Toggle(__instance))));
-            Log.Info("[DragonbornMod] main menu settings entry added.");
+            ModEntry.Logger.Info("main menu settings entry added.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] main menu settings button failed: " + e);
+            ModEntry.Logger.Warn("main menu settings button failed: " + e);
         }
     }
 
@@ -977,7 +862,7 @@ public static class DragonbornPatches
     {
         if (__instance is DragonFlightPower)
         {
-            var vanillaIcon = VanillaFlightIcon();
+            var vanillaIcon = DragonPowerIcons.LoadFlightIcon();
             if (vanillaIcon != null)
             {
                 __result = vanillaIcon;
@@ -987,10 +872,10 @@ public static class DragonbornPatches
         if (__instance is DragonPower)
         {
             // 与原版效果一致或高度相似的能力，直接复用原版能力图标。
-            string? vanillaSprite = VanillaPowerIconSpriteId(__instance);
+            string? vanillaSprite = DragonPowerIcons.Resolve(__instance);
             if (vanillaSprite != null)
             {
-                var vanillaTex = LoadPowerAtlasIcon(vanillaSprite);
+                var vanillaTex = DragonPowerIcons.LoadPowerAtlasIcon(vanillaSprite);
                 if (vanillaTex != null)
                 {
                     __result = vanillaTex;
@@ -1010,85 +895,6 @@ public static class DragonbornPatches
     /// <summary>
     /// 龙裔能力 → 原版 power_atlas 图标 ID 映射（仅在效果与原版能力一致/高度相似时使用）。
     /// </summary>
-    private static string? VanillaPowerIconSpriteId(PowerModel power)
-    {
-        return power switch
-        {
-            DragonNextTurnEnergyPower => "energy_next_turn_power",   // 原版：侧步/蓄能电池「下回合获得能量」
-            DragonScaleShieldPower => "blur_power",                 // 原版：残影「格挡不消失，持续数回合」
-            DragonNestPower => "noxious_fumes_power",               // 原版：毒雾「每回合开始对所有敌人施加负面层数」
-            BurningBloodlinePower => "envenom_power",               // 原版：涂毒「攻击牌附带负面状态」
-            EmberHarvestPower => "rage_power",                      // 原版：暴怒「打出攻击牌获得格挡」
-            TreasureScentPower => "machine_learning_power",         // 原版：机器学习「回合开始额外抽牌」
-            DragonTempHpPower => "buffer_power",                    // 原版：缓冲「抵消生命损失」
-            BurnBurstMasteryPower => "accelerant_power",            // 原版：催化剂「负面状态额外结算一次」
-            TreasureAxebotRebootPower => "buffer_power",            // 原版：缓冲「防止下一次生命损失」
-            TreasureBygoneEffigyPower => "intangible_power",        // 原版：无实体「所受伤害降为 0/1」
-            TreasureCalcifiedRitualPower => "demon_form_power",     // 原版：恶魔形态「回合开始获得力量」
-            TreasureCubexCadencePower => "adaptable_power",         // 原版：适应「获得格挡时触发增益」
-            TreasureDevotedRitualPower => "ritual_power",           // 原版：仪式「回合结束获得力量」
-            TreasureEntomancerHivePower => "flame_barrier_power",   // 原版：火焰屏障「火焰与防御反击」
-            TreasureExoskeletonSavePower => "hard_to_kill_power",   // 原版：难死「以 1 点生命承受致命伤害」
-            TreasureKinPriestPrayerPower => "vicious_power",        // 原版：凶恶「施加负面状态后抽牌」
-            TreasureLagavulinBulwarkPower => "unmovable_power",     // 原版：不动「每回合首次格挡获得强化」
-            TreasureLivingFogMiasmaPower => "noxious_fumes_power",  // 原版：毒雾「持续对敌人施加负面层数」
-            TreasureMagiShieldPower => "curious_power",             // 原版：好奇「能力牌费用减少」
-            TreasureMechaKnightForgePower => "despair_power",       // 原版：绝望「施加负面状态时获得格挡」
-            TreasureMysteriousOathPower => "enrage_power",          // 原版：激怒「按牌型获得力量」
-            TreasureParafrightIllusionPower => "flutter_power",     // 原版：振翅「减少受到的攻击伤害」
-            TreasureQueenMajestyPower => "demesne_power",           // 原版：领域「回合开始获得资源并抽牌」
-            TreasureSpinyToadThornsPower => "thorns_power",         // 原版：荆棘「受到攻击时反击」
-            TreasureTheObscuraStepPower => "vigor_power",           // 原版：活力「下一张攻击牌伤害增加」
-            TreasureWaterfallSteamPower => "hailstorm_power",       // 原版：冰雹风暴「回合结束时对全体敌人造成伤害」
-            _ => null
-        };
-    }
-
-    private static Texture2D? LoadPowerAtlasIcon(string spriteId)
-    {
-        try
-        {
-            string path = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + spriteId + ".tres");
-            Texture2D? tex = null;
-            if (ResourceLoader.Exists(path))
-            {
-                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
-                if (tex == null || !GodotObject.IsInstanceValid(tex))
-                    tex = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
-                if (tex != null && GodotObject.IsInstanceValid(tex))
-                    return tex;
-            }
-            Log.Warn("[DragonbornMod] vanilla power icon missing: " + spriteId);
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] vanilla power icon failed (" + spriteId + "): " + e.Message);
-        }
-        return null;
-    }
-
-    private static Texture2D? VanillaFlightIcon()
-    {
-        try
-        {
-            string path = ImageHelper.GetImagePath("packed/modifiers/flight.png");
-            Texture2D? tex = null;
-            if (ResourceLoader.Exists(path))
-            {
-                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
-                if (tex == null || !GodotObject.IsInstanceValid(tex))
-                    tex = ResourceLoader.Load<Texture2D>(path);
-                if (tex != null && GodotObject.IsInstanceValid(tex))
-                    return tex;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] vanilla flight icon failed: " + e.Message);
-        }
-        return null;
-    }
-
     private static bool RelicIconPrefix(RelicModel __instance, ref Texture2D __result)
     {
         if (__instance is DragonRelic)
@@ -1117,86 +923,83 @@ public static class DragonbornPatches
         return true;
     }
 
-    private static bool PowerIconPrefix(PowerModel __instance, ref string __result)
+    private static bool RestSiteCharacterCreatePrefix(Player player, int characterIndex, ref NRestSiteCharacter __result)
     {
-        if (__instance is DragonPower)
-        {
-            // 龙裔 Power 的实际图标由 PowerIconTexturePrefix 加载（优先原版图标，其次 art/powers/<id>.png）；
-            // 这里指向原版图集中存在的图标，避免缺失图集条目报错。
-            string sprite = VanillaPowerIconSpriteId(__instance) ?? "strength_power";
-            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
-            return false;
-        }
-        return true;
-    }
-
-    private static void RestSiteCharacterCreatePostfix(NRestSiteCharacter __result, Player player)
-    {
+        if (player?.Character is not Dragonborn) return true;
         try
         {
-            if (__result == null || player?.Character is not Dragonborn) return;
-            // 移除原版铁甲战士的 Spine 节点（火堆场景中不再显示战士形象）。
-            foreach (Node child in __result.GetChildren())
-            {
-                if (child is Node2D node2d && node2d.GetClass() == "SpineSprite")
-                {
-                    __result.RemoveChild(child);
-                    child.QueueFree();
-                }
-            }
             var tex = DragonArt.Load("characters/rest_site");
             tex ??= DragonArt.Load("characters/stage0");
-            if (tex == null) return;
+            if (tex == null) return true;
 
-            var hitbox = __result.GetNodeOrNull<Control>("%Hitbox");
-            Vector2 center = hitbox != null
-                ? hitbox.Position + hitbox.Size * 0.5f
-                : new Vector2(0f, -150f);
-            Vector2 bottom = hitbox != null
-                ? new Vector2(center.X, hitbox.Position.Y + hitbox.Size.Y)
-                : new Vector2(0f, 0f);
-            float targetH = hitbox != null && hitbox.Size.Y > 40f
-                ? Mathf.Clamp(hitbox.Size.Y * 1.12f, 220f, 420f)
-                : 340f;
+            // BaseLib 的 NRestSiteCharacterFactory 会从贴图生成 ControlRoot、Hitbox、
+            // SelectionReticle、ThoughtBubbleLeft/Right，并正确对齐悬停与气泡锚点。
+            var node = NodeFactory<NRestSiteCharacter>.CreateFromResource(tex);
+            var playerSetter = AccessTools.PropertySetter(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Player));
+            if (playerSetter != null)
+                playerSetter.Invoke(node, new object[] { player });
+            else
+                AccessTools.Field(typeof(NRestSiteCharacter), "<Player>k__BackingField")?.SetValue(node, player);
+            AccessTools.Field(typeof(NRestSiteCharacter), "_characterIndex")?.SetValue(node, characterIndex);
 
-            Vector2 texSize = tex.GetSize();
-            float scale = targetH / Mathf.Max(1f, texSize.Y);
-            if (texSize.X * scale > 460f) scale = 460f / texSize.X;
-            float drawH = texSize.Y * scale;
-
-            var sprite = new Sprite2D
-            {
-                Name = "DragonbornRestSprite",
-                Texture = tex,
-                Centered = true,
-                Scale = Vector2.One * scale,
-                Position = new Vector2(bottom.X, bottom.Y - drawH * 0.5f),
-                ZIndex = 0
-            };
-            __result.AddChild(sprite);
-            __result.MoveChild(sprite, 0);
-            Log.Info("[DragonbornMod] rest site visual replaced with Dragonborn.");
+            // 600x800 贴图按 0.7 缩放后约 560 像素高；缩放根节点会同步缩放 Hitbox 与气泡锚点。
+            node.Scale = Vector2.One * 0.7f;
+            __result = node;
+            ModEntry.Logger.Info("rest site character created by BaseLib NRestSiteCharacterFactory.");
+            return false;
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] rest site dragonborn visual failed: " + e);
+            ModEntry.Logger.Warn("rest site BaseLib factory failed: " + e);
+            return true;
         }
     }
 
-    private static void RestSiteBeforeExitingPostfix(NRestSiteRoom __instance)
+    private static void MerchantRoomReadyPostfix(NMerchantRoom __instance)
     {
         try
         {
             if (__instance == null) return;
-            foreach (Node node in __instance.FindChildren("DragonbornRestSprite", "", true, false))
+            var visuals = __instance.PlayerVisuals;
+            if (visuals == null || visuals.Count == 0) return;
+
+            var players = AccessTools.Field(typeof(NMerchantRoom), "_players")?.GetValue(__instance) as IList<Player>;
+            if (players == null) return;
+            var tex = DragonArt.Load("characters/merchant");
+            if (tex == null) return;
+
+            var visualList = visuals as IList<NMerchantCharacter>;
+            int count = Math.Min(players.Count, visuals.Count);
+            for (int i = 0; i < count; i++)
             {
-                if (node is CanvasItem canvasItem) canvasItem.Visible = false;
-                node.QueueFree();
+                if (players[i]?.Character is not Dragonborn) continue;
+                var oldVisual = visuals[i];
+                if (oldVisual == null || !GodotObject.IsInstanceValid(oldVisual)) continue;
+                var parent = oldVisual.GetParent();
+                if (parent == null) continue;
+
+                int childIndex = oldVisual.GetIndex();
+                Vector2 oldPosition = oldVisual.Position;
+                Color oldModulate = oldVisual.Modulate;
+
+                // BaseLib 的 NMerchantCharacterFactory 生成带 Sprite2D "Visuals" 的节点；
+                // BaseLib 的 MerchantCharacterAnimPatch 会为非 Spine 工厂节点跳过动画调用。
+                var replacement = NodeFactory<NMerchantCharacter>.CreateFromResource(tex);
+                replacement.Position = oldPosition;
+                replacement.Modulate = oldModulate;
+                replacement.Scale = Vector2.One * 0.6f;
+
+                parent.RemoveChild(oldVisual);
+                oldVisual.QueueFree();
+                parent.AddChild(replacement);
+                parent.MoveChild(replacement, childIndex);
+                if (visualList != null && i < visualList.Count) visualList[i] = replacement;
+                ModEntry.Logger.Info("merchant character created by BaseLib NMerchantCharacterFactory.");
             }
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] rest site cleanup failed: " + e);
+            ModEntry.Logger.Warn("merchant BaseLib factory failed: " + e);
         }
     }
 
@@ -1218,11 +1021,11 @@ public static class DragonbornPatches
             if (method != null)
                 SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(StartRunLobbyAscensionPostfix)));
             else
-                Log.Warn("[DragonbornMod] StartRunLobby.SetSingleplayerAscensionAfterCharacterChanged not found; ascension panel patch skipped.");
+                ModEntry.Logger.Warn("StartRunLobby.SetSingleplayerAscensionAfterCharacterChanged not found; ascension panel patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] ascension patch failed: " + e.Message);
+            ModEntry.Logger.Warn("ascension patch failed: " + e.Message);
         }
     }
 
@@ -1245,7 +1048,7 @@ public static class DragonbornPatches
             }
             catch (Exception e)
             {
-                Log.Warn("[DragonbornMod] unlock dragonborn ascension stats failed: " + e.Message);
+                ModEntry.Logger.Warn("unlock dragonborn ascension stats failed: " + e.Message);
             }
 
             var maxProp = typeof(StartRunLobby).GetProperty("MaxAscension", BindingFlags.Public | BindingFlags.Instance);
@@ -1259,7 +1062,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] enable dragonborn ascension failed: " + e.Message);
+            ModEntry.Logger.Warn("enable dragonborn ascension failed: " + e.Message);
         }
     }
 
@@ -1279,29 +1082,29 @@ public static class DragonbornPatches
             if (before != null)
                 SafePatch(harmony, before, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyPostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
 
             var late = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostBeforeOstyLate" && m.GetParameters().Length >= 5);
             if (late != null)
                 SafePatch(harmony, late, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyLatePostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOstyLate not found; treasure lethal-save patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostBeforeOstyLate not found; treasure lethal-save patch skipped.");
 
             var after = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostAfterOsty" && m.GetParameters().Length >= 5);
             if (after != null)
                 SafePatch(harmony, after, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostAfterOstyPostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostAfterOsty not found; temp hp patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostAfterOsty not found; temp hp patch skipped.");
 
             var death = type.GetMethods(flags).FirstOrDefault(m => m.Name == "AfterDeath" && m.GetParameters().Length >= 4);
             if (death != null)
                 SafePatch(harmony, death, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelAfterDeathPrefix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.AfterDeath not found; burn soul patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.AfterDeath not found; burn soul patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] cross-version hook patch failed: " + e);
+            ModEntry.Logger.Warn("cross-version hook patch failed: " + e);
         }
     }
 
@@ -1379,11 +1182,11 @@ public static class DragonbornPatches
             if (method != null)
                 SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TheArchitectDefineDialoguesPostfix)));
             else
-                Log.Warn("[DragonbornMod] TheArchitect.DefineDialogues not found; architect dialogue patch skipped.");
+                ModEntry.Logger.Warn("TheArchitect.DefineDialogues not found; architect dialogue patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] architect dialogue patch failed: " + e.Message);
+            ModEntry.Logger.Warn("architect dialogue patch failed: " + e.Message);
         }
     }
 
@@ -1420,7 +1223,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] register dragonborn architect dialogue failed: " + e.Message);
+            ModEntry.Logger.Warn("register dragonborn architect dialogue failed: " + e.Message);
         }
     }
 

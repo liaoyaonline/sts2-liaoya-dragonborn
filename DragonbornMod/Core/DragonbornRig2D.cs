@@ -4,7 +4,6 @@ using System.ComponentModel;
 using Godot;
 using Godot.Bridge;
 using Godot.NativeInterop;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -148,7 +147,7 @@ public partial class DragonbornRig2D : Node2D
         {
             Texture2D? tex = null;
             try { tex = DragonArt.Load(d.Part); }
-            catch (Exception e) { Log.Warn("[DragonbornMod] rig part load failed: " + d.Part + " " + e.Message); }
+            catch (Exception e) { ModEntry.Logger.Warn("rig part load failed: " + d.Part + " " + e.Message); }
             if (tex == null) { ok = false; continue; }
             var sprite = new Sprite2D
             {
@@ -167,8 +166,8 @@ public partial class DragonbornRig2D : Node2D
         }
         PartsOk = ok;
         UpdatePartTransforms();
-        Log.Info($"[DragonbornMod] rig built: parts {loaded}/{total}, ok={ok}");
-        if (!ok) Log.Warn("[DragonbornMod] rig parts incomplete; falling back to static stage sprite.");
+        ModEntry.Logger.Info($"rig built: parts {loaded}/{total}, ok={ok}");
+        if (!ok) ModEntry.Logger.Warn("rig parts incomplete; falling back to static stage sprite.");
     }
 
     /// <summary>把骨骼坐标系对齐到整图立绘的摆放位置（与 DragonbornVisuals 的 _sprite 一致）。</summary>
@@ -207,7 +206,7 @@ public partial class DragonbornRig2D : Node2D
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] rig flash failed: " + e.Message);
+            ModEntry.Logger.Warn("rig flash failed: " + e.Message);
         }
     }
 
@@ -222,7 +221,7 @@ public partial class DragonbornRig2D : Node2D
         if (!_processLogged)
         {
             _processLogged = true;
-            Log.Info("[DragonbornMod] rig _Process callback active");
+            ModEntry.Logger.Info("rig _Process callback active");
         }
         float dt = (float)delta;
         _t += dt;

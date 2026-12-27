@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -22,11 +21,11 @@ public static class DragonbornSettingsPanel
             }
             var overlay = Build();
             host.AddChild(overlay);
-            Log.Info("[DragonbornMod] settings panel opened.");
+            ModEntry.Logger.Info("settings panel opened.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] settings panel failed: " + e.Message);
+            ModEntry.Logger.Warn("settings panel failed: " + e.Message);
         }
     }
 

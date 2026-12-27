@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -159,7 +158,7 @@ public static class DragonflameConfig
             string path = Path.Combine(dir, "dragonflame_config.json");
             if (!File.Exists(path))
             {
-                Log.Info("[DragonbornMod] dragonflame_config.json not found; using placeholder defaults.");
+                ModEntry.Logger.Info("dragonflame_config.json not found; using placeholder defaults.");
                 return;
             }
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
@@ -168,7 +167,7 @@ public static class DragonflameConfig
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] dragonflame_config.json invalid; using placeholder defaults: " + e.Message);
+            ModEntry.Logger.Warn("dragonflame_config.json invalid; using placeholder defaults: " + e.Message);
         }
     }
 

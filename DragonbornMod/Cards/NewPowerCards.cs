@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -11,6 +11,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>灼热血脉：1费 能力；每当你打出一张攻击牌，对随机敌人施加1（2）层灼烧。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BURNING_BLOODLINE")]
 public sealed class DragonbornBurningBloodline : DragonCard
 {
     public override string ArtFile => "energy";
@@ -30,6 +32,8 @@ public sealed class DragonbornBurningBloodline : DragonCard
 }
 
 /// <summary>不灭龙躯：1费 能力；每回合开始时，获得2（3）点临时血量。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_UNDYING_DRAGON_BODY")]
 public sealed class DragonbornUndyingDragonBody : DragonCard
 {
     public override string ArtFile => "scales";
@@ -48,6 +52,8 @@ public sealed class DragonbornUndyingDragonBody : DragonCard
 }
 
 /// <summary>余烬收集：1费 能力；每当你攻击带有灼烧的敌人时，获得3（4）点格挡。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_HARVEST")]
 public sealed class DragonbornEmberHarvest : DragonCard
 {
     public override string ArtFile => "scales";
@@ -67,6 +73,8 @@ public sealed class DragonbornEmberHarvest : DragonCard
 }
 
 /// <summary>灼烧印记：1费 能力；你施加的灼烧层数额外+1（升级后+2）。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BURN_SIGIL")]
 public sealed class DragonbornBurnSigil : DragonCard
 {
     public override string ArtFile => "fire";
@@ -86,6 +94,8 @@ public sealed class DragonbornBurnSigil : DragonCard
 }
 
 /// <summary>灼烧之魂：2（1）费 能力；当一个敌人因灼烧死亡时，对所有其他敌人施加等同于其死亡时灼烧层数的灼烧。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BURN_SOUL")]
 public sealed class DragonbornBurnSoul : DragonCard
 {
     public override string ArtFile => "breath";
@@ -105,6 +115,8 @@ public sealed class DragonbornBurnSoul : DragonCard
 }
 
 /// <summary>火元素君王：2（1）费 能力；每当一个敌人触发灼烧时，你获得3点临时生命。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FIRE_ELEMENTAL_KING")]
 public sealed class DragonbornFireElementalKing : DragonCard
 {
     public override string ArtFile => "throne";

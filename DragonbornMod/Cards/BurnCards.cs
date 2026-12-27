@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,6 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>引燃：0费 施加2（3）层灼烧。消耗。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_IGNITE")]
 public sealed class DragonbornIgnite : DragonCard
 {
     public override string ArtFile => "fire";
@@ -36,6 +38,8 @@ public sealed class DragonbornIgnite : DragonCard
 }
 
 /// <summary>烈焰吐息：2费 12（15）伤，施加4层灼烧。[龙焰][灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FLAME_BREATH")]
 public sealed class DragonbornFlameBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -63,6 +67,8 @@ public sealed class DragonbornFlameBreath : DragonCard
 }
 
 /// <summary>火势蔓延：1（0）费 将目标灼烧层数的一半（向下取整，无上限）施加给其他所有敌人。[灼烧][龙焰]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SPREAD_FIRE")]
 public sealed class DragonbornSpreadFire : DragonCard
 {
     public override string ArtFile => "fire";
@@ -83,6 +89,8 @@ public sealed class DragonbornSpreadFire : DragonCard
 }
 
 /// <summary>余烬重燃：1（0）费 立即触发一次目标的灼烧（不衰减）。[灼烧][龙焰]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_REKINDLE")]
 public sealed class DragonbornEmberRekindle : DragonCard
 {
     public override string ArtFile => "fire";
@@ -103,6 +111,8 @@ public sealed class DragonbornEmberRekindle : DragonCard
 }
 
 /// <summary>燃尽之息：2费 对所有敌人施加4（6）层灼烧，并立即触发一次（随后正常结算）。[灼烧][龙焰]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BURN_OUT_BREATH")]
 public sealed class DragonbornBurnOutBreath : DragonCard
 {
     public override string ArtFile => "breath";

@@ -140,6 +140,7 @@ for entry in entries:
     tier = 2 if entry in BOSSES else (1 if entry in ELITES else 0)
     monster_to_card[entry] = expect
     lines.append('')
+    lines.append('[BaseLib.Utils.Attributes.CustomID("%s")]' % expect)
     lines.append('public sealed class %s : MonsterTreasureCard' % cls)
     lines.append('{')
     lines.append('    public override string MonsterEntry => "%s";' % entry)

@@ -1,16 +1,28 @@
-# 龙裔 Dragonborn — 《杀戮尖塔 2》角色 Mod
+﻿# 龙裔 Dragonborn — 《杀戮尖塔 2》角色 Mod
 
-为《杀戮尖塔 2》（Slay the Spire 2，兼容默认公开版 v0.111.1 与 Public-beta v0.115.0 / Godot 4.5.1 + C#）制作的原创角色 Mod。
+为《杀戮尖塔 2》（Slay the Spire 2，当前面向最新公开版 v0.115.0，基于 BaseLib v3.4.10 开发 / Godot 4.5.1 + C#）制作的原创角色 Mod。
+
+> **前置依赖**：需要订阅 Steam 创意工坊的 [BaseLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3737335127)（v3.4.10 及以上）；未安装 BaseLib 时本 Mod 不会加载。
 
 角色核心幻想是「红龙血脉的觉醒」：从人形龙裔（半龙人）积攒龙裔能量，变身半人半龙，最终解放血脉化身红龙，掌握飞行生存、灼烧扩散、龙炎强化与财宝收集之力。
 
-> 当前 Mod 版本：**v0.9.2**
+> 当前 Mod 版本：**v0.10.0**
 >
 > Steam 创意工坊：[龙裔 Dragonborn — 《杀戮尖塔 2》角色 Mod](https://steamcommunity.com/sharedfiles/filedetails/?id=3858114081)
 >
 > B 站介绍视频：https://www.bilibili.com/video/BV1XqUezREhx/?vd_source=c7781b09f5bacbf18fb30de61bd5557a
 >
 > 共同开发者：[zib11](https://github.com/zib11)（三形态 2D 骨骼立绘动画、吐息特效等）
+
+---
+
+## 本次更新（v0.10.0）：整体重构到 BaseLib
+
+- **模型层迁移至 BaseLib**：角色、卡池、卡牌、能力、遗物、药水全部改为继承 BaseLib 的 `CustomCharacterModel` / `CustomCardPoolModel` / `CustomCardModel` / `CustomPowerModel` / `CustomRelicModel` / `CustomPotionModel` 等体系。
+- **注册方式重构**：卡牌 / 遗物 / 药水改用 `[Pool(...)]` 由 BaseLib 自动注册到对应卡池，不再在卡池类中手写模型列表；所有自定义模型标注 `[CustomID(...)]`，保留原有内部 ID 与全部本地化键。
+- **移除重复补丁**：移除被 BaseLib 接管的角色名单、角色占位路径映射、立绘创建、能力图标路径等 Harmony 补丁，改用 BaseLib 的虚方法 / 钩子实现。
+- **版本策略**：只面向最新版本 `v0.115.0`，`DragonbornMod.json` 的 `min_game_version` 设为 `0.115.0`，并以新格式声明依赖 `BaseLib ≥ v3.4.10`。
+- **内容保留**：美术资源、卡牌 / 财宝卡数值与效果、三形态 2D 骨骼立绘动画、吐息与地面火焰特效保持原样。
 
 ---
 

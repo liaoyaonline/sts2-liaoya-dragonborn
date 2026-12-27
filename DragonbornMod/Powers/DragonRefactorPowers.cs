@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
@@ -20,6 +19,7 @@ namespace DragonbornMod.Powers;
 /// 临时血量：Amount = 当前可吸收的生命损失。
 /// 在格挡结算之后、实际失去生命之前吸收等量损失；不随回合重置，吸收后层数减少。
 /// </summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_TEMP_HP_POWER")]
 public sealed class DragonTempHpPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -63,6 +63,7 @@ public sealed class DragonTempHpPower : DragonPower
 }
 
 /// <summary>下回合获得能量：Amount = 下个玩家回合开始时获得的能量点数。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_NEXT_TURN_ENERGY_POWER")]
 public sealed class DragonNextTurnEnergyPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -80,6 +81,7 @@ public sealed class DragonNextTurnEnergyPower : DragonPower
 }
 
 /// <summary>龙息专精·焚烧：玩家回合开始时，所有带有灼烧的敌人各获得 Amount 层灼烧（"敌方所有的灼烧层数每回合+1"）。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_OVERGROWTH_POWER")]
 public sealed class BurnOvergrowthPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -101,6 +103,7 @@ public sealed class BurnOvergrowthPower : DragonPower
 }
 
 /// <summary>龙息专精·爆裂：玩家回合开始时，所有带有灼烧的敌人立刻结算一次灼烧伤害（回合结束时的正常结算仍然保留）。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_BURST_MASTERY_POWER")]
 public sealed class BurnBurstMasteryPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -125,6 +128,7 @@ public sealed class BurnBurstMasteryPower : DragonPower
 }
 
 /// <summary>龙息专精·穿透：当你对某敌人施加灼烧时，其后方（下一槽位）的敌人额外获得等同于本 Power 层数的灼烧（1 层，升级后 2 层）。逻辑在 ApplyBurnAsync 中读取本 Power。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_PIERCE_MASTERY_POWER")]
 public sealed class BurnPierceMasteryPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -133,6 +137,7 @@ public sealed class BurnPierceMasteryPower : DragonPower
 }
 
 /// <summary>灼烧印记：你施加的灼烧层数额外 +Amount。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_SIGIL_POWER")]
 public sealed class BurnSigilPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -141,6 +146,7 @@ public sealed class BurnSigilPower : DragonPower
 }
 
 /// <summary>灼热血脉：每当你打出一张攻击牌，对随机敌人施加 Amount 层灼烧。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURNING_BLOODLINE_POWER")]
 public sealed class BurningBloodlinePower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -163,6 +169,7 @@ public sealed class BurningBloodlinePower : DragonPower
 }
 
 /// <summary>余烬收集：每当你攻击带有灼烧的敌人时，获得 Amount 点格挡。</summary>
+[BaseLib.Utils.Attributes.CustomID("EMBER_HARVEST_POWER")]
 public sealed class EmberHarvestPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -182,6 +189,7 @@ public sealed class EmberHarvestPower : DragonPower
 }
 
 /// <summary>寻宝直觉：每回合第一次从财宝堆取出财宝卡时，抽 Amount 张牌。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_INTUITION_POWER")]
 public sealed class TreasureIntuitionPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -208,6 +216,7 @@ public sealed class TreasureIntuitionPower : DragonPower
 }
 
 /// <summary>财宝嗅觉：每回合开始时，若财宝堆中有财宝卡，抽 Amount 张牌。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_SCENT_POWER")]
 public sealed class TreasureScentPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -223,17 +232,18 @@ public sealed class TreasureScentPower : DragonPower
         int heapCount = DragonbornTreasure.For(player).Heap.Count;
         if (heapCount == 0)
         {
-            Log.Info("[DragonbornMod] treasure scent skipped: heap empty.");
+            ModEntry.Logger.Info("treasure scent skipped: heap empty.");
             return;
         }
         Flash();
         var drawn = await CardPileCmd.Draw(choiceContext, Amount, player);
         int drawnCount = drawn?.Count() ?? 0;
-        Log.Info($"[DragonbornMod] treasure scent drew {drawnCount}/{Amount} card(s) (heap={heapCount}).");
+        ModEntry.Logger.Info($"treasure scent drew {drawnCount}/{Amount} card(s) (heap={heapCount}).");
     }
 }
 
 /// <summary>不灭龙躯：每回合开始时，获得 Amount 点临时血量。</summary>
+[BaseLib.Utils.Attributes.CustomID("UNDYING_DRAGON_BODY_POWER")]
 public sealed class UndyingDragonBodyPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -249,6 +259,7 @@ public sealed class UndyingDragonBodyPower : DragonPower
 }
 
 /// <summary>藏宝堆嗅探：每回合第一次将财宝卡存入财宝堆时，获得 Amount 点龙裔能量。</summary>
+[BaseLib.Utils.Attributes.CustomID("HOARD_SNIFF_POWER")]
 public sealed class HoardSniffPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -273,6 +284,7 @@ public sealed class HoardSniffPower : DragonPower
 }
 
 /// <summary>灼烧之魂：当一个敌人因灼烧死亡时，对所有其他敌人施加等同于其死亡时灼烧层数的灼烧（每层本 Power 结算一次）。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_SOUL_POWER")]
 public sealed class BurnSoulPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -299,6 +311,7 @@ public sealed class BurnSoulPower : DragonPower
 }
 
 /// <summary>焚烬回生：每当一个敌人因灼烧死亡时，回复等同于层数的生命。</summary>
+[BaseLib.Utils.Attributes.CustomID("EMBER_REBIRTH_POWER")]
 public sealed class EmberRebirthPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -318,6 +331,7 @@ public sealed class EmberRebirthPower : DragonPower
 }
 
 /// <summary>火元素君王：每当一个敌人触发灼烧时，你获得 3 点临时生命（每层本 Power 结算一次）。</summary>
+[BaseLib.Utils.Attributes.CustomID("FIRE_ELEMENTAL_KING_POWER")]
 public sealed class FireElementalKingPower : DragonPower
 {
     public const int TempHpPerTrigger = 3;
@@ -327,6 +341,7 @@ public sealed class FireElementalKingPower : DragonPower
     public override string PlaceholderIcon => "flame_barrier_power";
 }
 /// <summary>隐藏：本回合是否打出过带有灼烧效果的牌（供余烬护盾判定）；下个玩家回合开始时自动移除。</summary>
+[BaseLib.Utils.Attributes.CustomID("BURN_PLAYED_THIS_TURN_POWER")]
 public sealed class BurnPlayedThisTurnPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;

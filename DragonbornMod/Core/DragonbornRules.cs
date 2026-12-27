@@ -144,7 +144,7 @@ public static class DragonbornRules
         }
         catch (Exception e)
         {
-            MegaCrit.Sts2.Core.Logging.Log.Error("[DragonbornMod] transform visual failed: " + e.Message);
+            ModEntry.Logger.Error("transform visual failed: " + e.Message);
         }
     }
 
@@ -376,7 +376,7 @@ public static class DragonbornRules
         }
         catch (Exception e)
         {
-            MegaCrit.Sts2.Core.Logging.Log.Warn("[DragonbornMod] burn trigger notify failed: " + e.Message);
+            ModEntry.Logger.Warn("burn trigger notify failed: " + e.Message);
         }
     }
 

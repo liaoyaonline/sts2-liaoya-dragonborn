@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
@@ -130,7 +129,7 @@ public static class DragonbornHud
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] top bar hud failed: " + e.Message);
+            ModEntry.Logger.Warn("top bar hud failed: " + e.Message);
         }
     }
 
@@ -209,14 +208,14 @@ public static class DragonbornHud
             try { player = typeof(NTopBar).GetField("_player", PrivateInstance)?.GetValue(topBar) as Player; } catch { }
             if (player == null)
             {
-                Log.Warn("[DragonbornMod] vault open failed: player is null");
+                ModEntry.Logger.Warn("vault open failed: player is null");
                 return;
             }
 
             var scene = PreloadManager.Cache.GetScene(DeckViewScenePath);
             if (scene == null)
             {
-                Log.Warn("[DragonbornMod] vault open failed: deck_view_screen scene missing");
+                ModEntry.Logger.Warn("vault open failed: deck_view_screen scene missing");
                 return;
             }
 
@@ -237,7 +236,7 @@ public static class DragonbornHud
             if (cardsField != null)
                 cardsField.SetValue(screen, models);
             else
-                Log.Warn("[DragonbornMod] vault open failed: _cards field missing");
+                ModEntry.Logger.Warn("vault open failed: _cards field missing");
 
             var display = typeof(NDeckViewScreen).GetMethod("DisplayCards", PrivateInstance);
             if (display != null)
@@ -246,12 +245,12 @@ public static class DragonbornHud
                 catch (Exception e)
                 {
                     var inner = e is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : e;
-                    Log.Warn("[DragonbornMod] vault DisplayCards failed: " + inner.Message);
+                    ModEntry.Logger.Warn("vault DisplayCards failed: " + inner.Message);
                 }
             }
             else
             {
-                Log.Warn("[DragonbornMod] vault open failed: DisplayCards method missing");
+                ModEntry.Logger.Warn("vault open failed: DisplayCards method missing");
             }
 
             try
@@ -265,11 +264,11 @@ public static class DragonbornHud
             catch { }
 
             _vaultScreen = screen;
-            Log.Info($"[DragonbornMod] vault screen opened with {models.Count} card(s)");
+            ModEntry.Logger.Info($"vault screen opened with {models.Count} card(s)");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] vault screen open failed: " + e.Message);
+            ModEntry.Logger.Warn("vault screen open failed: " + e.Message);
         }
     }
 }

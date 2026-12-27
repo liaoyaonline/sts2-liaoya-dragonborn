@@ -1,4 +1,6 @@
-using System;
+﻿using System;
+using BaseLib.Abstracts;
+using MegaCrit.Sts2.Core.Helpers;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,12 +18,22 @@ using DragonbornMod.Core;
 namespace DragonbornMod.Powers;
 
 /// <summary>龙裔所有自定义 Power 的基类（供图标占位补丁识别）。</summary>
-public abstract class DragonPower : PowerModel
+public abstract class DragonPower : CustomPowerModel
 {
     public virtual string PlaceholderIcon => "strength_power";
+
+    public override string? CustomPackedIconPath
+    {
+        get
+        {
+            string sprite = DragonPowerIcons.Resolve(this) ?? "strength_power";
+            return ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
+        }
+    }
 }
 
 /// <summary>龙裔能量：0..20 累计计数，达到阈值自动变身。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_ENERGY_POWER")]
 public sealed class DragonEnergyPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -29,6 +41,7 @@ public sealed class DragonEnergyPower : DragonPower
 }
 
 /// <summary>红龙形态：Amount = 当前阶段（1 半人半龙，2 红龙）。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_FORM_POWER")]
 public sealed class DragonFormPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -66,6 +79,7 @@ public sealed class DragonFormPower : DragonPower
 /// 灼烧：不衰减、无层数上限；在玩家回合结束时立即造成等同层数的无视格挡伤害。
 /// 同时结算附加在敌人身上的灼烧强化属性：焚烧（每回合自加层数）、爆裂（回合开始与结束时各结算一次）、穿透（每回合额外触发）。
 /// </summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_BURN_POWER")]
 public sealed class DragonBurnPower : DragonPower
 {
     public override PowerType Type => PowerType.Debuff;
@@ -126,6 +140,7 @@ public sealed class DragonBurnPower : DragonPower
 }
 
 /// <summary>飞行：每层抵消一次受到攻击的一半伤害，被攻击后消耗1层；不会在回合结束时消失。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_FLIGHT_POWER")]
 public sealed class DragonFlightPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -166,7 +181,7 @@ public sealed class DragonFlightPower : DragonPower
         if (now - _lastFlightDamageLogTick > 1000)
         {
             _lastFlightDamageLogTick = now;
-            MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight halves incoming attack damage: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, targetIsOwner={target == Owner}, dealer={dealer?.Name ?? "null"}, props={props})");
+            ModEntry.Logger.Info($"Flight halves incoming attack damage: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, targetIsOwner={target == Owner}, dealer={dealer?.Name ?? "null"}, props={props})");
         }
         return 0.5m;
     }
@@ -183,7 +198,7 @@ public sealed class DragonFlightPower : DragonPower
             && amount <= _halvedOriginal * 0.5m + 0.05m;
         if (!alreadyHalved)
         {
-            MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight FALLBACK halves HP loss: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, dealer={dealer?.Name ?? "null"}, props={props})");
+            ModEntry.Logger.Info($"Flight FALLBACK halves HP loss: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, dealer={dealer?.Name ?? "null"}, props={props})");
             return amount * 0.5m;
         }
         return amount;
@@ -199,7 +214,7 @@ public sealed class DragonFlightPower : DragonPower
         int unblocked = GetDamageInt(result, "UnblockedDamage");
         int total = GetDamageInt(result, "TotalDamage");
         if (total <= 0) total = blocked + unblocked;
-        MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
+        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
         if (total <= 0 && intended <= 0) return;
         if (!canDecrement) return;
         _decrementedThisTurn = true;
@@ -229,6 +244,7 @@ public sealed class DragonFlightPower : DragonPower
 }
 
 /// <summary>隐藏：每个敌人本回合因余烬获得的灼烧层数（上限 3）。</summary>
+[BaseLib.Utils.Attributes.CustomID("EMBER_MARK_POWER")]
 public sealed class EmberMarkPower : DragonPower
 {
     public override PowerType Type => PowerType.Debuff;
@@ -237,6 +253,7 @@ public sealed class EmberMarkPower : DragonPower
 }
 
 /// <summary>隐藏：本回合红龙形态下龙能溢出转化为格挡的计数（上限 3）。</summary>
+[BaseLib.Utils.Attributes.CustomID("OVERFLOW_TRACKER_POWER")]
 public sealed class OverflowTrackerPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;

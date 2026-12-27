@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
@@ -17,6 +16,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>焚焰壁垒：技能牌，1费 稀有（可调整）；获得等同于所有敌人灼烧层数之和2（3）倍的格挡。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FLAME_BULWARK")]
 public sealed class DragonbornFlameBulwark : DragonCard
 {
     public override string ArtFile => "scales";
@@ -53,6 +54,8 @@ public sealed class DragonbornFlameBulwark : DragonCard
 }
 
 /// <summary>焚烬回生：能力牌，1费 罕见；每当一个敌人因灼烧死亡时，回复3（5）点生命。[灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_REBIRTH")]
 public sealed class DragonbornEmberRebirth : DragonCard
 {
     public override string ArtFile => "fire";
@@ -75,6 +78,8 @@ public sealed class DragonbornEmberRebirth : DragonCard
 }
 
 /// <summary>龙焰洗礼：能力牌，2费 罕见；解除自身所有负面效果，获得3（5）层龙裔能量与6（8）点临时血量。[龙焰][蓄能]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGONFLAME_BAPTISM")]
 public sealed class DragonbornDragonflameBaptism : DragonCard
 {
     public override string ArtFile => "fire";
@@ -110,6 +115,8 @@ public sealed class DragonbornDragonflameBaptism : DragonCard
 }
 
 /// <summary>龙鳞保养：技能牌，1（0）费 普通；随机烧掉抽牌堆中的1张状态牌或诅咒牌，获得3点临时血量，抽1张牌。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_MAINTENANCE")]
 public sealed class DragonbornScaleMaintenance : DragonCard
 {
     public override string ArtFile => "scales";
@@ -141,7 +148,7 @@ public sealed class DragonbornScaleMaintenance : DragonCard
                 }
                 catch (Exception e)
                 {
-                    Log.Warn("[DragonbornMod] scale maintenance failed to exhaust " + pick.Id.Entry + ": " + e.Message);
+                    ModEntry.Logger.Warn("scale maintenance failed to exhaust " + pick.Id.Entry + ": " + e.Message);
                 }
             }
         }

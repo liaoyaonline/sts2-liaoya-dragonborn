@@ -1,4 +1,4 @@
-using System.Threading.Tasks;
+﻿using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -7,6 +7,8 @@ using DragonbornMod.Core;
 namespace DragonbornMod.Relics;
 
 /// <summary>炼金龙血瓶（商店）：战斗开始获得3点龙能；每场战斗首次变身时抽2张牌。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_ALCHEMIST_BLOOD_VIAL")]
 public sealed class DragonbornAlchemistBloodVial : DragonRelic, IRelicTransformListener
 {
     public override RelicRarity Rarity => RelicRarity.Shop;

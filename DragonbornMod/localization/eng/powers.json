@@ -85,7 +85,7 @@
   "TREASURE_PARAFRIGHT_ILLUSION_POWER.title": "Illusory Body Guard",
   "TREASURE_PARAFRIGHT_ILLUSION_POWER.description": "The first time you take Attack damage each turn, reduce that damage by 3 (minimum 0), then draw 1 card.",
   "TREASURE_QUEEN_MAJESTY_POWER.title": "Majesty",
-  "TREASURE_QUEEN_MAJESTY_POWER.description": "At the start of each turn, gain 2 Block and draw 1 card. The first time you apply Weak, Vulnerable or Frail to an enemy each turn, gain 1 Dragon Energy.",
+  "TREASURE_QUEEN_MAJESTY_POWER.description": "At the start of each turn, gain 2 Block and draw 1 card. The first time you apply Weak or Vulnerable to an enemy each turn, gain 1 Dragon Energy.",
   "TREASURE_SPINY_TOAD_THORNS_POWER.title": "Thorn Rebound",
   "TREASURE_SPINY_TOAD_THORNS_POWER.description": "Whenever you take Attack damage this combat, deal 4 damage to the attacker and apply 1 Burn. Up to 2 times per turn.",
   "TREASURE_TEST_SUBJECT_REVIVE_POWER.title": "Test Subject Revival",

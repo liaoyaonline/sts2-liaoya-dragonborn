@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,6 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>红龙之息：2费 16（20）伤，施加5层灼烧。仅红龙形态可打出。保留。[红龙血脉][龙焰][灼烧]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_RED_DRAGON_BREATH")]
 public sealed class DragonbornRedDragonBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -44,6 +46,8 @@ public sealed class DragonbornRedDragonBreath : DragonCard
 }
 
 /// <summary>苍穹俯冲：1费 变身后（半人半龙或红龙）且拥有飞行层数时可打出；消耗1层飞行，造成14（17）伤，抽1张牌。保留。[红龙血脉][飞行]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SKY_DIVE")]
 public sealed class DragonbornSkyDive : DragonCard
 {
     public override string ArtFile => "wings";
@@ -74,6 +78,8 @@ public sealed class DragonbornSkyDive : DragonCard
 }
 
 /// <summary>龙翼风暴：1费 变身后（半人半龙或红龙）可打出；对所有敌人造成3（4）点伤害，每有1层飞行额外造成2点。保留。[红龙血脉][飞行]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WING_STORM")]
 public sealed class DragonbornWingStorm : DragonCard
 {
     public override string ArtFile => "wings";
@@ -98,6 +104,8 @@ public sealed class DragonbornWingStorm : DragonCard
 }
 
 /// <summary>红龙宝库：2（1）费 能力；每当你从财宝堆获得财宝卡时，额外随机获得1张财宝堆中财宝卡。保留。[红龙血脉][财宝]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_LEGION_OVERLORD")]
 public sealed class DragonbornLegionOverlord : DragonCard
 {
     public override string ArtFile => "throne";

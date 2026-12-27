@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text.Json;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -23,7 +22,7 @@ public static class DragonLocalization
         var target = AccessTools.Method(typeof(LocManager), "SetLanguageInternal");
         if (target == null)
         {
-            Log.Error("[DragonbornMod] LocManager.SetLanguageInternal not found; localization will be missing.");
+            ModEntry.Logger.Error("LocManager.SetLanguageInternal not found; localization will be missing.");
             return;
         }
         harmony.Patch(target, postfix: new HarmonyMethod(typeof(DragonLocalization), nameof(SetLanguageInternalPostfix)));
@@ -37,7 +36,7 @@ public static class DragonLocalization
         }
         catch (Exception e)
         {
-            Log.Error("[DragonbornMod] localization inject failed: " + e);
+            ModEntry.Logger.Error("localization inject failed: " + e);
         }
     }
 
@@ -99,7 +98,7 @@ public static class DragonLocalization
                         }
                         catch (Exception ex)
                         {
-                            Log.Error($"[DragonbornMod] bad localization file {file}: {ex.Message}");
+                            ModEntry.Logger.Error($"bad localization file {file}: {ex.Message}");
                         }
                     }
                     result[lang] = tableMap;

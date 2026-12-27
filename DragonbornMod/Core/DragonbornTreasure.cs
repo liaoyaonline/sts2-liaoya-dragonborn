@@ -15,7 +15,6 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
@@ -117,7 +116,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] treasure load failed: " + e.Message);
+            ModEntry.Logger.Warn("treasure load failed: " + e.Message);
         }
         WriteRelicState();
     }
@@ -136,7 +135,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] write relic treasure state failed: " + e.Message);
+            ModEntry.Logger.Warn("write relic treasure state failed: " + e.Message);
         }
     }
 
@@ -157,7 +156,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] read relic treasure state failed: " + e.Message);
+            ModEntry.Logger.Warn("read relic treasure state failed: " + e.Message);
             return false;
         }
     }
@@ -180,7 +179,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] treasure save failed: " + e.Message);
+            ModEntry.Logger.Warn("treasure save failed: " + e.Message);
         }
         DragonbornHud.RefreshAll();
         DragonbornHeapHud.RefreshAll();
@@ -202,7 +201,7 @@ public sealed class DragonbornTreasure
         HeapEntries.Clear();
         HeapEntries.AddRange(VaultEntries.Select(e => new TreasureHeapEntry(e, false)));
         _heapCombatState = combat;
-        Log.Info($"[DragonbornMod] heap initialized for player {_player.NetId}: {HeapEntries.Count} card(s)");
+        ModEntry.Logger.Info($"heap initialized for player {_player.NetId}: {HeapEntries.Count} card(s)");
         return true;
     }
 
@@ -386,7 +385,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] collect treasure offers failed: " + e.Message);
+            ModEntry.Logger.Warn("collect treasure offers failed: " + e.Message);
         }
         return result;
     }
@@ -424,7 +423,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] create treasure card failed (" + cardEntry + "): " + e.Message);
+            ModEntry.Logger.Warn("create treasure card failed (" + cardEntry + "): " + e.Message);
             return null;
         }
     }
@@ -443,7 +442,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] upgrade treasure card failed: " + e.Message);
+            ModEntry.Logger.Warn("upgrade treasure card failed: " + e.Message);
         }
     }
 
@@ -477,7 +476,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] treasure display setup failed: " + e.Message);
+            ModEntry.Logger.Warn("treasure display setup failed: " + e.Message);
             return model;
         }
     }
@@ -513,7 +512,7 @@ public sealed class DragonbornTreasure
         }
         if (picks.Count < wanted)
         {
-            Log.Info($"[DragonbornMod] treasure heap short: requested {wanted}, available {picks.Count}");
+            ModEntry.Logger.Info($"treasure heap short: requested {wanted}, available {picks.Count}");
             NotifyHeapFailure(me, "DRAGON_HEAP_SHORT");
         }
         if (picks.Count == 0) return 0;
@@ -540,7 +539,7 @@ public sealed class DragonbornTreasure
         if (picks.Count > 0) DragonbornHeapHud.RefreshAll();
         if (picks.Count < wanted)
         {
-            Log.Info($"[DragonbornMod] treasure heap short: requested {wanted}, available {picks.Count}");
+            ModEntry.Logger.Info($"treasure heap short: requested {wanted}, available {picks.Count}");
             NotifyHeapFailure(me, "DRAGON_HEAP_SHORT");
         }
         return await AddPicksToHandAsync(me, ctx, picks);
@@ -600,7 +599,7 @@ public sealed class DragonbornTreasure
         if (heapIndex < 0 || heapIndex >= HeapEntries.Count) return 0;
         var entry = HeapEntries[heapIndex];
         if (!RemoveHeapEntryAt(heapIndex)) return 0;
-        Log.Info($"[DragonbornMod] sacrifice took {entry.CardEntry} from heap (remaining {HeapEntries.Count})");
+        ModEntry.Logger.Info($"sacrifice took {entry.CardEntry} from heap (remaining {HeapEntries.Count})");
         var card = CreateTreasureCard(player, entry.CardEntry, entry.Upgraded);
         if (card == null) return 0;
         await CardPileCmd.AddGeneratedCardsToCombat(new[] { card }, PileType.Hand, player);
@@ -633,7 +632,7 @@ public sealed class DragonbornTreasure
             string entry = card.Id.Entry;
             bool upgraded = card.IsUpgraded;
             try { await CardPileCmd.RemoveFromCombat(card); }
-            catch (Exception e) { Log.Warn("[DragonbornMod] vault transfer remove failed: " + e.Message); continue; }
+            catch (Exception e) { ModEntry.Logger.Warn("vault transfer remove failed: " + e.Message); continue; }
             if (AddHeapEntry(entry, upgraded)) count++;
         }
         return count;
@@ -648,7 +647,7 @@ public sealed class DragonbornTreasure
         try
         {
             string text = new LocString("card_keywords", locKey).GetFormattedText();
-            Log.Info("[DragonbornMod] treasure draw failed: " + text);
+            ModEntry.Logger.Info("treasure draw failed: " + text);
             if (me == null || !me.IsAlive) return;
             var bubble = NThoughtBubbleVfx.Create(text, me, 2.0);
             if (bubble == null) return;
@@ -656,7 +655,7 @@ public sealed class DragonbornTreasure
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] treasure failure hint failed: " + e.Message);
+            ModEntry.Logger.Warn("treasure failure hint failed: " + e.Message);
         }
     }
 
@@ -671,7 +670,7 @@ public sealed class DragonbornTreasure
             var card = CreateTreasureCard(player, entry.CardEntry, entry.Upgraded);
             if (card == null)
             {
-                Log.Warn("[DragonbornMod] treasure card not found: " + entry.CardEntry);
+                ModEntry.Logger.Warn("treasure card not found: " + entry.CardEntry);
                 continue;
             }
             cards.Add(card);

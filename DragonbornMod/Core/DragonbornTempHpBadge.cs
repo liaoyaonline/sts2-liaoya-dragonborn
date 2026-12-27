@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Reflection;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -58,7 +57,7 @@ public static class DragonbornTempHpBadge
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] temp hp badge refresh failed: " + e.Message);
+            ModEntry.Logger.Warn("temp hp badge refresh failed: " + e.Message);
         }
     }
 
@@ -84,7 +83,7 @@ public static class DragonbornTempHpBadge
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] temp hp badge schedule failed: " + e.Message);
+            ModEntry.Logger.Warn("temp hp badge schedule failed: " + e.Message);
         }
     }
 

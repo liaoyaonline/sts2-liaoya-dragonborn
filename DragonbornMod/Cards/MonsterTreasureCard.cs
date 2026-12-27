@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using BaseLib.Abstracts;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,15 +31,15 @@ public enum TreasureTheme
 /// 龙裔财宝卡基类：每个怪物一张，存放于龙裔宝库（不进卡组），战斗中才能从宝库抽取/随机获得。
 /// 财宝卡均具有保留与消耗词缀；效果、卡名与卡面均与掉落它的怪物绑定。
 /// </summary>
-public abstract partial class MonsterTreasureCard : CardModel
+public abstract partial class MonsterTreasureCard : CustomCardModel
 {
     protected MonsterTreasureCard()
-        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, shouldShowInCardLibrary: false)
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
     {
     }
 
     protected MonsterTreasureCard(TreasureTheme theme)
-        : base(0, TypeFor(theme), CardRarity.Common, TargetFor(theme), shouldShowInCardLibrary: false)
+        : base(0, TypeFor(theme), CardRarity.Common, TargetFor(theme), false, false)
     {
     }
 
@@ -74,6 +75,10 @@ public abstract partial class MonsterTreasureCard : CardModel
 
     /// <summary>宝库能力（龙之宝库等）提供的数值加成。</summary>
     protected int Bonus => base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0;
+
+    /// <summary>0 费重设计财宝卡的升级强化值（+1）；有费用的牌升级改为费用 -1。</summary>
+    protected int UpgradeEffectBonus =>
+        IsUpgraded && Design.Cost <= 0 ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
 
     protected bool TryGetMe(out Creature me)
     {
@@ -241,9 +246,20 @@ public abstract partial class MonsterTreasureCard : CardModel
 
     private int V(string key) => base.DynamicVars[key].IntValue;
 
-    /// <summary>财宝卡升级：按占位配置提高所有动态数值，使“升级版本”具有实际强化。</summary>
+    /// <summary>
+    /// 财宝卡升级：
+    /// - 有费用的牌：费用 -1；
+    /// - 0 费重设计牌：效果数值通过 UpgradeEffectBonus +1；
+    /// - 0 费旧主题牌：动态数值 +1。
+    /// </summary>
     protected override void OnUpgrade()
     {
+        if (Design.Cost > 0)
+        {
+            base.EnergyCost.UpgradeBy(-1);
+            return;
+        }
+        if (Design.IsRedesign) return;
         int bonus = TreasureFlowConfig.TreasureCardUpgradeBonus;
         if (bonus <= 0) return;
         foreach (var key in base.DynamicVars.Keys.ToList())
@@ -267,8 +283,9 @@ public abstract partial class MonsterTreasureCard : CardModel
             {
                 if (cardPlay.Target == null) return;
                 bool isArm = MonsterEntry == "THE_ARM";
-                int fangDamage = isArm ? 9 : 6;
-                int fangBurn = isArm ? 3 : 1;
+                int armUpgrade = IsUpgraded ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
+                int fangDamage = isArm ? 9 + armUpgrade : base.DynamicVars.Damage.IntValue;
+                int fangBurn = isArm ? 3 + armUpgrade : V("DragonBurnPower");
                 await DamageCmd.Attack(fangDamage + bonus).FromCard(this, cardPlay)
                     .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
                 if (cardPlay.Target.IsAlive)
