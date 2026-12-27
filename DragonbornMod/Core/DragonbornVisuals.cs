@@ -22,6 +22,11 @@ public partial class DragonbornVisuals : NCreatureVisuals
 
     private Node2D? _root;
     private Sprite2D? _sprite;
+    private DragonbornRig2D? _rig0;
+    private DragonbornRig2D? _rig1;
+    private DragonbornRig2D? _rig2;
+    private DragonbornRig2D? _activeRig;
+    private bool _rigActive;
     private Control? _bounds;
     private Marker2D? _intent;
     private Marker2D? _center;
@@ -76,6 +81,28 @@ public partial class DragonbornVisuals : NCreatureVisuals
         AddChild(form);
         form.Owner = this;
         form.UniqueNameInOwner = true;
+
+        _rig0 = CreateRig(DragonbornRigConfigs.Stage0, "Stage0Rig");
+        _rig1 = CreateRig(DragonbornRigConfigs.Stage1, "Stage1Rig");
+        _rig2 = CreateRig(DragonbornRigConfigs.Stage2, "Stage2Rig");
+    }
+
+    private DragonbornRig2D? CreateRig(RigConfig cfg, string name)
+    {
+        try
+        {
+            var rig = new DragonbornRig2D(cfg) { Name = name };
+            _root!.AddChild(rig);
+            rig.Build();
+            rig.Visible = false;
+            rig.SetProcess(false);
+            return rig;
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"[DragonbornMod] rig init failed ({name}): {e.Message}");
+            return null;
+        }
     }
 
     public void SetStage(int stage, bool animate)
@@ -85,6 +112,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         bool hadStage = _stage >= 0;
         _stage = stage;
         ApplyStageArt(stage);
+        if (!animate) _activeRig?.ResetPose();
         if (animate && hadStage) PlayTransformFx(stage);
     }
 
@@ -105,6 +133,22 @@ public partial class DragonbornVisuals : NCreatureVisuals
 
         _sprite.Scale = Vector2.One * scale;
         _sprite.Position = new Vector2(0f, -h / 2f - lift);
+
+        // 三形态优先使用 2D 骨骼立绘；部件缺失时回退到该形态的整张贴图
+        DragonbornRig2D? rig = stage == 0 ? _rig0 : stage == 1 ? _rig1 : _rig2;
+        bool rigActive = rig != null && rig.PartsOk;
+        _rigActive = rigActive;
+        _activeRig = rigActive ? rig : null;
+        foreach (var r in new[] { _rig0, _rig1, _rig2 })
+        {
+            if (r == null) continue;
+            bool on = rigActive && ReferenceEquals(r, rig);
+            r.Visible = on;
+            r.SetProcess(on);
+            if (on) r.Place(scale, lift, size);
+        }
+        if (_sprite != null) _sprite.Visible = !rigActive;
+        Log.Info($"[DragonbornMod] stage {stage} visuals: rigActive={rigActive}, rigCreated={rig != null}, partsOk={rig?.PartsOk}");
         if (_intent != null) _intent.Position = new Vector2(0f, -h - lift - 22f);
         if (_center != null) _center.Position = new Vector2(0f, -h / 2f - lift);
         if (_bounds != null)
@@ -120,6 +164,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         if (_root == null) return;
         _idleTween?.Kill();
         _root.Position = Vector2.Zero;
+        if (_rigActive) return; // 第二形态骨骼立绘自带悬浮呼吸动画
         _idleTween = _root.CreateTween().SetLoops();
         float dy = _stage >= 1 ? 14f : 5f;
         float dur = _stage >= 1 ? 1.7f : 1.2f;
@@ -154,6 +199,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 bt.Chain().TweenCallback(Callable.From(() => burst.QueueFree()));
             }
 
+            if (_rigActive) _activeRig?.Flash();
             var tw = _root.CreateTween();
             tw.SetParallel(true);
             tw.TweenProperty(_root, "scale", new Vector2(1.24f, 1.24f), 0.12).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
@@ -180,6 +226,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 {
                     PlayStageAttackFx(stage.Value);
                     PlayVoiceLine(attack: true);
+                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Attack);
                 }
                 PlayAttackDash();
                 return;
@@ -190,6 +237,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 case "Cast":
                 case "PowerUp":
                 {
+                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Cast);
                     var tw = _root.CreateTween();
                     tw.TweenProperty(_root, "scale", new Vector2(1.12f, 1.12f), 0.12).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
                     tw.TweenProperty(_root, "scale", Vector2.One, 0.22).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
@@ -198,6 +246,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 case "Hit":
                 case "Hurt":
                 {
+                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Hurt);
                     var tw = _root.CreateTween();
                     tw.TweenProperty(_root, "position:x", -14f, 0.06);
                     tw.TweenProperty(_root, "position:x", 0f, 0.14);
@@ -205,6 +254,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 }
                 case "Dead":
                 {
+                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Death);
                     var tw = _root.CreateTween();
                     tw.SetParallel(true);
                     tw.TweenProperty(_root, "modulate:a", 0f, 0.45);
@@ -232,6 +282,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
             _lastBlockFxMsec = now;
             PlayStageBlockFx(stage.Value);
             PlayVoiceLine(attack: false);
+            if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
         }
         catch (Exception e)
         {
@@ -290,11 +341,11 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 PlayClawSlash(new Vector2(center.X + 26f, center.Y - 12f), guard: false);
                 break;
             case 1:
-                PlayFlameStream(heavy: false);
+                PlayFlameStream(1);
                 break;
             case 2:
-                PlayFlameStream(heavy: true);
-                PlayGroundBurn();
+                PlayFlameStream(2);
+                PlayGroundBurn(MouthPosition(2));
                 break;
         }
     }
@@ -356,87 +407,47 @@ public partial class DragonbornVisuals : NCreatureVisuals
         tw.TweenCallback(Callable.From(() => fx.QueueFree()));
     }
 
-    private void PlayFlameStream(bool heavy)
+    /// <summary>嘴部世界坐标：按当前形态贴图尺寸/缩放把贴图上的嘴部像素换算到立绘局部坐标。</summary>
+    private Vector2 MouthPosition(int stage)
     {
-        if (_root == null || _sprite == null) return;
-        float h = SpriteHeight();
-        Vector2 mouth = new Vector2(30f, _sprite.Position.Y - h * 0.30f);
-        float length = heavy ? 360f : 220f;
-        float halfW = heavy ? 24f : 10f;
-        double duration = heavy ? HeavyFlameDuration : LightFlameDuration;
-
-        var fx = new Node2D { Position = mouth, ZIndex = 72 };
-        _root.AddChild(fx);
-        AddFlameLayer(fx, length, halfW, new Color(0.95f, 0.18f, 0.04f, 0.82f));
-        AddFlameLayer(fx, length * 0.88f, halfW * 0.68f, new Color(1f, 0.5f, 0.1f, 0.9f));
-        AddFlameLayer(fx, length * 0.72f, halfW * 0.34f, new Color(1f, 0.92f, 0.55f, 0.95f));
-        fx.Scale = new Vector2(0.22f, 0.65f);
-        fx.Modulate = new Color(1f, 1f, 1f, 0.95f);
-        var tw = fx.CreateTween().SetParallel(true);
-        tw.TweenProperty(fx, "scale", new Vector2(1.05f, 1f), 0.08)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        tw.TweenProperty(fx, "modulate:a", 0f, 0.14).SetDelay(Math.Max(0.05, duration - 0.14));
-        tw.Chain().TweenCallback(Callable.From(() => fx.QueueFree()));
-
-        // 火星
-        for (int i = 0; i < 5; i++)
-        {
-            float dy = (i - 2) * halfW * 0.55f;
-            var spark = MakePolygon(_root, CirclePoints(5f + (i % 2) * 2f, 8),
-                new Color(1f, 0.68f, 0.22f, 0.9f), mouth + new Vector2(20f, dy), 73);
-            var st = spark.CreateTween().SetParallel(true);
-            st.TweenProperty(spark, "position:x", mouth.X + length * (0.55f + i * 0.07f), duration * 0.85)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-            st.TweenProperty(spark, "modulate:a", 0f, duration * 0.85);
-            st.Chain().TweenCallback(Callable.From(() => spark.QueueFree()));
-        }
+        if (_sprite?.Texture == null) return new Vector2(40f, -280f);
+        Vector2 tex = _sprite.Texture.GetSize();
+        Vector2 local = stage >= 2 ? new Vector2(528f, 122f) : new Vector2(388f, 247f);
+        return _sprite.Position + (local - tex * 0.5f) * _sprite.Scale;
     }
 
-    private void AddFlameLayer(Node2D parent, float length, float halfW, Color color)
-    {
-        var pts = new Vector2[]
-        {
-            new Vector2(0f, -halfW),
-            new Vector2(length * 0.42f, -halfW * 0.72f),
-            new Vector2(length, 0f),
-            new Vector2(length * 0.42f, halfW * 0.72f),
-            new Vector2(0f, halfW)
-        };
-        parent.AddChild(new Polygon2D { Polygon = pts, Color = color, ZIndex = 72 });
-    }
-
-    private void PlayGroundBurn()
+    private void PlayFlameStream(int stage)
     {
         if (_root == null) return;
-        var ground = new Node2D { Position = new Vector2(235f, -4f), ZIndex = 68, Modulate = new Color(1f, 1f, 1f, 0f) };
-        _root.AddChild(ground);
-
-        var ellipse = new Vector2[24];
-        for (int i = 0; i < ellipse.Length; i++)
+        bool heavy = stage >= 2;
+        Vector2 mouth = MouthPosition(stage);
+        var fx = new DragonbornFireBreath
         {
-            float a = Mathf.Tau * i / ellipse.Length;
-            ellipse[i] = new Vector2(Mathf.Cos(a) * 105f, Mathf.Sin(a) * 20f);
-        }
-        ground.AddChild(new Polygon2D { Polygon = ellipse, Color = new Color(1f, 0.32f, 0.05f, 0.28f), ZIndex = 68 });
+            Name = "DragonFireBreath",
+            Heavy = heavy,
+            DirectionDeg = heavy ? 4f : -2f,
+            Length = heavy ? 390f : 270f,
+            EmitTime = heavy ? 0.55 : 0.42,
+            TotalTime = heavy ? 1.05 : 0.88,
+            Position = mouth,
+            ZIndex = 12
+        };
+        _root.AddChild(fx);
+        Log.Info($"[DragonbornMod] fire breath fx spawned: stage {stage}, heavy={heavy}, mouth=({mouth.X:0.#},{mouth.Y:0.#})");
+    }
 
-        for (int i = 0; i < 5; i++)
+    private void PlayGroundBurn(Vector2 mouth)
+    {
+        if (_root == null) return;
+        var fx = new DragonbornGroundFire
         {
-            float x = (i - 2) * 38f;
-            float h = 34f + (i % 2) * 16f;
-            var flame = new Vector2[]
-            {
-                new Vector2(x - 14f, 0f),
-                new Vector2(x, -h),
-                new Vector2(x + 14f, 0f)
-            };
-            ground.AddChild(new Polygon2D { Polygon = flame, Color = new Color(1f, 0.5f + (i % 2) * 0.12f, 0.1f, 0.6f), ZIndex = 68 });
-        }
-
-        var tw = ground.CreateTween();
-        tw.TweenProperty(ground, "modulate:a", 1f, 0.12).SetEase(Tween.EaseType.Out);
-        tw.TweenInterval(Math.Max(0.2, GroundBurnDuration - 0.45));
-        tw.TweenProperty(ground, "modulate:a", 0f, 0.33).SetEase(Tween.EaseType.In);
-        tw.TweenCallback(Callable.From(() => ground.QueueFree()));
+            Name = "DragonGroundFire",
+            RadiusX = 115f,
+            Duration = (float)GroundBurnDuration + 0.2f,
+            Position = new Vector2(mouth.X + 262f, -4f),
+            ZIndex = 11
+        };
+        _root.AddChild(fx);
     }
 
     private void PlayFlameShield(Vector2 center, bool heavy)

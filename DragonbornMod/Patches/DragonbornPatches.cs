@@ -1281,6 +1281,12 @@ public static class DragonbornPatches
             else
                 Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
 
+            var late = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostBeforeOstyLate" && m.GetParameters().Length >= 5);
+            if (late != null)
+                SafePatch(harmony, late, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyLatePostfix)));
+            else
+                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOstyLate not found; treasure lethal-save patch skipped.");
+
             var after = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostAfterOsty" && m.GetParameters().Length >= 5);
             if (after != null)
                 SafePatch(harmony, after, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostAfterOstyPostfix)));
@@ -1307,6 +1313,17 @@ public static class DragonbornPatches
         ValueProp props = GetArgValueProp(__args, 2);
         var dealer = GetArgCreature(__args, 3);
         __result = flight.ComputeHpLossBeforeOsty(target, amount, props, dealer);
+    }
+
+    private static void AbstractModelModifyHpLostBeforeOstyLatePostfix(AbstractModel __instance, object[] __args, ref decimal __result)
+    {
+        if (__instance is not TreasureCombatPower treasure) return;
+        var target = GetArgCreature(__args, 0);
+        if (target == null) return;
+        decimal amount = GetArgDecimal(__args, 1);
+        ValueProp props = GetArgValueProp(__args, 2);
+        var dealer = GetArgCreature(__args, 3);
+        __result = treasure.ComputeHpLossBeforeOstyLate(target, amount, props, dealer);
     }
 
     private static void AbstractModelModifyHpLostAfterOstyPostfix(AbstractModel __instance, object[] __args, ref decimal __result)

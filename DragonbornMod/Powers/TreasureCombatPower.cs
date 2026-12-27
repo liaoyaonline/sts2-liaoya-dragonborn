@@ -593,7 +593,10 @@ public sealed class TreasureCombatPower : DragonPower
         return decimal.MaxValue;
     }
 
-    public override decimal ModifyHpLostBeforeOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+    // v0.111.1 与 v0.115.x 的 ModifyHpLostBeforeOstyLate 参数列表不同（v0.115 多一个 DamagePreviewTiming），
+    // 直接 override 会导致另一个版本编译失败，故不 override；
+    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.ModifyHpLostBeforeOstyLate 后调用本方法。
+    public decimal ComputeHpLossBeforeOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer)
     {
         if (target != Owner || amount <= 0m || amount < Owner.CurrentHp) return amount;
         if (HasRule(TreasureRule.TestSubjectRevive))
