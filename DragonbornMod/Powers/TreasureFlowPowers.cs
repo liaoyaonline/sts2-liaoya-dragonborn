@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
-using MegaCrit.Sts2.Core.Logging;
 using DragonbornMod.Core;
 
 namespace DragonbornMod.Powers;
@@ -47,7 +46,7 @@ public sealed class TreasureResonancePower : DragonPower
             var card = DragonbornTreasure.CreateTreasureCard(player, entry.Value.CardEntry, entry.Value.Upgraded);
             if (card == null)
             {
-                Log.Warn("[DragonbornMod] treasure resonance could not create card: " + entry.Value.CardEntry);
+                ModEntry.Logger.Warn("treasure resonance could not create card: " + entry.Value.CardEntry);
                 continue;
             }
             usedAny = true;
@@ -61,7 +60,7 @@ public sealed class TreasureResonancePower : DragonPower
             }
             catch (Exception e)
             {
-                Log.Warn("[DragonbornMod] treasure auto-use failed: " + e.Message);
+                ModEntry.Logger.Warn("treasure auto-use failed: " + e.Message);
                 try
                 {
                     if (card.Pile == null || card.Pile.Type != PileType.Exhaust)

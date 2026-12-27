@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
@@ -233,13 +232,13 @@ public sealed class TreasureScentPower : DragonPower
         int heapCount = DragonbornTreasure.For(player).Heap.Count;
         if (heapCount == 0)
         {
-            Log.Info("[DragonbornMod] treasure scent skipped: heap empty.");
+            ModEntry.Logger.Info("treasure scent skipped: heap empty.");
             return;
         }
         Flash();
         var drawn = await CardPileCmd.Draw(choiceContext, Amount, player);
         int drawnCount = drawn?.Count() ?? 0;
-        Log.Info($"[DragonbornMod] treasure scent drew {drawnCount}/{Amount} card(s) (heap={heapCount}).");
+        ModEntry.Logger.Info($"treasure scent drew {drawnCount}/{Amount} card(s) (heap={heapCount}).");
     }
 }
 

@@ -4,7 +4,6 @@ using System.Reflection;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.Saves;
@@ -60,7 +59,7 @@ public static class DragonbornVoice
             }
             catch (Exception e)
             {
-                Log.Warn("[DragonbornMod] voice subtitle failed: " + e.Message);
+                ModEntry.Logger.Warn("voice subtitle failed: " + e.Message);
             }
         }
 
@@ -91,7 +90,7 @@ public static class DragonbornVoice
             }
             if (file == null)
             {
-                Log.Info($"[DragonbornMod] voice audio '{baseName}' missing; subtitle only");
+                ModEntry.Logger.Info($"voice audio '{baseName}' missing; subtitle only");
                 return;
             }
 
@@ -105,7 +104,7 @@ public static class DragonbornVoice
 
             if (stream == null)
             {
-                Log.Info($"[DragonbornMod] voice audio '{baseName}' could not be loaded; subtitle only");
+                ModEntry.Logger.Info($"voice audio '{baseName}' could not be loaded; subtitle only");
                 return;
             }
 
@@ -132,7 +131,7 @@ public static class DragonbornVoice
         }
         catch (Exception e)
         {
-            Log.Info("[DragonbornMod] voice audio unavailable; subtitle only: " + e.Message);
+            ModEntry.Logger.Info("voice audio unavailable; subtitle only: " + e.Message);
         }
     }
 }

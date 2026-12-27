@@ -3,7 +3,6 @@ using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -56,7 +55,7 @@ public static class DragonbornSettings
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] voice_settings.json invalid, using defaults: " + e.Message);
+            ModEntry.Logger.Warn("voice_settings.json invalid, using defaults: " + e.Message);
         }
     }
 
@@ -105,11 +104,11 @@ public static class DragonbornSettings
             };
             var options = new JsonSerializerOptions { WriteIndented = true };
             File.WriteAllText(path, JsonSerializer.Serialize(d, options));
-            Log.Info($"[DragonbornMod] settings saved: voice_audio={_voiceAudio}, text_fx={_textFx}");
+            ModEntry.Logger.Info($"settings saved: voice_audio={_voiceAudio}, text_fx={_textFx}");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] settings save failed: " + e.Message);
+            ModEntry.Logger.Warn("settings save failed: " + e.Message);
         }
     }
 }

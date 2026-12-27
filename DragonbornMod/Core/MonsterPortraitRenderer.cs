@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using DragonbornMod.Cards;
@@ -69,7 +68,7 @@ internal static class MonsterPortraitRenderer
             while (Queue.TryDequeue(out var job))
             {
                 try { await RenderAsync(tree, job); }
-                catch (Exception ex) { Log.Warn($"[DragonbornMod] monster portrait {job.Entry}: {ex.Message}"); }
+                catch (Exception ex) { ModEntry.Logger.Warn($"monster portrait {job.Entry}: {ex.Message}"); }
             }
         }
         finally { _workerActive = false; }

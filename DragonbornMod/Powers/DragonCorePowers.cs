@@ -181,7 +181,7 @@ public sealed class DragonFlightPower : DragonPower
         if (now - _lastFlightDamageLogTick > 1000)
         {
             _lastFlightDamageLogTick = now;
-            MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight halves incoming attack damage: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, targetIsOwner={target == Owner}, dealer={dealer?.Name ?? "null"}, props={props})");
+            ModEntry.Logger.Info($"Flight halves incoming attack damage: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, targetIsOwner={target == Owner}, dealer={dealer?.Name ?? "null"}, props={props})");
         }
         return 0.5m;
     }
@@ -198,7 +198,7 @@ public sealed class DragonFlightPower : DragonPower
             && amount <= _halvedOriginal * 0.5m + 0.05m;
         if (!alreadyHalved)
         {
-            MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight FALLBACK halves HP loss: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, dealer={dealer?.Name ?? "null"}, props={props})");
+            ModEntry.Logger.Info($"Flight FALLBACK halves HP loss: {amount:0.##} -> {amount * 0.5m:0.##} (stacks={Amount}, dealer={dealer?.Name ?? "null"}, props={props})");
             return amount * 0.5m;
         }
         return amount;
@@ -214,7 +214,7 @@ public sealed class DragonFlightPower : DragonPower
         int unblocked = GetDamageInt(result, "UnblockedDamage");
         int total = GetDamageInt(result, "TotalDamage");
         if (total <= 0) total = blocked + unblocked;
-        MegaCrit.Sts2.Core.Logging.Log.Info($"[DragonbornMod] Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
+        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
         if (total <= 0 && intended <= 0) return;
         if (!canDecrement) return;
         _decrementedThisTurn = true;

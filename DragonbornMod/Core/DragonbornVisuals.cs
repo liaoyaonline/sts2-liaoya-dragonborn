@@ -1,6 +1,5 @@
 using System;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 
 namespace DragonbornMod.Core;
@@ -48,7 +47,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] visuals stage sync failed: " + e.Message);
+            ModEntry.Logger.Warn("visuals stage sync failed: " + e.Message);
         }
         SetStage(stage, false);
     }
@@ -100,7 +99,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
         catch (Exception e)
         {
-            Log.Warn($"[DragonbornMod] rig init failed ({name}): {e.Message}");
+            ModEntry.Logger.Warn($"rig init failed ({name}): {e.Message}");
             return null;
         }
     }
@@ -148,7 +147,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
             if (on) r.Place(scale, lift, size);
         }
         if (_sprite != null) _sprite.Visible = !rigActive;
-        Log.Info($"[DragonbornMod] stage {stage} visuals: rigActive={rigActive}, rigCreated={rig != null}, partsOk={rig?.PartsOk}");
+        ModEntry.Logger.Info($"stage {stage} visuals: rigActive={rigActive}, rigCreated={rig != null}, partsOk={rig?.PartsOk}");
         if (_intent != null) _intent.Position = new Vector2(0f, -h - lift - 22f);
         if (_center != null) _center.Position = new Vector2(0f, -h / 2f - lift);
         if (_bounds != null)
@@ -209,7 +208,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] transform fx failed: " + e.Message);
+            ModEntry.Logger.Warn("transform fx failed: " + e.Message);
         }
     }
 
@@ -265,7 +264,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] trigger fx failed: " + e.Message);
+            ModEntry.Logger.Warn("trigger fx failed: " + e.Message);
         }
     }
 
@@ -286,7 +285,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] block fx failed: " + e.Message);
+            ModEntry.Logger.Warn("block fx failed: " + e.Message);
         }
     }
 
@@ -306,16 +305,16 @@ public partial class DragonbornVisuals : NCreatureVisuals
             {
                 int stage = DragonbornRules.GetStage(nc.Entity);
                 if (stage >= 0 && stage <= 2) return stage;
-                Log.Warn($"[DragonbornMod] dragonborn stage invalid ({stage}) for {action}; falling back to default animation.");
+                ModEntry.Logger.Warn($"dragonborn stage invalid ({stage}) for {action}; falling back to default animation.");
                 return null;
             }
         }
         catch (Exception e)
         {
-            Log.Warn($"[DragonbornMod] cannot determine dragonborn stage for {action}: {e.Message}; falling back to default animation.");
+            ModEntry.Logger.Warn($"cannot determine dragonborn stage for {action}: {e.Message}; falling back to default animation.");
             return null;
         }
-        Log.Warn($"[DragonbornMod] cannot determine dragonborn stage for {action}; falling back to default animation.");
+        ModEntry.Logger.Warn($"cannot determine dragonborn stage for {action}; falling back to default animation.");
         return null;
     }
 
@@ -433,7 +432,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
             ZIndex = 12
         };
         _root.AddChild(fx);
-        Log.Info($"[DragonbornMod] fire breath fx spawned: stage {stage}, heavy={heavy}, mouth=({mouth.X:0.#},{mouth.Y:0.#})");
+        ModEntry.Logger.Info($"fire breath fx spawned: stage {stage}, heavy={heavy}, mouth=({mouth.X:0.#},{mouth.Y:0.#})");
     }
 
     private void PlayGroundBurn(Vector2 mouth)

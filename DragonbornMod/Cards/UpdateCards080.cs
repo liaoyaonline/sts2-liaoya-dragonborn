@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
@@ -149,7 +148,7 @@ public sealed class DragonbornScaleMaintenance : DragonCard
                 }
                 catch (Exception e)
                 {
-                    Log.Warn("[DragonbornMod] scale maintenance failed to exhaust " + pick.Id.Entry + ": " + e.Message);
+                    ModEntry.Logger.Warn("scale maintenance failed to exhaust " + pick.Id.Entry + ": " + e.Message);
                 }
             }
         }

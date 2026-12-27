@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -78,7 +77,7 @@ public static class DragonflameRules
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] ApplyAttribute " + typeof(T).Name + " failed: " + e.Message);
+            ModEntry.Logger.Warn("ApplyAttribute " + typeof(T).Name + " failed: " + e.Message);
         }
     }
 
@@ -127,7 +126,7 @@ public static class DragonflameRules
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] ApplyPersistentShield failed: " + e.Message);
+            ModEntry.Logger.Warn("ApplyPersistentShield failed: " + e.Message);
         }
     }
 
@@ -144,7 +143,7 @@ public static class DragonflameRules
                 .ToList();
             if (candidates.Count == 0)
             {
-                Log.Warn("[DragonbornMod] no DragonBlaze-tagged cards available for ritual generation");
+                ModEntry.Logger.Warn("no DragonBlaze-tagged cards available for ritual generation");
                 return;
             }
             var generated = CardFactory.GetDistinctForCombat(
@@ -154,19 +153,19 @@ public static class DragonflameRules
                 player.RunState.Rng.CombatCardGeneration).ToList();
             if (generated.Count == 0)
             {
-                Log.Warn("[DragonbornMod] ritual generated 0 DragonBlaze cards");
+                ModEntry.Logger.Warn("ritual generated 0 DragonBlaze cards");
                 return;
             }
             foreach (var c in generated)
             {
                 try { c.EnergyCost.SetThisTurn(0); }
-                catch (Exception e) { Log.Warn("[DragonbornMod] set generated card cost 0 failed: " + e.Message); }
+                catch (Exception e) { ModEntry.Logger.Warn("set generated card cost 0 failed: " + e.Message); }
             }
             await CardPileCmd.AddGeneratedCardsToCombat(generated, PileType.Hand, player);
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] GenerateRandomDragonblazeCards failed: " + e.Message);
+            ModEntry.Logger.Warn("GenerateRandomDragonblazeCards failed: " + e.Message);
         }
     }
 }

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using Godot;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -59,7 +58,7 @@ public static class DragonTreasureArt
         }
         catch (Exception e)
         {
-            Log.Warn($"[DragonbornMod] treasure art failed for {monsterEntry}: {e.Message}");
+            ModEntry.Logger.Warn($"treasure art failed for {monsterEntry}: {e.Message}");
             return null;
         }
     }

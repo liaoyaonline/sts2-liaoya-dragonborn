@@ -7,7 +7,6 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
@@ -182,11 +181,11 @@ public static class DragonbornHeapHud
             Refresh();
             Refreshers.Add(Refresh);
             btn.TreeExiting += () => Refreshers.Remove(Refresh);
-            Log.Info("[DragonbornMod] heap entry attached to combat piles");
+            ModEntry.Logger.Info("heap entry attached to combat piles");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] heap entry attach failed: " + e.Message);
+            ModEntry.Logger.Warn("heap entry attach failed: " + e.Message);
         }
     }
 
@@ -200,7 +199,7 @@ public static class DragonbornHeapHud
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] heap button enable state failed: " + e.Message);
+            ModEntry.Logger.Warn("heap button enable state failed: " + e.Message);
         }
     }
 
@@ -276,7 +275,7 @@ public static class DragonbornHeapHud
             var scene = PreloadManager.Cache.GetScene(DeckViewScenePath);
             if (scene == null)
             {
-                Log.Warn("[DragonbornMod] heap open failed: deck_view_screen scene missing");
+                ModEntry.Logger.Warn("heap open failed: deck_view_screen scene missing");
                 return;
             }
 
@@ -295,7 +294,7 @@ public static class DragonbornHeapHud
             if (cardsField != null)
                 cardsField.SetValue(screen, models);
             else
-                Log.Warn("[DragonbornMod] heap open failed: _cards field missing");
+                ModEntry.Logger.Warn("heap open failed: _cards field missing");
 
             var display = typeof(NDeckViewScreen).GetMethod("DisplayCards", PrivateInstance);
             if (display != null)
@@ -304,12 +303,12 @@ public static class DragonbornHeapHud
                 catch (Exception e)
                 {
                     var inner = e is TargetInvocationException tie && tie.InnerException != null ? tie.InnerException : e;
-                    Log.Warn("[DragonbornMod] heap DisplayCards failed: " + inner.Message);
+                    ModEntry.Logger.Warn("heap DisplayCards failed: " + inner.Message);
                 }
             }
             else
             {
-                Log.Warn("[DragonbornMod] heap open failed: DisplayCards method missing");
+                ModEntry.Logger.Warn("heap open failed: DisplayCards method missing");
             }
 
             DecorateScreen(screen, models.Count);
@@ -325,11 +324,11 @@ public static class DragonbornHeapHud
             catch { }
 
             _heapScreen = screen;
-            Log.Info($"[DragonbornMod] heap screen opened with {models.Count} card(s)");
+            ModEntry.Logger.Info($"heap screen opened with {models.Count} card(s)");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] heap screen open failed: " + e.Message);
+            ModEntry.Logger.Warn("heap screen open failed: " + e.Message);
         }
     }
 
@@ -407,7 +406,7 @@ public static class DragonbornHeapHud
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] heap screen decoration failed: " + e.Message);
+            ModEntry.Logger.Warn("heap screen decoration failed: " + e.Message);
         }
     }
 }

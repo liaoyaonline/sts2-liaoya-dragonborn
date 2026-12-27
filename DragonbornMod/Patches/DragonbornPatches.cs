@@ -21,7 +21,6 @@ using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
@@ -179,20 +178,20 @@ public static class DragonbornPatches
         if (tooth != null)
             harmony.Patch(tooth, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TranscendencePostfix)));
         else
-            Log.Error("[DragonbornMod] ArchaicTooth.TranscendenceUpgrades not found; ancient upgrade mapping skipped.");
+            ModEntry.Logger.Error("ArchaicTooth.TranscendenceUpgrades not found; ancient upgrade mapping skipped.");
 
         var orobas = TryGetPropertyGetter(typeof(TouchOfOrobas), "RefinementUpgrades");
         if (orobas != null)
             harmony.Patch(orobas, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RefinementPostfix)));
         else
-            Log.Error("[DragonbornMod] TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
+            ModEntry.Logger.Error("TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
     }
 
     private static void SafePatch(Harmony harmony, MethodInfo? target, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
     {
         if (target == null)
         {
-            Log.Warn("[DragonbornMod] patch target missing: " + (prefix?.method?.Name ?? postfix?.method?.Name));
+            ModEntry.Logger.Warn("patch target missing: " + (prefix?.method?.Name ?? postfix?.method?.Name));
             return;
         }
         try
@@ -201,7 +200,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn($"[DragonbornMod] failed to patch {target.DeclaringType?.Name}.{target.Name}: {e.Message}");
+            ModEntry.Logger.Warn($"failed to patch {target.DeclaringType?.Name}.{target.Name}: {e.Message}");
         }
     }
 
@@ -251,7 +250,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature trigger fx failed: " + e.Message);
+            ModEntry.Logger.Warn("creature trigger fx failed: " + e.Message);
         }
     }
 
@@ -266,7 +265,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature block fx failed: " + e.Message);
+            ModEntry.Logger.Warn("creature block fx failed: " + e.Message);
         }
     }
 
@@ -286,7 +285,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] select button art failed: " + e.Message);
+            ModEntry.Logger.Warn("select button art failed: " + e.Message);
         }
     }
 
@@ -300,7 +299,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] select background failed: " + e.Message);
+            ModEntry.Logger.Warn("select background failed: " + e.Message);
         }
     }
 
@@ -313,7 +312,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] random select background failed: " + e.Message);
+            ModEntry.Logger.Warn("random select background failed: " + e.Message);
         }
     }
 
@@ -446,7 +445,7 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             DragonFlightPower.IgnoreForIntentPreview = false;
-            Log.Warn("[DragonbornMod] attack intent full damage failed: " + e.Message);
+            ModEntry.Logger.Warn("attack intent full damage failed: " + e.Message);
             return true;
         }
     }
@@ -494,7 +493,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] intent label patch failed: " + e.Message);
+            ModEntry.Logger.Warn("intent label patch failed: " + e.Message);
         }
     }
 
@@ -514,7 +513,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library treasure registration failed: " + e.Message);
+            ModEntry.Logger.Warn("card library treasure registration failed: " + e.Message);
         }
     }
 
@@ -527,19 +526,18 @@ public static class DragonbornPatches
             var parent = iron.GetParent();
             if (parent == null) return;
 
-            AddPoolFilter(__instance, iron, parent, "DragonbornPoolFilter", "characters/icon",
-                "POOL_DRAGONBORN_TIP", c => c.Pool is DragonbornCardPool && c is not MonsterTreasureCard, registerCharacter: true);
+            // 龙裔角色筛选按钮由 BaseLib 的 CustomCharacterModel 自动创建；这里只补充财宝卡筛选。
             AddPoolFilter(__instance, iron, parent, "TreasureCardPoolFilter", "ui/vault_icon",
-                "POOL_TREASURE_TIP", c => c is MonsterTreasureCard, registerCharacter: false);
+                "POOL_TREASURE_TIP", c => c is MonsterTreasureCard);
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library filter setup failed: " + e.Message);
+            ModEntry.Logger.Warn("card library filter setup failed: " + e.Message);
         }
     }
 
     private static void AddPoolFilter(NCardLibrary lib, NCardPoolFilter template, Node parent, string filterName,
-        string iconPath, string locKey, Func<CardModel, bool> predicate, bool registerCharacter)
+        string iconPath, string locKey, Func<CardModel, bool> predicate)
     {
         if (parent.GetNodeOrNull(filterName) != null) return;
 
@@ -565,14 +563,6 @@ public static class DragonbornPatches
         var poolFiltersField = AccessTools.Field(typeof(NCardLibrary), "_poolFilters");
         if (poolFiltersField?.GetValue(lib) is Dictionary<NCardPoolFilter, Func<CardModel, bool>> poolFilters)
             poolFilters[filter] = predicate;
-        if (registerCharacter)
-        {
-            var charFiltersField = AccessTools.Field(typeof(NCardLibrary), "_cardPoolFilters");
-            if (charFiltersField?.GetValue(lib) is Dictionary<CharacterModel, NCardPoolFilter> charFilters)
-            {
-                try { charFilters[ModelDb.Character<Dragonborn>()] = filter; } catch { }
-            }
-        }
         filter.Visible = true;
         filter.Connect(NCardPoolFilter.SignalName.Toggled, Callable.From<NCardPoolFilter>(f => OnDragonbornPoolToggled(lib, f)));
     }
@@ -585,7 +575,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library filter toggle failed: " + e.Message);
+            ModEntry.Logger.Warn("card library filter toggle failed: " + e.Message);
         }
     }
 
@@ -617,7 +607,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] card library detail failed: " + e.Message);
+            ModEntry.Logger.Warn("card library detail failed: " + e.Message);
             return true;
         }
     }
@@ -641,7 +631,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] relic collection visibility failed: " + e.Message);
+            ModEntry.Logger.Warn("relic collection visibility failed: " + e.Message);
         }
     }
 
@@ -659,7 +649,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] potion lab visibility failed: " + e.Message);
+            ModEntry.Logger.Warn("potion lab visibility failed: " + e.Message);
         }
     }
 
@@ -674,7 +664,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] top bar initialize failed: " + e.Message);
+            ModEntry.Logger.Warn("top bar initialize failed: " + e.Message);
         }
     }
 
@@ -688,7 +678,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] combat treasure initialization failed: " + e.Message);
+            ModEntry.Logger.Warn("combat treasure initialization failed: " + e.Message);
         }
     }
 
@@ -703,7 +693,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] combat heap setup failed: " + e.Message);
+            ModEntry.Logger.Warn("combat heap setup failed: " + e.Message);
         }
     }
 
@@ -748,11 +738,11 @@ public static class DragonbornPatches
                 rewards.Add(new TreasureCardReward(player, entry, tag));
                 addedCards.Add(entry);
             }
-            Log.Info($"[DragonbornMod] room end rewards: room={cr.RoomType}, energy={addedEnergy}, cards=[{string.Join(",", addedCards)}]");
+            ModEntry.Logger.Info($"room end rewards: room={cr.RoomType}, energy={addedEnergy}, cards=[{string.Join(",", addedCards)}]");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] modify rewards failed: " + e);
+            ModEntry.Logger.Warn("modify rewards failed: " + e);
         }
     }
 
@@ -763,7 +753,7 @@ public static class DragonbornPatches
         var card = DragonbornTreasure.GetCardModel(cardEntry);
         if (card == null)
         {
-            Log.Warn("[DragonbornMod] hover treasure card model missing: " + cardEntry);
+            ModEntry.Logger.Warn("hover treasure card model missing: " + cardEntry);
             return null;
         }
         return HoverTipFactory.FromCard(card);
@@ -783,7 +773,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature hover tips patch failed: " + e);
+            ModEntry.Logger.Warn("creature hover tips patch failed: " + e);
         }
     }
 
@@ -803,7 +793,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] creature focus hover tips failed: " + e);
+            ModEntry.Logger.Warn("creature focus hover tips failed: " + e);
         }
     }
 
@@ -815,7 +805,7 @@ public static class DragonbornPatches
         // 导致 EndCombatInternal 中断、战斗结算卡住。龙裔跳过这些纪念检查（不做纪念解锁）。
         if (localPlayer?.Character is Dragonborn)
         {
-            Log.Info("[DragonbornMod] skipped legacy epoch check for Dragonborn.");
+            ModEntry.Logger.Info("skipped legacy epoch check for Dragonborn.");
             return false;
         }
         return true;
@@ -832,13 +822,13 @@ public static class DragonbornPatches
             var settingsBtn = container.GetNodeOrNull<NMainMenuTextButton>("SettingsButton");
             if (settingsBtn == null)
             {
-                Log.Warn("[DragonbornMod] main menu SettingsButton not found; settings entry skipped.");
+                ModEntry.Logger.Warn("main menu SettingsButton not found; settings entry skipped.");
                 return;
             }
             // Duplicate(4) = 仅复制脚本（保留 NMainMenuTextButton 类型），不复制原按钮的信号连接。
             if (settingsBtn.Duplicate(4) is not NMainMenuTextButton btn)
             {
-                Log.Warn("[DragonbornMod] main menu settings button duplicate failed.");
+                ModEntry.Logger.Warn("main menu settings button duplicate failed.");
                 return;
             }
             btn.Name = "DragonbornModSettingsButton";
@@ -853,14 +843,14 @@ public static class DragonbornPatches
             catch { }
             var label = btn.GetChildOrNull<MegaLabel>(0);
             if (label != null) label.Text = "龙裔 mod 设置";
-            else Log.Warn("[DragonbornMod] main menu settings button label missing.");
+            else ModEntry.Logger.Warn("main menu settings button label missing.");
             btn.Connect(NClickableControl.SignalName.Released,
                 Callable.From((Action<NButton>)(_ => DragonbornSettingsPanel.Toggle(__instance))));
-            Log.Info("[DragonbornMod] main menu settings entry added.");
+            ModEntry.Logger.Info("main menu settings entry added.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] main menu settings button failed: " + e);
+            ModEntry.Logger.Warn("main menu settings button failed: " + e);
         }
     }
 
@@ -974,11 +964,11 @@ public static class DragonbornPatches
             };
             __result.AddChild(sprite);
             __result.MoveChild(sprite, 0);
-            Log.Info("[DragonbornMod] rest site visual replaced with Dragonborn.");
+            ModEntry.Logger.Info("rest site visual replaced with Dragonborn.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] rest site dragonborn visual failed: " + e);
+            ModEntry.Logger.Warn("rest site dragonborn visual failed: " + e);
         }
     }
 
@@ -995,7 +985,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] rest site cleanup failed: " + e);
+            ModEntry.Logger.Warn("rest site cleanup failed: " + e);
         }
     }
 
@@ -1017,11 +1007,11 @@ public static class DragonbornPatches
             if (method != null)
                 SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(StartRunLobbyAscensionPostfix)));
             else
-                Log.Warn("[DragonbornMod] StartRunLobby.SetSingleplayerAscensionAfterCharacterChanged not found; ascension panel patch skipped.");
+                ModEntry.Logger.Warn("StartRunLobby.SetSingleplayerAscensionAfterCharacterChanged not found; ascension panel patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] ascension patch failed: " + e.Message);
+            ModEntry.Logger.Warn("ascension patch failed: " + e.Message);
         }
     }
 
@@ -1044,7 +1034,7 @@ public static class DragonbornPatches
             }
             catch (Exception e)
             {
-                Log.Warn("[DragonbornMod] unlock dragonborn ascension stats failed: " + e.Message);
+                ModEntry.Logger.Warn("unlock dragonborn ascension stats failed: " + e.Message);
             }
 
             var maxProp = typeof(StartRunLobby).GetProperty("MaxAscension", BindingFlags.Public | BindingFlags.Instance);
@@ -1058,7 +1048,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] enable dragonborn ascension failed: " + e.Message);
+            ModEntry.Logger.Warn("enable dragonborn ascension failed: " + e.Message);
         }
     }
 
@@ -1078,29 +1068,29 @@ public static class DragonbornPatches
             if (before != null)
                 SafePatch(harmony, before, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyPostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostBeforeOsty not found; flight fallback patch skipped.");
 
             var late = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostBeforeOstyLate" && m.GetParameters().Length >= 5);
             if (late != null)
                 SafePatch(harmony, late, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostBeforeOstyLatePostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostBeforeOstyLate not found; treasure lethal-save patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostBeforeOstyLate not found; treasure lethal-save patch skipped.");
 
             var after = type.GetMethods(flags).FirstOrDefault(m => m.Name == "ModifyHpLostAfterOsty" && m.GetParameters().Length >= 5);
             if (after != null)
                 SafePatch(harmony, after, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelModifyHpLostAfterOstyPostfix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.ModifyHpLostAfterOsty not found; temp hp patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.ModifyHpLostAfterOsty not found; temp hp patch skipped.");
 
             var death = type.GetMethods(flags).FirstOrDefault(m => m.Name == "AfterDeath" && m.GetParameters().Length >= 4);
             if (death != null)
                 SafePatch(harmony, death, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AbstractModelAfterDeathPrefix)));
             else
-                Log.Warn("[DragonbornMod] AbstractModel.AfterDeath not found; burn soul patch skipped.");
+                ModEntry.Logger.Warn("AbstractModel.AfterDeath not found; burn soul patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] cross-version hook patch failed: " + e);
+            ModEntry.Logger.Warn("cross-version hook patch failed: " + e);
         }
     }
 
@@ -1178,11 +1168,11 @@ public static class DragonbornPatches
             if (method != null)
                 SafePatch(harmony, method, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(TheArchitectDefineDialoguesPostfix)));
             else
-                Log.Warn("[DragonbornMod] TheArchitect.DefineDialogues not found; architect dialogue patch skipped.");
+                ModEntry.Logger.Warn("TheArchitect.DefineDialogues not found; architect dialogue patch skipped.");
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] architect dialogue patch failed: " + e.Message);
+            ModEntry.Logger.Warn("architect dialogue patch failed: " + e.Message);
         }
     }
 
@@ -1219,7 +1209,7 @@ public static class DragonbornPatches
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] register dragonborn architect dialogue failed: " + e.Message);
+            ModEntry.Logger.Warn("register dragonborn architect dialogue failed: " + e.Message);
         }
     }
 

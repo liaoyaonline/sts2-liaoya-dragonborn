@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Json;
-using MegaCrit.Sts2.Core.Logging;
 
 namespace DragonbornMod.Core;
 
@@ -68,7 +67,7 @@ public static class TreasureFlowConfig
             string path = Path.Combine(dir, "treasure_flow_config.json");
             if (!File.Exists(path))
             {
-                Log.Info("[DragonbornMod] treasure_flow_config.json not found; using placeholder defaults.");
+                ModEntry.Logger.Info("treasure_flow_config.json not found; using placeholder defaults.");
                 return;
             }
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
@@ -77,7 +76,7 @@ public static class TreasureFlowConfig
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] treasure_flow_config.json invalid; using placeholder defaults: " + e.Message);
+            ModEntry.Logger.Warn("treasure_flow_config.json invalid; using placeholder defaults: " + e.Message);
         }
     }
 

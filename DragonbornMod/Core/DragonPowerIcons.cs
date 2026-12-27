@@ -1,7 +1,6 @@
 ﻿using Godot;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Helpers;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using DragonbornMod.Powers;
 
@@ -58,11 +57,11 @@ public static class DragonPowerIcons
                 if (tex != null && GodotObject.IsInstanceValid(tex))
                     return tex;
             }
-            Log.Warn("[DragonbornMod] vanilla power icon missing: " + spriteId);
+            ModEntry.Logger.Warn("vanilla power icon missing: " + spriteId);
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] vanilla power icon failed (" + spriteId + "): " + e.Message);
+            ModEntry.Logger.Warn("vanilla power icon failed (" + spriteId + "): " + e.Message);
         }
         return null;
     }
@@ -84,7 +83,7 @@ public static class DragonPowerIcons
         }
         catch (Exception e)
         {
-            Log.Warn("[DragonbornMod] vanilla flight icon failed: " + e.Message);
+            ModEntry.Logger.Warn("vanilla flight icon failed: " + e.Message);
         }
         return null;
     }

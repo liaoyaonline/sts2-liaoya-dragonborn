@@ -9,7 +9,6 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -38,7 +37,7 @@ public sealed class DragonbornHiveEffect : DragonCard
     {
         if (!TryGetMe(out var me)) return;
         int upgraded = DragonbornTreasure.For(base.Owner).UpgradeAllHeap();
-        Log.Info($"[DragonbornMod] hive effect upgraded {upgraded} heap card(s)");
+        ModEntry.Logger.Info($"hive effect upgraded {upgraded} heap card(s)");
         if (DragonbornTreasure.For(base.Owner).Heap.Count == 0)
             DragonbornTreasure.NotifyHeapEmpty(me);
     }
@@ -76,7 +75,7 @@ public sealed class DragonbornScourBattlefield : DragonCard
         var exhaustPile = PileType.Exhaust.GetPile(base.Owner);
         if (!exhaustPile.Cards.Any(c => c is MonsterTreasureCard))
         {
-            Log.Info("[DragonbornMod] scour battlefield: no treasure card in exhaust pile");
+            ModEntry.Logger.Info("scour battlefield: no treasure card in exhaust pile");
             return;
         }
         var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_SCOUR_BATTLEFIELD.selection"), 1)
@@ -99,7 +98,7 @@ public sealed class DragonbornScourBattlefield : DragonCard
         for (int i = 0; i < copies; i++)
             DragonbornTreasure.For(base.Owner).AddHeapEntry(cardEntry, upgraded);
         await DragonbornRules.NotifyHoardStoredAsync(me, copies);
-        Log.Info($"[DragonbornMod] scour battlefield returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
+        ModEntry.Logger.Info($"scour battlefield returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
     }
 
     protected override void OnUpgrade()
@@ -173,7 +172,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
         }
         if (cards.Count == 0)
         {
-            Log.Info("[DragonbornMod] treasure bounty created no cards");
+            ModEntry.Logger.Info("treasure bounty created no cards");
             return;
         }
         await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, base.Owner);
@@ -256,7 +255,7 @@ public sealed class DragonbornOfferingOfPower : DragonCard
         if (consumed != null)
         {
             try { await CardCmd.Exhaust(choiceContext, consumed); }
-            catch (Exception e) { Log.Warn("[DragonbornMod] offering exhaust failed: " + e.Message); }
+            catch (Exception e) { ModEntry.Logger.Warn("offering exhaust failed: " + e.Message); }
         }
 
         await PowerCmd.Apply<StrengthPower>(choiceContext, me, base.DynamicVars["StrengthPower"].IntValue, me, this);
