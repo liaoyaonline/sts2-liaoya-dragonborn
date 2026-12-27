@@ -112,7 +112,7 @@
   "TREASURE_PARAFRIGHT_ILLUSION_POWER.title": "幻躯承伤",
   "TREASURE_PARAFRIGHT_ILLUSION_POWER.description": "每回合第一次受到攻击伤害时，减少3点该次伤害（最低为0），然后抽1张牌。",
   "TREASURE_QUEEN_MAJESTY_POWER.title": "女王威仪",
-  "TREASURE_QUEEN_MAJESTY_POWER.description": "每回合开始时，获得2点格挡并抽1张牌；每回合你第一次对敌人施加虚弱、易伤或脆弱时，获得1点龙裔能量。",
+  "TREASURE_QUEEN_MAJESTY_POWER.description": "每回合开始时，获得2点格挡并抽1张牌；每回合你第一次对敌人施加虚弱或易伤时，获得1点龙裔能量。",
   "TREASURE_SPINY_TOAD_THORNS_POWER.title": "棘刺反震",
   "TREASURE_SPINY_TOAD_THORNS_POWER.description": "本场战斗中，你每次受到攻击伤害时，对攻击者造成4点伤害并施加1层灼烧；每回合最多触发2次。",
   "TREASURE_TEST_SUBJECT_REVIVE_POWER.title": "实验体复活",

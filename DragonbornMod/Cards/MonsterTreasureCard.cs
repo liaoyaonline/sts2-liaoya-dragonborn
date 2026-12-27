@@ -76,6 +76,10 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
     /// <summary>宝库能力（龙之宝库等）提供的数值加成。</summary>
     protected int Bonus => base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0;
 
+    /// <summary>0 费重设计财宝卡的升级强化值（+1）；有费用的牌升级改为费用 -1。</summary>
+    protected int UpgradeEffectBonus =>
+        IsUpgraded && Design.Cost <= 0 ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
+
     protected bool TryGetMe(out Creature me)
     {
         me = base.Owner?.Creature;
@@ -242,9 +246,20 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
 
     private int V(string key) => base.DynamicVars[key].IntValue;
 
-    /// <summary>财宝卡升级：按占位配置提高所有动态数值，使“升级版本”具有实际强化。</summary>
+    /// <summary>
+    /// 财宝卡升级：
+    /// - 有费用的牌：费用 -1；
+    /// - 0 费重设计牌：效果数值通过 UpgradeEffectBonus +1；
+    /// - 0 费旧主题牌：动态数值 +1。
+    /// </summary>
     protected override void OnUpgrade()
     {
+        if (Design.Cost > 0)
+        {
+            base.EnergyCost.UpgradeBy(-1);
+            return;
+        }
+        if (Design.IsRedesign) return;
         int bonus = TreasureFlowConfig.TreasureCardUpgradeBonus;
         if (bonus <= 0) return;
         foreach (var key in base.DynamicVars.Keys.ToList())
@@ -268,8 +283,9 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
             {
                 if (cardPlay.Target == null) return;
                 bool isArm = MonsterEntry == "THE_ARM";
-                int fangDamage = isArm ? 9 : 6;
-                int fangBurn = isArm ? 3 : 1;
+                int armUpgrade = IsUpgraded ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
+                int fangDamage = isArm ? 9 + armUpgrade : base.DynamicVars.Damage.IntValue;
+                int fangBurn = isArm ? 3 + armUpgrade : V("DragonBurnPower");
                 await DamageCmd.Attack(fangDamage + bonus).FromCard(this, cardPlay)
                     .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
                 if (cardPlay.Target.IsAlive)

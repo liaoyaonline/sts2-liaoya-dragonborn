@@ -463,7 +463,8 @@ public sealed class TreasureCombatPower : DragonPower
         if (HasRule(TreasureRule.CubexCadence) && !_cubexDrawn && Owner.Player != null)
         {
             _cubexDrawn = true;
-            await CardPileCmd.Draw(ctx, 1, Owner.Player);
+            int draw = 1 + RuleBonus(TreasureRule.CubexCadence);
+            if (draw > 0) await CardPileCmd.Draw(ctx, draw, Owner.Player);
         }
 
         if (HasRule(TreasureRule.LagavulinBulwark) && !_lagavulinTriggered)
@@ -637,8 +638,7 @@ public sealed class TreasureCombatPower : DragonPower
         Creature? target = power.Owner;
         if (target == null || target == Owner || !target.IsAlive) return;
         bool weakOrVulnerable = power is WeakPower or VulnerablePower;
-        bool anyDebuff = weakOrVulnerable || power is FrailPower;
-        if (!anyDebuff) return;
+        if (!weakOrVulnerable) return;
 
         if (weakOrVulnerable && HasRule(TreasureRule.KinPriestPrayer) && !_kinPriestTriggered)
         {

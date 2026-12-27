@@ -24,7 +24,7 @@ public abstract partial class MonsterTreasureCard
         await TreasureCombatPower.EnsureAsync(ctx, me, this);
         var state = TreasureCombatPower.Find(me);
         if (state == null) return;
-        int b = Bonus;
+        int b = Bonus + UpgradeEffectBonus;
         var combat = base.CombatState;
         if (combat == null) return;
 
@@ -151,7 +151,7 @@ public abstract partial class MonsterTreasureCard
                 if (t == null) return;
                 await AttackOneAsync(ctx, play, t, 3 + b, 2, state.ConsumeNextAttackBonus());
                 if (t.IsAlive)
-                    await PowerCmd.Apply<FrailPower>(ctx, t, 2, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, t, 2 + UpgradeEffectBonus, me, this);
                 break;
             }
 
@@ -176,7 +176,7 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "CUBEX_CONSTRUCT":
-                state.AddRule(TreasureRule.CubexCadence, 1, b);
+                state.AddRule(TreasureRule.CubexCadence, 1, UpgradeEffectBonus);
                 await PowerCmd.Apply<TreasureCubexCadencePower>(ctx, me, 1, me, this, silent: true);
                 break;
 
@@ -228,7 +228,7 @@ public abstract partial class MonsterTreasureCard
 
             case "FAKE_MERCHANT_MONSTER":
             {
-                var drawn = await DrawCardsAsync(ctx, 2);
+                var drawn = await DrawCardsAsync(ctx, 2 + UpgradeEffectBonus);
                 var bad = drawn.FirstOrDefault(c => c.Type is CardType.Status or CardType.Curse);
                 if (bad != null)
                 {
@@ -258,8 +258,8 @@ public abstract partial class MonsterTreasureCard
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
                 {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
-                    await PowerCmd.Apply<FrailPower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 }
                 break;
             }
@@ -378,7 +378,7 @@ public abstract partial class MonsterTreasureCard
                 break;
 
             case "INKLET":
-                await DrawAsync(ctx, 1);
+                await DrawAsync(ctx, 1 + UpgradeEffectBonus);
                 if ((base.Owner?.PlayerCombatState.Hand.Cards.Count ?? 0) < 3)
                     await DrawAsync(ctx, 1);
                 break;
@@ -417,7 +417,7 @@ public abstract partial class MonsterTreasureCard
             {
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 await DrawAsync(ctx, 1);
                 break;
             }
@@ -491,13 +491,13 @@ public abstract partial class MonsterTreasureCard
             {
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 var drawn = await DrawCardsAsync(ctx, 1);
                 if (drawn.Any(c => c.Type == CardType.Skill))
                 {
                     var remain = AliveEnemies();
                     if (remain.Count > 0)
-                        await PowerCmd.Apply<WeakPower>(ctx, remain, 1, me, this);
+                        await PowerCmd.Apply<WeakPower>(ctx, remain, 1 + UpgradeEffectBonus, me, this);
                 }
                 break;
             }
@@ -540,7 +540,7 @@ public abstract partial class MonsterTreasureCard
             {
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 if (AliveEnemies().Any(e => TargetHasBurn(e)))
                     await DrawAsync(ctx, 1);
                 break;
@@ -763,8 +763,8 @@ public abstract partial class MonsterTreasureCard
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
                 {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2 + UpgradeEffectBonus, me, this);
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 }
                 if (AliveEnemies().Any(e => e.GetPowerAmount<StrengthPower>() > 0))
                     await PowerCmd.Apply<StrengthPower>(ctx, me, 2, me, this);
@@ -789,8 +789,8 @@ public abstract partial class MonsterTreasureCard
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
                 {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2 + UpgradeEffectBonus, me, this);
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 }
                 await DrawAsync(ctx, 1);
                 if (base.Owner != null && base.Owner.PlayerCombatState.Hand.Cards.Count > 0)
@@ -919,12 +919,12 @@ public abstract partial class MonsterTreasureCard
             {
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
                 if (AliveEnemies().Any(e => TargetHasBurn(e)))
                 {
                     var remain = AliveEnemies();
                     if (remain.Count > 0)
-                        await PowerCmd.Apply<VulnerablePower>(ctx, remain, 1, me, this);
+                        await PowerCmd.Apply<VulnerablePower>(ctx, remain, 1 + UpgradeEffectBonus, me, this);
                 }
                 break;
             }
@@ -1026,18 +1026,18 @@ public abstract partial class MonsterTreasureCard
 
     private Task GainBlockAsync(PlayerChoiceContext ctx, CardPlay play, Creature me, int baseBlock)
     {
-        return CreatureCmd.GainBlock(me, baseBlock + Bonus, ValueProp.Move, play);
+        return CreatureCmd.GainBlock(me, baseBlock + Bonus + UpgradeEffectBonus, ValueProp.Move, play);
     }
 
     private Task GainDragonEnergyAsync(Creature me, int baseEnergy)
     {
-        return DragonbornRules.GainEnergyAsync(me, baseEnergy + Bonus, me, this);
+        return DragonbornRules.GainEnergyAsync(me, baseEnergy + Bonus + UpgradeEffectBonus, me, this);
     }
 
     private Task ApplyBurnAsync(Creature target, int baseLayers)
     {
         if (!TryGetMe(out var me) || target == null || !target.IsAlive) return Task.CompletedTask;
-        return DragonbornRules.ApplyBurnAsync(target, baseLayers + Bonus, me, fromTaggedCard: false, this);
+        return DragonbornRules.ApplyBurnAsync(target, baseLayers + Bonus + UpgradeEffectBonus, me, fromTaggedCard: false, this);
     }
 
     private Task DrawAsync(PlayerChoiceContext ctx, int count)

@@ -173,7 +173,7 @@ public sealed class DragonbornScorchingGaze : DragonCard
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonBurnPower>(2m) };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
 
-    public DragonbornScorchingGaze() : base(1, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
+    public DragonbornScorchingGaze() : base(1, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
