@@ -952,12 +952,12 @@ public static class DragonbornPatches
                 ? new Vector2(center.X, hitbox.Position.Y + hitbox.Size.Y)
                 : new Vector2(0f, 0f);
             float targetH = hitbox != null && hitbox.Size.Y > 40f
-                ? Mathf.Clamp(hitbox.Size.Y * 1.12f, 220f, 420f)
-                : 340f;
+                ? Mathf.Clamp(hitbox.Size.Y * 1.8f, 460f, 560f)
+                : 500f;
 
             Vector2 texSize = tex.GetSize();
             float scale = targetH / Mathf.Max(1f, texSize.Y);
-            if (texSize.X * scale > 460f) scale = 460f / texSize.X;
+            if (texSize.X * scale > 520f) scale = 520f / texSize.X;
             float drawH = texSize.Y * scale;
 
             var sprite = new Sprite2D
