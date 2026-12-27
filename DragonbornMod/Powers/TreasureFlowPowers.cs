@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -16,6 +16,7 @@ namespace DragonbornMod.Powers;
 /// 财宝共鸣：每回合开始时随机自动使用财宝堆中的一张财宝卡。
 /// 自动使用不支付费用，目标随机；使用后消耗并进入本场消耗堆；财宝堆为空时跳过并提示。
 /// </summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_RESONANCE_POWER")]
 public sealed class TreasureResonancePower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;

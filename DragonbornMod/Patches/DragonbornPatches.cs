@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -60,60 +60,10 @@ namespace DragonbornMod.Patches;
 /// </summary>
 public static class DragonbornPatches
 {
-    private static readonly Dictionary<string, Func<string>> CharacterPathMap = new Dictionary<string, Func<string>>
-    {
-        // 战斗立绘改由 Dragonborn.CreateVisuals 补丁返回 DragonbornVisuals；这里保留铁甲战士场景作为预加载占位路径
-        ["VisualsPath"] = () => SceneHelper.GetScenePath("creature_visuals/ironclad"),
-        ["IconTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad.png"),
-        ["IconOutlineTexturePath"] = () => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad_outline.png"),
-        ["IconPath"] = () => SceneHelper.GetScenePath("ui/character_icons/ironclad_icon"),
-        ["EnergyCounterPath"] = () => SceneHelper.GetScenePath("combat/energy_counters/ironclad_energy_counter"),
-        ["MerchantAnimPath"] = () => SceneHelper.GetScenePath("merchant/characters/ironclad_merchant"),
-        ["RestSiteAnimPath"] = () => SceneHelper.GetScenePath("rest_site/characters/ironclad_rest_site"),
-        ["CharacterSelectBg"] = () => SceneHelper.GetScenePath("screens/char_select/char_select_bg_ironclad"),
-        ["CharacterSelectTransitionPath"] = () => "res://materials/transitions/ironclad_transition_mat.tres",
-        ["TrailPath"] = () => SceneHelper.GetScenePath("vfx/card_trail_ironclad"),
-        ["ArmPointingTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_point.png"),
-        ["ArmRockTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_rock.png"),
-        ["ArmPaperTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_paper.png"),
-        ["ArmScissorsTexturePath"] = () => ImageHelper.GetImagePath("ui/hands/multiplayer_hand_ironclad_scissors.png"),
-        ["CharacterSelectIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad.png"),
-        ["CharacterSelectLockedIconPath"] = () => ImageHelper.GetImagePath("packed/character_select/char_select_ironclad_locked.png"),
-        ["MapMarkerPath"] = () => ImageHelper.GetImagePath("packed/map/icons/map_marker_ironclad.png"),
-        ["CharacterSelectSfx"] = () => "event:/sfx/characters/ironclad/ironclad_select",
-        ["AttackSfx"] = () => "event:/sfx/characters/ironclad/ironclad_attack",
-        ["CastSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
-        ["DeathSfx"] = () => "event:/sfx/characters/ironclad/ironclad_die",
-        ["PowerUpSfx"] = () => "event:/sfx/characters/ironclad/ironclad_cast",
-        ["CharacterTransitionSfx"] = () => "event:/sfx/ui/wipe_ironclad"
-    };
-
     public static void Apply(Harmony harmony)
     {
-        // ---- 角色名单与基础映射 ----
-        harmony.Patch(GetPropertyGetter(typeof(ModelDb), nameof(ModelDb.AllCharacters)),
-            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(AllCharactersPostfix)));
-
         // ---- 龙裔单人模式 A1-A10 难度选择 ----
         PatchDragonbornAscension(harmony);
-
-        foreach (var propName in CharacterPathMap.Keys)
-        {
-            try
-            {
-                var getter = TryGetPropertyGetter(typeof(CharacterModel), propName);
-                if (getter == null)
-                {
-                    Log.Warn("[DragonbornMod] CharacterModel property getter not found, skipped: " + propName);
-                    continue;
-                }
-                harmony.Patch(getter, prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterPathPrefix)));
-            }
-            catch (Exception e)
-            {
-                Log.Warn("[DragonbornMod] failed to patch CharacterModel." + propName + ": " + e.Message);
-            }
-        }
 
         harmony.Patch(GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.RunWonAchievement)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RunWonPrefix)));
@@ -123,10 +73,6 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconTexturePrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), "IconOutlineTexture"),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconOutlineTexturePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.Icon)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterIconControlPrefix)));
-        SafePatch(harmony, AccessTools.Method(typeof(CharacterModel), nameof(CharacterModel.CreateVisuals)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreateVisualsPrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(CardModel), nameof(CardModel.Portrait)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CardPortraitPrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.Icon)),
@@ -212,9 +158,6 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Enable)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesEnablePostfix)));
 
-        harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
-
         // ---- 火堆休息场景：龙裔替换铁甲战士立绘 ----
         SafePatch(harmony, AccessTools.Method(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Create)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
@@ -273,27 +216,6 @@ public static class DragonbornPatches
         return prop?.GetGetMethod(true);
     }
 
-    private static void AllCharactersPostfix(ref IEnumerable<CharacterModel> __result)
-    {
-        var list = __result.ToList();
-        var dragonborn = ModelDb.Character<Dragonborn>();
-        if (!list.Contains(dragonborn)) list.Add(dragonborn);
-        __result = list;
-    }
-
-    private static bool CharacterPathPrefix(CharacterModel __instance, MethodBase __originalMethod, ref string __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        string name = __originalMethod.Name;
-        if (name.StartsWith("get_")) name = name.Substring(4);
-        if (CharacterPathMap.TryGetValue(name, out var factory))
-        {
-            __result = factory();
-            return false;
-        }
-        return true;
-    }
-
     private static bool RunWonPrefix(CharacterModel __instance, ref Achievement __result)
     {
         if (__instance is not Dragonborn) return true;
@@ -318,37 +240,6 @@ public static class DragonbornPatches
         var tex = DragonArt.Load("characters/icon_outline");
         if (tex == null) return true;
         __result = tex;
-        return false;
-    }
-
-    private static bool CharacterIconControlPrefix(CharacterModel __instance, ref Control __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        var tex = DragonArt.Load("characters/select_full");
-        var root = new Control { Name = "DragonbornIcon", MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        if (tex != null)
-        {
-            var rect = new TextureRect
-            {
-                Name = "DragonbornPortrait",
-                Texture = tex,
-                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-            root.AddChild(rect);
-            rect.Owner = root;
-        }
-        __result = root;
-        return false;
-    }
-
-    private static bool CreateVisualsPrefix(CharacterModel __instance, ref NCreatureVisuals __result)
-    {
-        if (__instance is not Dragonborn) return true;
-        __result = new DragonbornVisuals();
         return false;
     }
 
@@ -977,7 +868,7 @@ public static class DragonbornPatches
     {
         if (__instance is DragonFlightPower)
         {
-            var vanillaIcon = VanillaFlightIcon();
+            var vanillaIcon = DragonPowerIcons.LoadFlightIcon();
             if (vanillaIcon != null)
             {
                 __result = vanillaIcon;
@@ -987,10 +878,10 @@ public static class DragonbornPatches
         if (__instance is DragonPower)
         {
             // 与原版效果一致或高度相似的能力，直接复用原版能力图标。
-            string? vanillaSprite = VanillaPowerIconSpriteId(__instance);
+            string? vanillaSprite = DragonPowerIcons.Resolve(__instance);
             if (vanillaSprite != null)
             {
-                var vanillaTex = LoadPowerAtlasIcon(vanillaSprite);
+                var vanillaTex = DragonPowerIcons.LoadPowerAtlasIcon(vanillaSprite);
                 if (vanillaTex != null)
                 {
                     __result = vanillaTex;
@@ -1010,85 +901,6 @@ public static class DragonbornPatches
     /// <summary>
     /// 龙裔能力 → 原版 power_atlas 图标 ID 映射（仅在效果与原版能力一致/高度相似时使用）。
     /// </summary>
-    private static string? VanillaPowerIconSpriteId(PowerModel power)
-    {
-        return power switch
-        {
-            DragonNextTurnEnergyPower => "energy_next_turn_power",   // 原版：侧步/蓄能电池「下回合获得能量」
-            DragonScaleShieldPower => "blur_power",                 // 原版：残影「格挡不消失，持续数回合」
-            DragonNestPower => "noxious_fumes_power",               // 原版：毒雾「每回合开始对所有敌人施加负面层数」
-            BurningBloodlinePower => "envenom_power",               // 原版：涂毒「攻击牌附带负面状态」
-            EmberHarvestPower => "rage_power",                      // 原版：暴怒「打出攻击牌获得格挡」
-            TreasureScentPower => "machine_learning_power",         // 原版：机器学习「回合开始额外抽牌」
-            DragonTempHpPower => "buffer_power",                    // 原版：缓冲「抵消生命损失」
-            BurnBurstMasteryPower => "accelerant_power",            // 原版：催化剂「负面状态额外结算一次」
-            TreasureAxebotRebootPower => "buffer_power",            // 原版：缓冲「防止下一次生命损失」
-            TreasureBygoneEffigyPower => "intangible_power",        // 原版：无实体「所受伤害降为 0/1」
-            TreasureCalcifiedRitualPower => "demon_form_power",     // 原版：恶魔形态「回合开始获得力量」
-            TreasureCubexCadencePower => "adaptable_power",         // 原版：适应「获得格挡时触发增益」
-            TreasureDevotedRitualPower => "ritual_power",           // 原版：仪式「回合结束获得力量」
-            TreasureEntomancerHivePower => "flame_barrier_power",   // 原版：火焰屏障「火焰与防御反击」
-            TreasureExoskeletonSavePower => "hard_to_kill_power",   // 原版：难死「以 1 点生命承受致命伤害」
-            TreasureKinPriestPrayerPower => "vicious_power",        // 原版：凶恶「施加负面状态后抽牌」
-            TreasureLagavulinBulwarkPower => "unmovable_power",     // 原版：不动「每回合首次格挡获得强化」
-            TreasureLivingFogMiasmaPower => "noxious_fumes_power",  // 原版：毒雾「持续对敌人施加负面层数」
-            TreasureMagiShieldPower => "curious_power",             // 原版：好奇「能力牌费用减少」
-            TreasureMechaKnightForgePower => "despair_power",       // 原版：绝望「施加负面状态时获得格挡」
-            TreasureMysteriousOathPower => "enrage_power",          // 原版：激怒「按牌型获得力量」
-            TreasureParafrightIllusionPower => "flutter_power",     // 原版：振翅「减少受到的攻击伤害」
-            TreasureQueenMajestyPower => "demesne_power",           // 原版：领域「回合开始获得资源并抽牌」
-            TreasureSpinyToadThornsPower => "thorns_power",         // 原版：荆棘「受到攻击时反击」
-            TreasureTheObscuraStepPower => "vigor_power",           // 原版：活力「下一张攻击牌伤害增加」
-            TreasureWaterfallSteamPower => "hailstorm_power",       // 原版：冰雹风暴「回合结束时对全体敌人造成伤害」
-            _ => null
-        };
-    }
-
-    private static Texture2D? LoadPowerAtlasIcon(string spriteId)
-    {
-        try
-        {
-            string path = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + spriteId + ".tres");
-            Texture2D? tex = null;
-            if (ResourceLoader.Exists(path))
-            {
-                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
-                if (tex == null || !GodotObject.IsInstanceValid(tex))
-                    tex = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
-                if (tex != null && GodotObject.IsInstanceValid(tex))
-                    return tex;
-            }
-            Log.Warn("[DragonbornMod] vanilla power icon missing: " + spriteId);
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] vanilla power icon failed (" + spriteId + "): " + e.Message);
-        }
-        return null;
-    }
-
-    private static Texture2D? VanillaFlightIcon()
-    {
-        try
-        {
-            string path = ImageHelper.GetImagePath("packed/modifiers/flight.png");
-            Texture2D? tex = null;
-            if (ResourceLoader.Exists(path))
-            {
-                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
-                if (tex == null || !GodotObject.IsInstanceValid(tex))
-                    tex = ResourceLoader.Load<Texture2D>(path);
-                if (tex != null && GodotObject.IsInstanceValid(tex))
-                    return tex;
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] vanilla flight icon failed: " + e.Message);
-        }
-        return null;
-    }
-
     private static bool RelicIconPrefix(RelicModel __instance, ref Texture2D __result)
     {
         if (__instance is DragonRelic)
@@ -1113,19 +925,6 @@ public static class DragonbornPatches
                 __result = tex;
                 return false;
             }
-        }
-        return true;
-    }
-
-    private static bool PowerIconPrefix(PowerModel __instance, ref string __result)
-    {
-        if (__instance is DragonPower)
-        {
-            // 龙裔 Power 的实际图标由 PowerIconTexturePrefix 加载（优先原版图标，其次 art/powers/<id>.png）；
-            // 这里指向原版图集中存在的图标，避免缺失图集条目报错。
-            string sprite = VanillaPowerIconSpriteId(__instance) ?? "strength_power";
-            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
-            return false;
         }
         return true;
     }

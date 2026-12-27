@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -13,6 +13,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>始祖龙息（稀有）：1费 8（11）伤，施加3（4）层灼烧，获得3点龙裔能量。[龙焰][灼烧][蓄能]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_ANCESTRAL_BREATH")]
 public sealed class DragonbornAncestralBreath : DragonCard
 {
     public override string ArtFile => "breath";

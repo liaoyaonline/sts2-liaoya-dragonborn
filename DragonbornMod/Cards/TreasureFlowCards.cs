@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,6 +21,8 @@ namespace DragonbornMod.Cards;
 /// <summary>
 /// 巢穴效应：技能牌（稀有），未升级 1 费、升级后 0 费；消耗，使用后财宝堆中所有财宝卡升级（只改变费用，不改变其他效果）。
 /// </summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_HIVE_EFFECT")]
 public sealed class DragonbornHiveEffect : DragonCard
 {
     public override string ArtFile => "throne";
@@ -49,6 +51,8 @@ public sealed class DragonbornHiveEffect : DragonCard
 /// 搜刮战场：技能牌；选择消耗堆中的一张财宝卡，将其移入手牌，并复制配置数量（默认 2，升级后 3）放入财宝堆。
 /// 复制品保留原卡升级状态。若消耗堆中没有财宝卡，此牌不可使用。不消耗，可重复使用。
 /// </summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCOUR_BATTLEFIELD")]
 public sealed class DragonbornScourBattlefield : DragonCard
 {
     public override string ArtFile => "energy";
@@ -106,6 +110,8 @@ public sealed class DragonbornScourBattlefield : DragonCard
 /// 财宝馈赠：技能牌，1 费；从财宝堆随机抽取财宝卡，并复制升级版本置入手牌；原卡从财宝堆移除。
 /// 升级后费用降低（占位配置）。不消耗，可重复使用。
 /// </summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_BOUNTY")]
 public sealed class DragonbornTreasureBounty : DragonCard
 {
     public override string ArtFile => "pact";
@@ -182,6 +188,8 @@ public sealed class DragonbornTreasureBounty : DragonCard
 /// 献宝淬身：技能牌；选择消耗财宝堆中的一张财宝卡（移入本场消耗堆），龙裔获得力量与敏捷。
 /// 升级后力量与敏捷提高。不消耗，可重复使用。
 /// </summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_OFFERING_OF_POWER")]
 public sealed class DragonbornOfferingOfPower : DragonCard
 {
     public override string ArtFile => "scales";
@@ -266,6 +274,8 @@ public sealed class DragonbornOfferingOfPower : DragonCard
 /// 财宝共鸣：能力牌；每回合开始时随机自动使用财宝堆中的一张财宝卡，不支付费用、目标随机；
 /// 使用后消耗进入消耗堆；财宝堆为空时跳过并提示。升级后费用降低（占位配置）。
 /// </summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_RESONANCE")]
 public sealed class DragonbornTreasureResonance : DragonCard
 {
     public override string ArtFile => "roar";

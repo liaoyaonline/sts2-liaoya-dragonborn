@@ -1,4 +1,5 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using BaseLib.Abstracts;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -13,7 +14,7 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>龙裔卡牌基类：提供占位卡图、构筑标签、关键词悬窗与常用辅助。</summary>
-public abstract class DragonCard : CardModel
+public abstract class DragonCard : CustomCardModel
 {
     protected DragonCard(int cost, CardType type, CardRarity rarity, TargetType target)
         : base(cost, type, rarity, target)

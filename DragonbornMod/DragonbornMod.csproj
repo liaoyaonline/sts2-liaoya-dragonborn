@@ -20,5 +20,9 @@
       <HintPath>.modcraft/sdk-cache/0Harmony.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="BaseLib">
+      <HintPath>.modcraft/sdk-cache/BaseLib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 </Project>

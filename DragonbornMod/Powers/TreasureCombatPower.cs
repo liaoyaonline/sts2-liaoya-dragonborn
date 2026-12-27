@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -55,6 +55,7 @@ public enum TreasureLethalSave
 }
 
 /// <summary>财宝卡共用的战斗状态：记录本回合事件、跨牌延迟效果与持续规则。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_COMBAT_POWER")]
 public sealed class TreasureCombatPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;

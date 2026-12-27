@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -13,6 +13,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>吞食火焰：0费 获得2（3）点龙裔能量；若已变身，额外获得3点临时血量。消耗。[蓄能]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_CONSUME_FLAME")]
 public sealed class DragonbornConsumeFlame : DragonCard
 {
     public override string ArtFile => "energy";
@@ -35,6 +37,8 @@ public sealed class DragonbornConsumeFlame : DragonCard
 }
 
 /// <summary>火舌：1费 7（9）伤；若目标有灼烧，抽1张牌。[龙焰]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FIRE_TONGUE")]
 public sealed class DragonbornFireTongue : DragonCard
 {
     public override string ArtFile => "fire";
@@ -59,6 +63,8 @@ public sealed class DragonbornFireTongue : DragonCard
 }
 
 /// <summary>扫尾：1费 3（4）伤×2次。[龙焰]</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TAIL_SWEEP")]
 public sealed class DragonbornTailSweep : DragonCard
 {
     public override string ArtFile => "claw";
@@ -84,6 +90,8 @@ public sealed class DragonbornTailSweep : DragonCard
 }
 
 /// <summary>鳞甲硬化：1费 7（9）格挡；若已变身，额外获得2点格挡。</summary>
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
+[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_HARDENING")]
 public sealed class DragonbornScaleHardening : DragonCard
 {
     public override string ArtFile => "scales";

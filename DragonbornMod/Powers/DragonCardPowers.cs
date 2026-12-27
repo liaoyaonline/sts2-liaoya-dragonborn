@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -12,6 +12,7 @@ using DragonbornMod.Core;
 namespace DragonbornMod.Powers;
 
 /// <summary>龙血觉醒：每回合首次打出带灼烧词条（灼烧/龙炎构筑标签）的牌时，额外获得 Amount 点龙裔能量。</summary>
+[BaseLib.Utils.Attributes.CustomID("BLOOD_AWAKENING_POWER")]
 public sealed class BloodAwakeningPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -38,6 +39,7 @@ public sealed class BloodAwakeningPower : DragonPower
 }
 
 /// <summary>龙血契约：每当变身时抽 2 张牌并获得 1 点能量（每层契约触发一次）。</summary>
+[BaseLib.Utils.Attributes.CustomID("BLOOD_PACT_POWER")]
 public sealed class BloodPactPower : DragonPower, ITransformListener
 {
     public override PowerType Type => PowerType.Buff;

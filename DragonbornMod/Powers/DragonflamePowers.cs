@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -69,21 +69,25 @@ public abstract class DragonBlazeAttributePower : DragonPower
 }
 
 /// <summary>焚烧：使带有灼烧的目标每回合自加配置层数（上限见 DragonflameConfig.ScorchMaxStacks）。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_SCORCH_POWER")]
 public sealed class DragonScorchPower : DragonBlazeAttributePower
 {
 }
 
 /// <summary>爆裂：使带有灼烧的目标在回合开始和结束时各结算一次灼烧伤害。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_BURST_POWER")]
 public sealed class DragonBurstPower : DragonBlazeAttributePower
 {
 }
 
 /// <summary>穿透：使带有灼烧的目标每回合额外触发配置次数的灼烧伤害。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_PIERCE_POWER")]
 public sealed class DragonPiercePower : DragonBlazeAttributePower
 {
 }
 
 /// <summary>龙鳞/火焰巨人持续护盾：Amount = 每回合补充的护盾值；持续配置回合或直到被打破。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_SCALE_SHIELD_POWER")]
 public sealed class DragonScaleShieldPower : DragonPower
 {
     private sealed class Data
@@ -160,6 +164,7 @@ public sealed class DragonScaleShieldPower : DragonPower
 }
 
 /// <summary>龙巢：每回合开始时对所有敌人施加 Amount 层灼烧，持续本场战斗。</summary>
+[BaseLib.Utils.Attributes.CustomID("DRAGON_NEST_POWER")]
 public sealed class DragonNestPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -182,6 +187,7 @@ public sealed class DragonNestPower : DragonPower
 }
 
 /// <summary>火之君王：所有具有灼烧（Burn）构筑标签的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
+[BaseLib.Utils.Attributes.CustomID("FIRE_MONARCH_POWER")]
 public sealed class FireMonarchPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -201,6 +207,7 @@ public sealed class FireMonarchPower : DragonPower
 }
 
 /// <summary>成神仪式·龙裔状态：每回合开始时获得 Amount 点能量。</summary>
+[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_ZERO_POWER")]
 public sealed class AscensionRiteStageZeroPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -216,6 +223,7 @@ public sealed class AscensionRiteStageZeroPower : DragonPower
 }
 
 /// <summary>成神仪式·第一阶段：每回合多抽牌、灼烧词条牌费用再减；可叠加。</summary>
+[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_ONE_POWER")]
 public sealed class AscensionRiteStageOnePower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -241,6 +249,7 @@ public sealed class AscensionRiteStageOnePower : DragonPower
 }
 
 /// <summary>成神仪式·第二阶段：形态标记（按设计文档，第二阶段不再提供费用减免；生成牌效果在卡牌打出时结算）。</summary>
+[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_TWO_POWER")]
 public sealed class AscensionRiteStageTwoPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;

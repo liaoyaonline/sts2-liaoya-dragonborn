@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using BaseLib.Abstracts;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,15 +31,15 @@ public enum TreasureTheme
 /// 龙裔财宝卡基类：每个怪物一张，存放于龙裔宝库（不进卡组），战斗中才能从宝库抽取/随机获得。
 /// 财宝卡均具有保留与消耗词缀；效果、卡名与卡面均与掉落它的怪物绑定。
 /// </summary>
-public abstract partial class MonsterTreasureCard : CardModel
+public abstract partial class MonsterTreasureCard : CustomCardModel
 {
     protected MonsterTreasureCard()
-        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, shouldShowInCardLibrary: false)
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
     {
     }
 
     protected MonsterTreasureCard(TreasureTheme theme)
-        : base(0, TypeFor(theme), CardRarity.Common, TargetFor(theme), shouldShowInCardLibrary: false)
+        : base(0, TypeFor(theme), CardRarity.Common, TargetFor(theme), false, false)
     {
     }
 

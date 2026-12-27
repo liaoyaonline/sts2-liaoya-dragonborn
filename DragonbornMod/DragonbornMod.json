@@ -2,10 +2,16 @@
   "id": "DragonbornMod",
   "name": "龙裔 Dragonborn",
   "author": "ModCraft, zib11",
-  "description": "新增可选角色「龙裔」：积攒龙裔能量完成半人半龙与红龙变身，掌握灼烧、飞行与财宝收集之力。v0.9.2：三形态 2D 骨骼立绘动画、吐息与地面火焰特效、新图标与双版本动态补丁（共同开发者 zib11）。",
-  "version": "0.9.2",
+  "description": "新增可选角色「龙裔」：积攒龙裔能量完成半人半龙与红龙变身，掌握灼烧、飞行与财宝收集之力。v0.10.0：整体重构到 BaseLib 框架（需订阅 BaseLib），保留卡牌、财宝卡、三形态 2D 骨骼立绘动画、吐息与地面火焰特效（共同开发者 zib11）。",
+  "version": "0.10.0",
   "has_dll": true,
   "has_pck": false,
   "affects_gameplay": true,
-  "min_game_version": "0.111.1"
+  "dependencies": [
+    {
+      "id": "BaseLib",
+      "min_version": "v3.4.10"
+    }
+  ],
+  "min_game_version": "0.115.0"
 }
