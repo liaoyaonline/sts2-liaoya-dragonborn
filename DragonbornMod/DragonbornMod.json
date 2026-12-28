@@ -5,7 +5,7 @@
   "description": "新增可选角色「龙裔」：积攒龙裔能量完成半人半龙与红龙变身，掌握灼烧、飞行与财宝收集之力。v0.10.0：整体重构到 BaseLib 框架（需订阅 BaseLib），保留卡牌、财宝卡、三形态 2D 骨骼立绘动画、吐息与地面火焰特效（共同开发者 zib11）。",
   "version": "0.10.0",
   "has_dll": true,
-  "has_pck": false,
+  "has_pck": true,
   "affects_gameplay": true,
   "dependencies": [
     {

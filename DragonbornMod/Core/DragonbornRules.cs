@@ -47,12 +47,13 @@ public static class DragonbornRules
     public static int GetStage1Threshold(Creature c)
     {
         int t = BaseStage1Threshold;
-        if (c.HasPower<BloodPactPower>()) t -= 2;
+        int bloodPact = c.GetPowerAmount<BloodPactPower>();
+        if (bloodPact > 0) t -= 2 * bloodPact;
         var p = c.Player;
         if (p != null)
         {
-            if (p.GetRelic<DragonbornRedDragonHeart>() != null) t -= 2;
-            if (p.GetRelic<DragonbornAncientDragonSoul>() != null) t -= 2;
+            if (p.GetRelic<DragonbornRedDragonHeart>() is { } heart) t -= heart.DynamicVars["ThresholdReduce"].IntValue;
+            if (p.GetRelic<DragonbornAncientDragonSoul>() is { } soul) t -= soul.DynamicVars["ThresholdReduce"].IntValue;
         }
         return Math.Max(2, t);
     }
@@ -60,12 +61,13 @@ public static class DragonbornRules
     public static int GetStage2Threshold(Creature c)
     {
         int t = BaseStage2Threshold;
-        if (c.HasPower<BloodPactPower>()) t -= 2;
+        int bloodPact = c.GetPowerAmount<BloodPactPower>();
+        if (bloodPact > 0) t -= 2 * bloodPact;
         var p = c.Player;
         if (p != null)
         {
-            if (p.GetRelic<DragonbornRedDragonHeart>() != null) t -= 2;
-            if (p.GetRelic<DragonbornAncientDragonSoul>() != null) t -= 2;
+            if (p.GetRelic<DragonbornRedDragonHeart>() is { } heart) t -= heart.DynamicVars["ThresholdReduce"].IntValue;
+            if (p.GetRelic<DragonbornAncientDragonSoul>() is { } soul) t -= soul.DynamicVars["ThresholdReduce"].IntValue;
         }
         return Math.Max(4, t);
     }
@@ -92,6 +94,7 @@ public static class DragonbornRules
         else
         {
             // 红龙形态后，溢出的龙裔能量全部转化为格挡（不再限制每回合 3 点）。
+            ModEntry.Logger.Info($"red dragon overflow block +{amount}");
             await CreatureCmd.GainBlock(owner, amount, ValueProp.Unpowered, null);
             actualGained = amount;
         }
@@ -163,8 +166,8 @@ public static class DragonbornRules
         int stage = GetStage(owner);
         if (stage < 1) return 0;
         int baseValue = stage >= 2 ? 3 : 2;
-        if (owner.Player?.GetRelic<DragonbornSkyWing>() != null)
-            baseValue += 1;
+        if (owner.Player?.GetRelic<DragonbornSkyWing>() is { } wing)
+            baseValue += wing.DynamicVars["DragonFlightPower"].IntValue;
         return Math.Min(baseValue, MaxFlight);
     }
 
@@ -199,8 +202,8 @@ public static class DragonbornRules
         if (owner == null || !owner.IsAlive) return;
         if (GetStage(owner) < 1) return;
         await SetFlightAsync(owner, GetBaseFlight(owner), null);
-        if (owner.Player?.GetRelic<DragonbornWindFeatherCloak>() != null)
-            await GainFlightAsync(owner, 1, null);
+        if (owner.Player?.GetRelic<DragonbornWindFeatherCloak>() is { } cloak)
+            await GainFlightAsync(owner, cloak.DynamicVars["DragonFlightPower"].IntValue, null);
     }
 
     // ---------------- 灼烧（无层数上限、不衰减、角色回合结束时生效；焚烧/爆裂/穿透为灼烧强化） ----------------
@@ -252,8 +255,8 @@ public static class DragonbornRules
         if (applier != null) add += applier.GetPowerAmount<BurnSigilPower>();
         if (add <= 0) return;
         // 炭火匣：对原本没有灼烧的敌人施加灼烧时，额外施加 1 层
-        if (cur == 0 && applier?.Player?.GetRelic<DragonbornEmberBox>() != null)
-            add += 1;
+        if (cur == 0 && applier?.Player?.GetRelic<DragonbornEmberBox>() is { } emberBox)
+            add += emberBox.DynamicVars["DragonBurnPower"].IntValue;
         // 财宝卡：本回合下一次施加灼烧额外层数
         if (applier != null)
         {

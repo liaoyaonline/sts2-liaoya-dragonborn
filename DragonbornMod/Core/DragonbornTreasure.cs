@@ -276,8 +276,8 @@ public sealed class DragonbornTreasure
 
     public static int GetPurchaseCost(Player? player)
     {
-        if (player != null && player.GetRelic<DragonbornTamingCollar>() != null)
-            return Math.Max(1, BasePurchaseCost - 1);
+        if (player != null && player.GetRelic<DragonbornTamingCollar>() is { } collar)
+            return Math.Max(1, BasePurchaseCost - collar.DynamicVars["Discount"].IntValue);
         return BasePurchaseCost;
     }
 
@@ -305,7 +305,7 @@ public sealed class DragonbornTreasure
             RoomType.Boss => 2,
             _ => 0
         };
-        if (drop > 0 && player.GetRelic<DragonbornSpoilsThrone>() != null) drop += 1;
+        if (drop > 0 && player.GetRelic<DragonbornSpoilsThrone>() is { } throne) drop += throne.DynamicVars["BonusEnergy"].IntValue;
         return drop;
     }
 
@@ -502,7 +502,7 @@ public sealed class DragonbornTreasure
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
             return 0;
         }
-        int wanted = count + (me.HasPower<LegionOverlordPower>() ? 1 : 0);
+        int wanted = count + me.GetPowerAmount<LegionOverlordPower>();
         var picks = new List<TreasureHeapEntry>();
         for (int i = 0; i < wanted && HeapEntries.Count > 0; i++)
         {
@@ -529,7 +529,7 @@ public sealed class DragonbornTreasure
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
             return 0;
         }
-        int wanted = count + (me.HasPower<LegionOverlordPower>() ? 1 : 0);
+        int wanted = count + me.GetPowerAmount<LegionOverlordPower>();
         var picks = new List<TreasureHeapEntry>();
         for (int i = 0; i < wanted && HeapEntries.Count > 0; i++)
         {

@@ -68,7 +68,9 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
 
     public override bool GainsBlock => Design.IsRedesign ? Design.GainsBlock : HasBlock(Theme);
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Retain, CardKeyword.Exhaust };
+    public override IEnumerable<CardKeyword> CanonicalKeywords => Type == CardType.Power
+        ? new[] { CardKeyword.Retain }
+        : new[] { CardKeyword.Retain, CardKeyword.Exhaust };
 
     protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
     protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));

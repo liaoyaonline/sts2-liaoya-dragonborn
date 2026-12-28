@@ -1,9 +1,9 @@
-﻿using System.Collections.Generic;
-using System.Threading.Tasks;
-using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Entities.Creatures;
+using System.Collections.Generic;
 using MegaCrit.Sts2.Core.Entities.Relics;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using DragonbornMod.Core;
+using DragonbornMod.Powers;
 
 namespace DragonbornMod.Relics;
 
@@ -13,6 +13,9 @@ namespace DragonbornMod.Relics;
 public sealed class DragonbornWindFeatherCloak : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Uncommon;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonFlightPower>(1m) };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipFlight };
 }
 
 /// <summary>寻宝护符（原驯服项圈）：购买财宝卡的费用 -1（逻辑在 DragonbornTreasure.GetPurchaseCost）。</summary>
@@ -21,4 +24,7 @@ public sealed class DragonbornWindFeatherCloak : DragonRelic
 public sealed class DragonbornTamingCollar : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Uncommon;
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DynamicVar("Discount", 1m) };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
 }

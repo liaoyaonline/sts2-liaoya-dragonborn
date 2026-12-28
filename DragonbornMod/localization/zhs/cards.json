@@ -260,7 +260,7 @@
   "DRAGONBORN_BLAZING_BARRIER.title": "炽热屏障",
   "DRAGONBORN_BLAZING_BARRIER.description": "获得{Block:diff()}点[gold]格挡[/gold]。\n对所有敌人施加{DragonBurnPower:diff()}层[gold]灼烧[/gold]。",
   "DRAGONBORN_BLOOD_AWAKENING.title": "龙血觉醒",
-  "DRAGONBORN_BLOOD_AWAKENING.description": "每回合首次打出带[gold]灼烧[/gold]词条的牌时，额外获得{BloodAwakeningPower:diff()}点[gold]龙裔能量[/gold]。",
+  "DRAGONBORN_BLOOD_AWAKENING.description": "每回合首次打出带[gold]灼烧[/gold]或[gold]龙炎[/gold]词条的牌时，额外获得{BloodAwakeningPower:diff()}点[gold]龙裔能量[/gold]。",
   "DRAGONBORN_BLOOD_PACT.title": "龙血契约",
   "DRAGONBORN_BLOOD_PACT.description": "每当你变身时，抽2张牌并获得1点能量。\n你的变身阈值降低2点。",
   "DRAGONBORN_BREATH.title": "龙息",

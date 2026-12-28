@@ -44,5 +44,18 @@ public static class ModEntry
         {
             Logger.Error("Localization patch failed: " + e);
         }
+        try
+        {
+            var potionIcon = Godot.ResourceLoader.Load<Godot.Texture2D>("res://images/potions/dragonborn/dragonborn_blood_potion.ctex");
+            var relicIcon = Godot.ResourceLoader.Load<Godot.Texture2D>("res://images/relics/dragonborn/dragonborn_blood_amulet.ctex");
+            Logger.Info(potionIcon != null && relicIcon != null
+                ? "PCK icons loaded: potion " + potionIcon.GetWidth() + "x" + potionIcon.GetHeight()
+                  + ", relic " + relicIcon.GetWidth() + "x" + relicIcon.GetHeight()
+                : "PCK icon texture missing (DragonbornMod.pck not loaded?)");
+        }
+        catch (Exception e)
+        {
+            Logger.Warn("PCK icon check failed: " + e.Message);
+        }
     }
 }

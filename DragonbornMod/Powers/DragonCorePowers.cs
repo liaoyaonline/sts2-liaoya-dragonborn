@@ -26,7 +26,7 @@ public abstract class DragonPower : CustomPowerModel
     {
         get
         {
-            string sprite = DragonPowerIcons.Resolve(this) ?? "strength_power";
+            string sprite = DragonPowerIcons.Resolve(this) ?? PlaceholderIcon ?? "strength_power";
             return ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
         }
     }

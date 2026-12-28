@@ -1,18 +1,27 @@
-﻿using BaseLib.Abstracts;
-using MegaCrit.Sts2.Core.Helpers;
+using System.Collections.Generic;
+using BaseLib.Abstracts;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
 
 namespace DragonbornMod.Relics;
 
-/// <summary>龙裔遗物基类：占位图标均指向铁甲战士的「燃烧之血」。</summary>
+/// <summary>龙裔遗物基类：图标由 DragonbornMod.pck 提供，按 BaseLib 示例覆写三处图标路径。</summary>
 public abstract class DragonRelic : CustomRelicModel
 {
     protected DragonRelic() : base(true) { }
 
-    public override string PackedIconPath => ImageHelper.GetImagePath("atlases/relic_atlas.sprites/burning_blood.tres");
-    protected override string PackedIconOutlinePath => ImageHelper.GetImagePath("atlases/relic_outline_atlas.sprites/burning_blood.tres");
-    protected override string BigIconPath => ImageHelper.GetImagePath("relics/burning_blood.png");
+    private string ArtEntry => base.Id.Entry.ToLowerInvariant();
+
+    public override string PackedIconPath => "res://images/relics/dragonborn/" + ArtEntry + ".ctex";
+    protected override string PackedIconOutlinePath => "res://images/relics/dragonborn/" + ArtEntry + "_outline.ctex";
+    protected override string BigIconPath => PackedIconPath;
+
+    protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));
+    protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
+    protected static IHoverTip TipFlight => new HoverTip(new LocString("card_keywords", "DRAGON_FLIGHT.title"), new LocString("card_keywords", "DRAGON_FLIGHT.description"));
+    protected static IHoverTip TipTreasure => new HoverTip(new LocString("card_keywords", "DRAGON_TREASURE.title"), new LocString("card_keywords", "DRAGON_TREASURE.description"));
 
     // 以下两个属性由游戏的 [SavedProperty] 机制随玩家存档保存，并在联机进入房间时
     // 通过 CombatStateSynchronizer（SerializablePlayer.Relics）同步给所有客户端，

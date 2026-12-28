@@ -25,6 +25,7 @@ public sealed class DragonTempHpPower : DragonPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "blur_power";
+    protected override bool IsVisibleInternal => false;
 
     private int _absorbed;
 
