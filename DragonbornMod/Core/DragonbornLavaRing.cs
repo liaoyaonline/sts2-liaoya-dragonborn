@@ -43,6 +43,8 @@ internal sealed class DragonbornLavaRing
     private readonly DragonbornFxCanvas _canvas = new() { Name = "DragonbornLavaRing", ZIndex = 1 };
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
     private readonly Vector2[] _quad = new Vector2[4];
+    private ColorRect _veins = null!;
+    private ShaderMaterial _veinMat = null!;
     private readonly float _radius;
     private readonly float _duration;
     private readonly float _opening;
@@ -60,6 +62,20 @@ internal sealed class DragonbornLavaRing
         var fx = new DragonbornLavaRing(radius, duration, opening);
         fx._canvas.Position = localFloor;
         fx._canvas.OnDraw = fx.Draw;
+        // 叠加一层程序化流动熔脉，覆盖在原有熔岩碎岩环之上
+        fx._veinMat = DragonFireUtil.NewLavaVeinsMaterial();
+        float vw = radius * 2.90f;
+        float vh = radius * 1.06f;
+        fx._veins = new ColorRect
+        {
+            Position = new Vector2(-vw * 0.5f, -vh * 0.5f + 2f),
+            Size = new Vector2(vw, vh),
+            Color = Colors.White,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Material = fx._veinMat,
+            Visible = false,
+        };
+        fx._canvas.AddChild(fx._veins);
         host.AddChild(fx._canvas);
         var tween = fx._canvas.CreateTween();
         tween.TweenMethod(Callable.From<float>(fx.Advance), 0f, duration, duration);
@@ -69,6 +85,21 @@ internal sealed class DragonbornLavaRing
     private void Advance(float time)
     {
         _age = time;
+        if (_veinMat != null && _veins != null)
+        {
+            float open = Smooth(_age / _opening);
+            float cooling = Smooth((_age / _duration - 0.44f) / 0.56f);
+            float visible = Smooth(_age / 0.115f) * (1f - Smooth((_age / _duration - 0.64f) / 0.36f));
+            float hot = 1f - cooling * 0.87f;
+            _veins.Visible = visible > 0.004f;
+            if (_veins.Visible)
+            {
+                _veinMat.SetShaderParameter("u_age", _age);
+                _veinMat.SetShaderParameter("u_open", Mathf.Clamp(open, 0f, 1f));
+                _veinMat.SetShaderParameter("u_hot", hot);
+                _veinMat.SetShaderParameter("u_visible", visible);
+            }
+        }
         _canvas.QueueRedraw();
     }
 

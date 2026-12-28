@@ -11,6 +11,14 @@ internal readonly record struct DragonbornLavaSweepPath(
     internal readonly record struct Foot(Vector2 At, float Radius);
     internal readonly record struct Slice(Vector2 At, float Above, float Below);
 
+    /// <summary>飞龙掠空喷吐：地面路径从家位置(0)向右延伸到屏幕右缘，池子从起点向右铺开。</summary>
+    internal static DragonbornLavaSweepPath BuildFlight(float startX, float rightX)
+    {
+        float endX = Mathf.Max(startX + 120f, rightX);
+        return new DragonbornLavaSweepPath(1f, new Vector2(startX, 0f), new Vector2(endX, 0f),
+            startX - 4f, endX, 44f, 54f);
+    }
+
     internal static DragonbornLavaSweepPath Build(IReadOnlyList<Foot> feet)
     {
         float farRight = float.NegativeInfinity;

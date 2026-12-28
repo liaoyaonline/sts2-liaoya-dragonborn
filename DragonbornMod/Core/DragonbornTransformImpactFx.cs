@@ -261,6 +261,79 @@ internal sealed class DragonbornImpactShockwave
     }
 }
 
+/// <summary>红龙触地时从两侧向外滚动的尘团和碎土，独立于喷吐熔岩。</summary>
+internal sealed class DragonbornLandingDust
+{
+    private const float Duration = 0.95f;
+    private readonly DragonbornFxCanvas _canvas = new() { Name = "DragonbornLandingDust" };
+    private readonly Texture2D _soft = DragonFireUtil.SoftDot();
+    private float _age;
+
+    internal static void Play(CanvasItem host, Transform2D frame)
+    {
+        if (!host.IsInsideTree()) return;
+        var dust = new DragonbornLandingDust();
+        var canvas = dust._canvas;
+        canvas.Transform = frame;
+        canvas.OnDraw = dust.Draw;
+        host.AddChild(canvas);
+        var tween = canvas.CreateTween();
+        tween.TweenMethod(Callable.From<float>(dust.Advance), 0f, Duration, Duration);
+        tween.TweenCallback(Callable.From(dust.Release));
+    }
+
+    private void Advance(float age)
+    {
+        _age = age;
+        _canvas.QueueRedraw();
+    }
+
+    private void Release()
+    {
+        _canvas.OnDraw = null;
+        _canvas.QueueFree();
+    }
+
+    private void Draw()
+    {
+        for (int i = 0; i < 18; i++)
+        {
+            float t = (_age - Sample(i, 1) * 0.12f) / (0.52f + 0.30f * Sample(i, 2));
+            if (t <= 0f || t >= 1f) continue;
+            float sign = i % 2 == 0 ? -1f : 1f;
+            float travel = 1f - (1f - t) * (1f - t);
+            float x = sign * (22f + 17f * Sample(i, 3) + (33f + 128f * Sample(i, 4)) * travel);
+            float y = 4f + 9f * Sample(i, 5) - Mathf.Sin(travel * Mathf.Pi * 0.83f) * (12f + 39f * Sample(i, 6));
+            float r = 15f + 13f * Sample(i, 7) + 25f * travel;
+            float a = Mathf.Clamp(t * 10f, 0f, 1f) * (1f - t) * (1f - t);
+            Vector2 at = new(x, y);
+            _canvas.DrawSoft(_soft, at + Vector2.Down * 5f, 1.35f * r, 0.65f * r, new Color(0.24f, 0.17f, 0.12f, 0.63f * a));
+            _canvas.DrawSoft(_soft, at, r, 0.57f * r, new Color(0.69f, 0.53f, 0.37f, 0.61f * a));
+            _canvas.DrawSoft(_soft, at + new Vector2(sign * r * 0.24f, -r * 0.27f), r * 0.63f, r * 0.33f,
+                new Color(0.86f, 0.68f, 0.49f, 0.51f * a));
+        }
+
+        for (int i = 0; i < 14; i++)
+        {
+            float t = _age / (0.28f + 0.30f * Sample(i, 8));
+            if (t <= 0f || t >= 1f) continue;
+            float sign = i % 2 == 0 ? -1f : 1f;
+            Vector2 at = new(sign * (31f + t * (30f + 125f * Sample(i, 9))),
+                5f - 4f * t * (1f - t) * (13f + 50f * Sample(i, 10)));
+            float alpha = Mathf.Clamp(t * 12f, 0f, 1f) * (1f - t);
+            _canvas.DrawCircle(at, 1.3f + 2.0f * Sample(i, 11), new Color(0.78f, 0.59f, 0.39f, alpha * 0.84f), antialiased: true);
+        }
+    }
+
+    private static float Sample(int index, int salt)
+    {
+        uint value = (uint)(index + 1) * 0x85ebca6bu ^ (uint)salt * 0xc2b2ae35u;
+        value ^= value >> 16;
+        value *= 0x7feb352du;
+        return (value & 0xffffu) / 65535f;
+    }
+}
+
 /// <summary>撞地后留在地面的焦痕与余烬裂纹，冷却后仍留到战斗结束，随房间释放。</summary>
 internal sealed class DragonbornScorchMark
 {
