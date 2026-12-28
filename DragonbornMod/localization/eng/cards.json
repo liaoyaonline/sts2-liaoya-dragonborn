@@ -3,7 +3,7 @@
   "DRAGONBORN_ANCESTRAL_BREATH.title": "Ancestral Breath",
   "DRAGONBORN_ASCENSION_RITUAL.description": "Consume ALL Treasure cards in your [gold]Treasure Heap[/gold] (does not affect the [gold]Vault[/gold]). Apply the effect for your current form for the rest of combat:\n[gold]Dragonborn[/gold]: gain {Stage0Energy:diff()} Energy each turn.\n[gold]Stage 1[/gold]: +{Stage1Str:diff()} Strength, +{Stage1Dex:diff()} Dexterity, [gold]Burn[/gold]-tagged cards cost {Stage1Discount:diff()} less, draw {Stage1Draw:diff()} additional card(s) each turn.\n[gold]Stage 2[/gold]: +{Stage2Str:diff()} Strength, +{Stage2Dex:diff()} Dexterity, generate {Stage2Cards:diff()} random [gold]Burn[/gold]-tagged card(s) that cost 0 this turn.",
   "DRAGONBORN_ASCENSION_RITUAL.title": "Ascension Rite",
-  "DRAGONBORN_BLOOD_AWAKENING.description": "The first tagged card you play each turn grants {BloodAwakeningPower:diff()} additional [gold]Dragon Energy[/gold].",
+  "DRAGONBORN_BLOOD_AWAKENING.description": "The first [gold]Burn[/gold]- or Dragonflame-tagged card you play each turn grants {BloodAwakeningPower:diff()} additional [gold]Dragon Energy[/gold].",
   "DRAGONBORN_BLOOD_AWAKENING.title": "Blood Awakening",
   "DRAGONBORN_BLOOD_BOIL.description": "Gain {DragonEnergyPower:diff()} [gold]Dragon Energy[/gold].",
   "DRAGONBORN_BLOOD_BOIL.title": "Blood Boil",

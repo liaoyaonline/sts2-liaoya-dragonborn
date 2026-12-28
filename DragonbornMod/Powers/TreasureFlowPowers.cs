@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Localization;
 using DragonbornMod.Core;
 
 namespace DragonbornMod.Powers;
@@ -22,11 +23,22 @@ public sealed class TreasureResonancePower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "crimson_mantle";
 
+    public override LocString Description
+    {
+        get
+        {
+            LocString loc = base.Description;
+            int stacks = Math.Max(1, Amount);
+            loc.Add("Cards", TreasureFlowConfig.ResonanceCardsPerTurn * stacks);
+            return loc;
+        }
+    }
+
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side != CombatSide.Player || !participants.Contains(Owner)) return;
         if (Amount <= 0 || !Owner.IsAlive) return;
-        int count = TreasureFlowConfig.ResonanceCardsPerTurn;
+        int count = TreasureFlowConfig.ResonanceCardsPerTurn * Math.Max(1, Amount);
         if (count <= 0) return;
         var player = Owner.Player;
         if (player == null) return;

@@ -108,7 +108,7 @@ public sealed class TreasureCombatPower : DragonPower
     private bool _obscuraAttackTriggered;
     private bool _obscuraBlockAwarded;
     private bool _parafrightTriggered;
-    private bool _parafrightPendingDraw;
+    private int _parafrightPendingDraw;
     private bool _queenDebuffTriggered;
     private int _nectarTriggers;
     private int _entomancerTriggers;
@@ -145,7 +145,7 @@ public sealed class TreasureCombatPower : DragonPower
 
     public int RuleBonus(TreasureRule rule) => _ruleBonus.TryGetValue(rule, out int v) ? v : 0;
 
-    private int RuleValue(TreasureRule rule, int basePerStack)
+    public int RuleValue(TreasureRule rule, int basePerStack)
         => basePerStack * RuleStacks(rule) + RuleBonus(rule);
 
     public void AddRule(TreasureRule rule, int stacks, int bonus)
@@ -236,7 +236,6 @@ public sealed class TreasureCombatPower : DragonPower
     {
         AddRule(TreasureRule.MysteriousOath, 1, 0);
         _mysteriousOathSource = source;
-        _mysteriousOathExtraStrength = 0;
     }
 
     public void GrantBygoneEffigy()
@@ -304,7 +303,8 @@ public sealed class TreasureCombatPower : DragonPower
         if (HasRule(TreasureRule.DevotedRitual) && !_devotedBurnTriggered && _burnLayersAppliedThisTurn >= 4)
         {
             _devotedBurnTriggered = true;
-            await PowerCmd.Apply<StrengthPower>(ctx, Owner, 1, Owner, card);
+            int strength = Math.Max(1, RuleStacks(TreasureRule.DevotedRitual));
+            await PowerCmd.Apply<StrengthPower>(ctx, Owner, strength, Owner, card);
         }
     }
 
@@ -324,6 +324,7 @@ public sealed class TreasureCombatPower : DragonPower
         {
             _entomancerTriggers++;
             int block = RuleValue(TreasureRule.EntomancerHive, 1);
+            ModEntry.Logger.Info($"hive pheromones block +{block} (stacks={RuleStacks(TreasureRule.EntomancerHive)}, bonus={RuleBonus(TreasureRule.EntomancerHive)}, trigger={_entomancerTriggers}/3, enemy={target.Name})");
             await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
         }
     }
@@ -435,7 +436,7 @@ public sealed class TreasureCombatPower : DragonPower
         {
             _fabricatorTriggered = true;
             if (Owner.Player != null)
-                await CardPileCmd.Draw(choiceContext, 1, Owner.Player);
+                await CardPileCmd.Draw(choiceContext, Math.Max(1, RuleStacks(TreasureRule.FabricatorFlow)), Owner.Player);
         }
 
         // 胧光幻步：第一张攻击牌结算后获得格挡
@@ -447,7 +448,7 @@ public sealed class TreasureCombatPower : DragonPower
         }
 
         // 暗誓骑士：之后每打出一张能力牌额外+1力量，最多额外2次
-        if (card.Type == CardType.Power && HasRule(TreasureRule.MysteriousOath) && card != _mysteriousOathSource && _mysteriousOathExtraStrength < 2)
+        if (card.Type == CardType.Power && HasRule(TreasureRule.MysteriousOath) && card != _mysteriousOathSource && _mysteriousOathExtraStrength < 2 * Math.Max(1, RuleStacks(TreasureRule.MysteriousOath)))
         {
             _mysteriousOathExtraStrength++;
             await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 1, Owner, card);
@@ -471,9 +472,10 @@ public sealed class TreasureCombatPower : DragonPower
         {
             _lagavulinTriggered = true;
             int block = RuleValue(TreasureRule.LagavulinBulwark, 2);
+            ModEntry.Logger.Info($"bulwark block +{block} (stacks={RuleStacks(TreasureRule.LagavulinBulwark)}, bonus={RuleBonus(TreasureRule.LagavulinBulwark)})");
             await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
             if (Owner.Player != null)
-                await CardPileCmd.Draw(ctx, 1, Owner.Player);
+                await CardPileCmd.Draw(ctx, Math.Max(1, RuleStacks(TreasureRule.LagavulinBulwark)), Owner.Player);
         }
     }
 
@@ -502,11 +504,12 @@ public sealed class TreasureCombatPower : DragonPower
             return;
         }
 
-        if (_parafrightPendingDraw)
+        if (_parafrightPendingDraw > 0)
         {
-            _parafrightPendingDraw = false;
+            int pendingDraw = _parafrightPendingDraw;
+            _parafrightPendingDraw = 0;
             if (Owner.Player != null)
-                await CardPileCmd.Draw(choiceContext, 1, Owner.Player);
+                await CardPileCmd.Draw(choiceContext, pendingDraw, Owner.Player);
         }
 
         await ResolveSpinyToadAsync(choiceContext, props, dealer);
@@ -517,22 +520,32 @@ public sealed class TreasureCombatPower : DragonPower
         int bonus = 0;
         if (save == TreasureLethalSave.Axebot)
         {
+            int stacks = Math.Max(1, RuleStacks(TreasureRule.AxebotReboot));
             bonus = RuleBonus(TreasureRule.AxebotReboot);
             ConsumeRuleStack(TreasureRule.AxebotReboot);
             decimal hp = Math.Max(1m, Math.Floor(Owner.MaxHp * 0.15m));
             await CreatureCmd.SetCurrentHp(Owner, hp);
-            await CreatureCmd.GainBlock(Owner, 6 + bonus, ValueProp.Unpowered, null);
-            if (Owner.HasPower<TreasureAxebotRebootPower>())
-                await PowerCmd.Remove<TreasureAxebotRebootPower>(Owner);
+            await CreatureCmd.GainBlock(Owner, 6 * stacks + bonus, ValueProp.Unpowered, null);
+            var marker = Owner.GetPower<TreasureAxebotRebootPower>();
+            if (marker != null)
+            {
+                if (stacks <= 1) await PowerCmd.Remove(marker);
+                else await PowerCmd.Decrement(marker);
+            }
         }
         else if (save == TreasureLethalSave.Exoskeleton)
         {
+            int stacks = Math.Max(1, RuleStacks(TreasureRule.ExoskeletonSave));
             ConsumeRuleStack(TreasureRule.ExoskeletonSave);
             await CreatureCmd.SetCurrentHp(Owner, 1m);
-            if (Owner.HasPower<TreasureExoskeletonSavePower>())
-                await PowerCmd.Remove<TreasureExoskeletonSavePower>(Owner);
+            var marker = Owner.GetPower<TreasureExoskeletonSavePower>();
+            if (marker != null)
+            {
+                if (stacks <= 1) await PowerCmd.Remove(marker);
+                else await PowerCmd.Decrement(marker);
+            }
             if (Owner.Player != null)
-                await CardPileCmd.Draw(ctx, 1, Owner.Player);
+                await CardPileCmd.Draw(ctx, stacks, Owner.Player);
         }
         else if (save == TreasureLethalSave.TestSubject)
         {
@@ -584,8 +597,8 @@ public sealed class TreasureCombatPower : DragonPower
         if (HasRule(TreasureRule.ParafrightIllusion) && !_parafrightTriggered && props.IsPoweredAttack())
         {
             _parafrightTriggered = true;
-            _parafrightPendingDraw = true;
-            decimal reduce = Math.Min(3m, amount);
+            _parafrightPendingDraw = Math.Max(1, RuleStacks(TreasureRule.ParafrightIllusion));
+            decimal reduce = Math.Min((decimal)RuleValue(TreasureRule.ParafrightIllusion, 3), amount);
             await CreatureCmd.GainBlock(Owner, reduce, ValueProp.Unpowered, null);
         }
     }
@@ -626,7 +639,7 @@ public sealed class TreasureCombatPower : DragonPower
         if (card.Type != CardType.Power) return false;
         decimal discount = _nextPowerDiscount;
         if (HasRule(TreasureRule.MagiShield) && PowersPlayedThisTurn == 0)
-            discount += 1;
+            discount += Math.Max(1, RuleStacks(TreasureRule.MagiShield));
         if (discount <= 0) return false;
         modifiedCost = Math.Max(0m, originalCost - discount);
         return true;
@@ -646,7 +659,7 @@ public sealed class TreasureCombatPower : DragonPower
             int block = RuleValue(TreasureRule.KinPriestPrayer, 2);
             await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
             if (Owner.Player != null)
-                await CardPileCmd.Draw(choiceContext, 1, Owner.Player);
+                await CardPileCmd.Draw(choiceContext, Math.Max(1, RuleStacks(TreasureRule.KinPriestPrayer)), Owner.Player);
         }
 
         if (HasRule(TreasureRule.QueenMajesty) && !_queenDebuffTriggered)
@@ -684,8 +697,9 @@ public sealed class TreasureCombatPower : DragonPower
             var enemies = Owner.CombatState.HittableEnemies.Where(e => e.IsAlive).ToList();
             if (enemies.Count > 0)
             {
+                int weakAmount = Math.Max(1, RuleStacks(TreasureRule.LivingFogMiasma));
                 foreach (var e in enemies)
-                    await PowerCmd.Apply<WeakPower>(choiceContext, e, 1, Owner, null);
+                    await PowerCmd.Apply<WeakPower>(choiceContext, e, weakAmount, Owner, null);
                 if (PowersPlayedThisTurn > 0)
                 {
                     var burnTargets = Owner.CombatState.HittableEnemies.Where(e => e.IsAlive).ToList();
@@ -756,12 +770,13 @@ public sealed class TreasureCombatPower : DragonPower
 
         if (_bygoneActive || HasRule(TreasureRule.BygoneEffigy))
         {
+            int bygoneStacks = Math.Max(1, RuleStacks(TreasureRule.BygoneEffigy));
             _bygoneActive = false;
             RemoveRule(TreasureRule.BygoneEffigy);
             if (Owner.HasPower<TreasureBygoneEffigyPower>())
                 await PowerCmd.Remove<TreasureBygoneEffigyPower>(Owner);
-            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 2, Owner, null);
-            await CardPileCmd.Draw(choiceContext, 1, player);
+            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 2 * bygoneStacks, Owner, null);
+            await CardPileCmd.Draw(choiceContext, bygoneStacks, player);
         }
 
         if (_bonusDrawNextTurn > 0)
@@ -772,10 +787,10 @@ public sealed class TreasureCombatPower : DragonPower
         }
 
         if (HasRule(TreasureRule.CalcifiedRitual))
-            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 1, Owner, null);
+            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Math.Max(1, RuleStacks(TreasureRule.CalcifiedRitual)), Owner, null);
 
         if (HasRule(TreasureRule.MechaKnightForge))
-            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, 1, Owner, null);
+            await PowerCmd.Apply<StrengthPower>(choiceContext, Owner, Math.Max(1, RuleStacks(TreasureRule.MechaKnightForge)), Owner, null);
 
         if (HasRule(TreasureRule.FabricatorFlow))
         {
@@ -793,7 +808,7 @@ public sealed class TreasureCombatPower : DragonPower
         {
             int block = RuleValue(TreasureRule.QueenMajesty, 2);
             await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
-            await CardPileCmd.Draw(choiceContext, 1, player);
+            await CardPileCmd.Draw(choiceContext, Math.Max(1, RuleStacks(TreasureRule.QueenMajesty)), player);
         }
     }
 
@@ -834,7 +849,7 @@ public sealed class TreasureCombatPower : DragonPower
         _obscuraAttackTriggered = false;
         _obscuraBlockAwarded = false;
         _parafrightTriggered = false;
-        _parafrightPendingDraw = false;
+        _parafrightPendingDraw = 0;
         _queenDebuffTriggered = false;
         _nectarTriggers = 0;
         _entomancerTriggers = 0;

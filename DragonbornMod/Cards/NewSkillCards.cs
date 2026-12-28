@@ -245,7 +245,8 @@ public sealed class DragonbornBlazingBarrier : DragonCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var me = base.Owner.Creature;
-        await CreatureCmd.GainBlock(me, base.DynamicVars.Block, cardPlay);
+        decimal gained = await CreatureCmd.GainBlock(me, base.DynamicVars.Block, cardPlay);
+        ModEntry.Logger.Info($"blazing barrier block gained={gained} (base={base.DynamicVars.Block.BaseValue})");
         int layers = base.DynamicVars["DragonBurnPower"].IntValue;
         foreach (var e in base.CombatState!.HittableEnemies.ToList())
         {

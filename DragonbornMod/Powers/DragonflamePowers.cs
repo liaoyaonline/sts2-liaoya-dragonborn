@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -229,6 +230,18 @@ public sealed class AscensionRiteStageOnePower : DragonPower
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "demon_form";
+
+    public override LocString Description
+    {
+        get
+        {
+            LocString loc = base.Description;
+            int stacks = Math.Max(1, Amount);
+            loc.Add("Draw", DragonflameConfig.AscensionStage1Draw * stacks);
+            loc.Add("Discount", DragonflameConfig.AscensionStage1Discount * stacks);
+            return loc;
+        }
+    }
 
     public override decimal ModifyHandDraw(Player player, decimal count)
     {

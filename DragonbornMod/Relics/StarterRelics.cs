@@ -1,4 +1,5 @@
-﻿using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -6,6 +7,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using DragonbornMod.Cards;
 using DragonbornMod.Core;
 using DragonbornMod.Powers;
@@ -20,12 +23,19 @@ public sealed class DragonbornBloodAmulet : DragonRelic
     public override RelicRarity Rarity => RelicRarity.Starter;
     private bool _triggeredThisTurn;
 
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new PowerVar<DragonEnergyPower>(1m),
+        new DynamicVar("FirstCardEnergy", 1m)
+    };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy };
+
     public override async Task BeforeCombatStart()
     {
         _triggeredThisTurn = false;
         await TreasureCombatPower.EnsureAsync(DragonbornRules.Ctx(), base.Owner.Creature);
         Flash();
-        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 1, base.Owner.Creature);
+        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, DynamicVars["DragonEnergyPower"].IntValue, base.Owner.Creature);
     }
 
     public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
@@ -40,7 +50,7 @@ public sealed class DragonbornBloodAmulet : DragonRelic
         if (cardPlay.Card is not DragonCard dc || dc.Labels == DragonLabel.None) return;
         _triggeredThisTurn = true;
         Flash();
-        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 1, base.Owner.Creature, cardPlay.Card);
+        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, DynamicVars["FirstCardEnergy"].IntValue, base.Owner.Creature, cardPlay.Card);
     }
 }
 
@@ -52,12 +62,21 @@ public sealed class DragonbornAncientDragonSoul : DragonRelic
     public override RelicRarity Rarity => RelicRarity.Ancient;
     private int _triggeredThisTurn;
 
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new PowerVar<DragonEnergyPower>(2m),
+        new DynamicVar("TurnCards", 2m),
+        new DynamicVar("CardEnergy", 1m),
+        new DynamicVar("ThresholdReduce", 2m)
+    };
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy };
+
     public override async Task BeforeCombatStart()
     {
         _triggeredThisTurn = 0;
         await TreasureCombatPower.EnsureAsync(DragonbornRules.Ctx(), base.Owner.Creature);
         Flash();
-        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 2, base.Owner.Creature);
+        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, DynamicVars["DragonEnergyPower"].IntValue, base.Owner.Creature);
     }
 
     public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
@@ -68,10 +87,10 @@ public sealed class DragonbornAncientDragonSoul : DragonRelic
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (_triggeredThisTurn >= 2 || cardPlay.Player != base.Owner) return;
+        if (_triggeredThisTurn >= DynamicVars["TurnCards"].IntValue || cardPlay.Player != base.Owner) return;
         if (cardPlay.Card is not DragonCard dc || dc.Labels == DragonLabel.None) return;
         _triggeredThisTurn++;
         Flash();
-        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, 1, base.Owner.Creature, cardPlay.Card);
+        await DragonbornRules.GainEnergyAsync(base.Owner.Creature, DynamicVars["CardEnergy"].IntValue, base.Owner.Creature, cardPlay.Card);
     }
 }

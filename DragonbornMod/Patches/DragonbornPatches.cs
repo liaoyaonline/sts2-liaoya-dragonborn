@@ -84,12 +84,6 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconTexturePrefix)));
         SafePatch(harmony, GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.BigIcon)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconTexturePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.Icon)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.IconOutline)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconOutlinePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(RelicModel), nameof(RelicModel.BigIcon)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.SetAnimationTrigger)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureTriggerPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.StartDeathAnim)),
@@ -110,14 +104,6 @@ public static class DragonbornPatches
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterSelectBgPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCharacterSelectScreen), "DoRandomCharacterChange"),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CharacterSelectRandomBgPostfix)));
-
-        // ---- 药水图标 ----
-        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.Image)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionImagePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.Outline)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionOutlinePrefix)));
-        SafePatch(harmony, GetPropertyGetter(typeof(PotionModel), nameof(PotionModel.LargeImage)),
-            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PotionImagePrefix)));
 
         // ---- 怪物意图显示（飞行时显示全额伤害 + 括号减半后伤害） ----
         SafePatch(harmony, AccessTools.Method(typeof(AttackIntent), nameof(AttackIntent.GetSingleDamage)),
@@ -422,34 +408,6 @@ public static class DragonbornPatches
         if (art != null)
         {
             var tex = DragonArt.Load("cards/" + art);
-            if (tex != null)
-            {
-                __result = tex;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static bool PotionImagePrefix(PotionModel __instance, ref Texture2D __result)
-    {
-        if (__instance is DragonPotion)
-        {
-            var tex = DragonArt.Load("potions/" + __instance.Id.Entry.ToLowerInvariant());
-            if (tex != null)
-            {
-                __result = tex;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static bool PotionOutlinePrefix(PotionModel __instance, ref Texture2D __result)
-    {
-        if (__instance is DragonPotion)
-        {
-            var tex = DragonArt.Load("potions/" + __instance.Id.Entry.ToLowerInvariant() + "_outline");
             if (tex != null)
             {
                 __result = tex;
@@ -923,37 +881,6 @@ public static class DragonbornPatches
                 }
             }
             var tex = DragonArt.Load("powers/" + __instance.Id.Entry.ToLowerInvariant());
-            if (tex != null)
-            {
-                __result = tex;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// 龙裔能力 → 原版 power_atlas 图标 ID 映射（仅在效果与原版能力一致/高度相似时使用）。
-    /// </summary>
-    private static bool RelicIconPrefix(RelicModel __instance, ref Texture2D __result)
-    {
-        if (__instance is DragonRelic)
-        {
-            var tex = DragonArt.Load("relics/" + __instance.Id.Entry.ToLowerInvariant());
-            if (tex != null)
-            {
-                __result = tex;
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static bool RelicIconOutlinePrefix(RelicModel __instance, ref Texture2D __result)
-    {
-        if (__instance is DragonRelic)
-        {
-            var tex = DragonArt.Load("relics/" + __instance.Id.Entry.ToLowerInvariant() + "_outline");
             if (tex != null)
             {
                 __result = tex;
