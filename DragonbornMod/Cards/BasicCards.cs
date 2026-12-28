@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -13,8 +13,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>攻击：1费 6（8）伤。[打击]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_CLAW_STRIKE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornClawStrike : DragonCard
 {
     public override string ArtFile => "claw";
@@ -28,7 +28,13 @@ public sealed class DragonbornClawStrike : DragonCard
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+            .WithAttackerAnim(DragonbornVisuals.ClawStrikeTrigger, Owner.Character.AttackAnimDelay)
+            .BeforeDamage(() =>
+            {
+                DragonbornFireClaw.PlayOnTarget(cardPlay.Target, Owner?.Creature);
+                return Task.CompletedTask;
+            })
+            .Execute(choiceContext);
         await ApplyStageBurnOnHitAsync(cardPlay.Target);
     }
 
@@ -36,8 +42,8 @@ public sealed class DragonbornClawStrike : DragonCard
 }
 
 /// <summary>防御：1费 5（8）格挡。[防御]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_DEFEND")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornScaleDefend : DragonCard
 {
     public override string ArtFile => "scales";
@@ -57,8 +63,8 @@ public sealed class DragonbornScaleDefend : DragonCard
 }
 
 /// <summary>龙息：1费 5（7）伤，施加 2（3）层灼烧。[龙焰][灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BREATH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -75,10 +81,16 @@ public sealed class DragonbornBreath : DragonCard
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
-        await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        var target = cardPlay.Target ?? throw new ArgumentNullException(nameof(cardPlay.Target));
+        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(target)
+            .WithAttackerAnim(DragonbornVisuals.BreathCardTrigger, Owner.Character.AttackAnimDelay)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .BeforeDamage(() =>
+            {
+                DragonbornVisuals.PlayBreathCardImpact(target);
+                return Task.CompletedTask;
+            }).Execute(choiceContext);
+        await ApplyBurnFromCardAsync(target, base.DynamicVars["DragonBurnPower"].IntValue);
         await ApplyStageBurnOnHitAsync(cardPlay.Target);
         await MarkBurnCardPlayedAsync();
     }
@@ -91,8 +103,8 @@ public sealed class DragonbornBreath : DragonCard
 }
 
 /// <summary>凝神蓄能：1费 获得 3（4）点龙裔能量；若已变身，下回合获得 2 点能量。[蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_GATHER_ENERGY")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornGatherEnergy : DragonCard
 {
     public override string ArtFile => "energy";
