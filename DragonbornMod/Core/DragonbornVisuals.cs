@@ -36,6 +36,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private Marker2D? _intent;
     private Marker2D? _center;
     private Tween? _idleTween;
+    private DragonbornClipPlayer? _clipPlayer;
     private int _stage = -1;
     private long _lastVoiceMsec = -1;
     private long _lastBlockFxMsec = -1;
@@ -43,6 +44,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     public override void _Ready()
     {
         BuildNodes();
+        _clipPlayer = DragonbornClipPlayer.TryCreate(this, _rig0, _rig1, _rig2);
         base._Ready();
         TreeExiting += CancelTransition;
 
@@ -162,11 +164,30 @@ public partial class DragonbornVisuals : NCreatureVisuals
             _bounds.Position = new Vector2(-boundsW / 2f, -boundsH - lift);
             _bounds.Size = new Vector2(boundsW, boundsH);
         }
-        RefreshCreatureBounds();
+        RefreshCreatureBounds(stage == 2);
         StartIdle();
     }
 
-    private void RefreshCreatureBounds()
+    private static readonly System.Reflection.FieldInfo? BlockTweenField = AccessTools.Field(typeof(NHealthBar), "_blockTween");
+    private static readonly System.Reflection.FieldInfo? BlockHomeField = AccessTools.Field(typeof(NHealthBar), "_originalBlockPosition");
+
+    private static void SettleBlockBeforeDragonResize(NCreature creature)
+    {
+        var bar = creature.GetNodeOrNull<NCreatureStateDisplay>("%HealthBar")?.GetNodeOrNull<NHealthBar>("%HealthBar");
+        if (bar == null || BlockTweenField?.GetValue(bar) is not Tween tween ||
+            !GodotObject.IsInstanceValid(tween) || !tween.IsRunning() ||
+            BlockHomeField?.GetValue(bar) is not Vector2 home ||
+            bar.GetNodeOrNull<Control>("%BlockContainer") is not { } shield) return;
+
+        // The live tween writes both axes towards the old bounds. Settle before the game records the new home.
+        tween.Kill();
+        shield.Position = home;
+        Color color = shield.Modulate;
+        color.A = 1f;
+        shield.Modulate = color;
+    }
+
+    private void RefreshCreatureBounds(bool enteringRedDragon)
     {
         if (!_boundsReady) return;
         try
@@ -178,6 +199,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 ModEntry.Logger.Warn("NCreature.UpdateBounds not found");
                 return;
             }
+            if (enteringRedDragon) SettleBlockBeforeDragonResize(creature);
             update.Invoke(creature, new object[] { this });
         }
         catch (Exception e)
@@ -191,6 +213,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
         if (_root == null) return;
         _idleTween?.Kill();
         _root.Position = Vector2.Zero;
+        if (_clipPlayer != null && _transitionTween == null && _clipPlayer.Current != DragonbornClipPlayer.Dead)
+            _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
         if (_rigActive) return; // 第二形态骨骼立绘自带悬浮呼吸动画
         _idleTween = _root.CreateTween().SetLoops();
         float dy = _stage >= 1 ? 14f : 5f;
@@ -215,45 +239,84 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 var stage = ResolveActionStage("Attack");
                 if (stage.HasValue)
                 {
-                    if (clawCard) PlayClawCard(stage.Value);
+                    if (clawCard)
+                    {
+                        _clipPlayer?.Play(DragonbornClipPlayer.Claw);
+                        PlayClawCard(stage.Value);
+                    }
+                    else if (breathCard)
+                    {
+                        _clipPlayer?.Play(DragonbornClipPlayer.Breath);
+                        PlayStageAttackFx(stage.Value, showGroundFire: false);
+                        _activeRig?.PulseMouthGlow(0.9f);
+                        if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
+                    }
                     else
                     {
-                        PlayStageAttackFx(stage.Value, showGroundFire: !breathCard);
-                        _activeRig?.PlayAction(DragonRigAction.Attack);
+                        _clipPlayer?.Play(DragonbornClipPlayer.Attack);
+                        PlayStageAttackFx(stage.Value, showGroundFire: true);
+                        if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
                     }
                     PlayVoiceLine(attack: true);
                 }
-                PlayAttackDash();
+                if (_clipPlayer == null) PlayAttackDash();
                 return;
             }
 
             switch (trigger)
             {
+                case "Idle":
+                {
+                    if (_clipPlayer != null)
+                    {
+                        if (_transitionTween == null) _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
+                    }
+                    else if (_rigActive) _activeRig?.ResetPose();
+                    break;
+                }
                 case "Cast":
                 case "PowerUp":
                 {
-                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Cast);
-                    var tw = _root.CreateTween();
-                    tw.TweenProperty(_root, "scale", new Vector2(1.12f, 1.12f), 0.12).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                    tw.TweenProperty(_root, "scale", Vector2.One, 0.22).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
+                    string clip = trigger == "Cast" ? DragonbornClipPlayer.Cast : DragonbornClipPlayer.PowerUp;
+                    if (_clipPlayer != null) _clipPlayer.PlayIfNotCurrent(clip);
+                    else
+                    {
+                        if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Cast);
+                        var tw = _root.CreateTween();
+                        tw.TweenProperty(_root, "scale", new Vector2(1.12f, 1.12f), 0.12).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
+                        tw.TweenProperty(_root, "scale", Vector2.One, 0.22).SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.InOut);
+                    }
                     break;
                 }
                 case "Hit":
                 case "Hurt":
                 {
-                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Hurt);
-                    var tw = _root.CreateTween();
-                    tw.TweenProperty(_root, "position:x", -14f, 0.06);
-                    tw.TweenProperty(_root, "position:x", 0f, 0.14);
+                    if (_clipPlayer != null) _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Hit);
+                    else
+                    {
+                        if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Hurt);
+                        var tw = _root.CreateTween();
+                        tw.TweenProperty(_root, "position:x", -14f, 0.06);
+                        tw.TweenProperty(_root, "position:x", 0f, 0.14);
+                    }
                     break;
                 }
                 case "Dead":
                 {
-                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Death);
-                    var tw = _root.CreateTween();
-                    tw.SetParallel(true);
-                    tw.TweenProperty(_root, "modulate:a", 0f, 0.45);
-                    tw.TweenProperty(_root, "rotation_degrees", -18f, 0.45);
+                    if (_clipPlayer != null) _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Dead);
+                    else
+                    {
+                        if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Death);
+                        var tw = _root.CreateTween();
+                        tw.SetParallel(true);
+                        tw.TweenProperty(_root, "modulate:a", 0f, 0.45);
+                        tw.TweenProperty(_root, "rotation_degrees", -18f, 0.45);
+                    }
+                    break;
+                }
+                case "Revive":
+                {
+                    if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Revive);
                     break;
                 }
             }
@@ -277,7 +340,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
             _lastBlockFxMsec = now;
             PlayStageBlockFx(stage.Value);
             PlayVoiceLine(attack: false);
-            if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
+            if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
+            else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
         }
         catch (Exception e)
         {
@@ -329,7 +393,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
 
     private void PlayClawCard(int stage)
     {
-        _activeRig?.PlayAction(stage == 0 ? DragonRigAction.Attack : DragonRigAction.Claw);
+        if (_clipPlayer == null)
+            _activeRig?.PlayAction(stage == 0 ? DragonRigAction.Attack : DragonRigAction.Claw);
         double strikeAt = stage switch
         {
             2 => DragonbornRigConfigs.DragonClawFxAt,
@@ -445,14 +510,29 @@ public partial class DragonbornVisuals : NCreatureVisuals
             Name = "DragonFireBreath",
             Heavy = heavy,
             DirectionDeg = heavy ? 4f : -2f,
-            Length = heavy ? 390f : 270f,
+            // 第二、第三形态射程整体 ×1.5：火舌主干与飞散火团/火星同步延长，时长与密度不变
+            Length = (heavy ? 390f : 270f) * 1.5f,
             EmitTime = heavy ? 0.55 : 0.42,
             TotalTime = heavy ? 1.05 : 0.88,
+            ParticleSpeedScale = 1.5f,
             Position = mouth,
-            ZIndex = 12
+            ZIndex = 12,
+            // 只跟随嘴部位置；喷射方向仍是固定的 DirectionDeg，已喷出的粒子由特效内部留在世界原位
+            FollowMouth = () => BreathMouthGlobal(stage),
         };
         _root.AddChild(fx);
         ModEntry.Logger.Info($"fire breath fx spawned: stage {stage}, heavy={heavy}, mouth=({mouth.X:0.#},{mouth.Y:0.#})");
+    }
+
+    /// <summary>当前帧嘴部的全局坐标：优先取骨骼头部锚点（随呼吸/攻击动画与前冲移动），回退到贴图换算位置。</summary>
+    private Vector2 BreathMouthGlobal(int stage)
+    {
+        Vector2 source = stage >= 2 ? new Vector2(528f, 122f) : new Vector2(388f, 247f);
+        if (_activeRig != null && _activeRig.PartsOk)
+        {
+            if (_activeRig.BoneAnchorGlobal("head", source) is { } anchor) return anchor;
+        }
+        return _root != null ? _root.ToGlobal(MouthPosition(stage)) : source;
     }
 
     private void PlayGroundBurn(Vector2 mouth)

@@ -21,6 +21,7 @@ public sealed class Dragonborn : CustomCharacterModel
     public override CharacterGender Gender => CharacterGender.Masculine;
     public override Color NameColor => new Color("E0483C");
     public override int StartingHp => 75;
+    public override float DeathAnimTime => 1.15f;
 
     public override CardPoolModel CardPool => ModelDb.CardPool<DragonbornCardPool>();
     public override RelicPoolModel RelicPool => ModelDb.RelicPool<DragonbornRelicPool>();
