@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using Godot;
+using Godot.Bridge;
+using Godot.NativeInterop;
 
 namespace DragonbornMod.Core;
 
@@ -17,6 +20,38 @@ public partial class DragonbornFxCanvas : Node2D
     public void DrawSoft(Texture2D tex, Vector2 pos, float rx, float ry, Color color)
     {
         DrawTextureRect(tex, new Rect2(pos.X - rx, pos.Y - ry, rx * 2f, ry * 2f), false, color);
+    }
+
+    // ================= 手写 Godot 源生成器等价的绑定（工程无 Godot.NET.Sdk / 源生成器） =================
+    // 直接继承 Node2D：不写这份绑定，引擎不会回调虚方法（_Ready/_Process/_Draw 等），节点会“逻辑在跑但画面全空”。
+
+    public new class MethodName : Node2D.MethodName
+    {
+        public new static readonly StringName _Draw = "_Draw";
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    internal static List<MethodInfo> GetGodotMethodList()
+    {
+        List<MethodInfo> list = new List<MethodInfo>(1);
+        list.Add(new MethodInfo(MethodName._Draw,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, null, null));
+        return list;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool InvokeGodotClassMethod(in godot_string_name method, NativeVariantPtrArgs args, out godot_variant ret)
+    {
+        if (method == MethodName._Draw && args.Count == 0) { _Draw(); ret = default; return true; }
+        return base.InvokeGodotClassMethod(in method, args, out ret);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool HasGodotClassMethod(in godot_string_name method)
+    {
+        if (method == MethodName._Draw) return true;
+        return base.HasGodotClassMethod(in method);
     }
 }
 
@@ -76,6 +111,8 @@ public partial class DragonbornFireBreath : Node2D
     public float Length = 260f;
     public double EmitTime = 0.42;
     public double TotalTime = 0.9;
+    public Func<Vector2?>? FollowMouth;
+    public float ParticleSpeedScale = 1f;
 
     private sealed class Puff
     {
@@ -106,6 +143,24 @@ public partial class DragonbornFireBreath : Node2D
     {
         float dt = (float)Math.Min(delta, 0.05);
         _time += dt;
+
+        if (FollowMouth != null && _time < EmitTime + 0.16)
+        {
+            if (FollowMouth() is { } worldMouth)
+            {
+                Vector2 offset = ToLocal(worldMouth);
+                GlobalPosition = worldMouth;
+                // Keep particles that have already left the mouth anchored in the fight.
+                foreach (var p in _puffs) p.Pos -= offset;
+                foreach (var p in _embers) p.Pos -= offset;
+                foreach (var p in _smoke) p.Pos -= offset;
+            }
+            else
+            {
+                EmitTime = Math.Min(EmitTime, _time);
+                FollowMouth = null;
+            }
+        }
 
         if (_time < EmitTime)
         {
@@ -199,7 +254,7 @@ public partial class DragonbornFireBreath : Node2D
         return new Puff
         {
             Pos = dir * _rng.RandfRange(4f, 18f) + new Vector2(0f, _rng.RandfRange(-6f, 6f)),
-            Vel = dir * sp,
+            Vel = dir * (sp * ParticleSpeedScale),
             Life = _rng.RandfRange(Heavy ? 0.50f : 0.40f, Heavy ? 0.86f : 0.68f),
             Radius = _rng.RandfRange(Heavy ? 10f : 7f, Heavy ? 20f : 14f),
             Seed = _rng.Randf(),
@@ -220,7 +275,7 @@ public partial class DragonbornFireBreath : Node2D
             _embers.Add(new Puff
             {
                 Pos = dir * _rng.RandfRange(4f, 26f) + new Vector2(0f, _rng.RandfRange(-8f, 8f)),
-                Vel = dir * sp,
+                Vel = dir * (sp * ParticleSpeedScale),
                 Life = _rng.RandfRange(0.45f, 1.15f),
                 Radius = _rng.RandfRange(1.4f, 3.4f),
                 Seed = _rng.Randf()
@@ -333,6 +388,53 @@ public partial class DragonbornFireBreath : Node2D
             col.A = a;
             _smokeLayer.DrawSoft(_tex, s.Pos, r, r, col);
         }
+    }
+
+    // ================= 手写 Godot 源生成器等价的绑定（工程无 Godot.NET.Sdk / 源生成器） =================
+    // 直接继承 Node2D：不写这份绑定，引擎不会回调虚方法（_Ready/_Process/_Draw 等），节点会“逻辑在跑但画面全空”。
+
+    public new class MethodName : Node2D.MethodName
+    {
+        public new static readonly StringName _Ready = "_Ready";
+        public new static readonly StringName _Process = "_Process";
+        public new static readonly StringName _Draw = "_Draw";
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    internal static List<MethodInfo> GetGodotMethodList()
+    {
+        List<MethodInfo> list = new List<MethodInfo>(3);
+        list.Add(new MethodInfo(MethodName._Ready,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, null, null));
+        list.Add(new MethodInfo(MethodName._Process,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, new List<PropertyInfo>
+            {
+                new PropertyInfo(Variant.Type.Float, "delta", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false)
+            }, null));
+        list.Add(new MethodInfo(MethodName._Draw,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, null, null));
+        return list;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool InvokeGodotClassMethod(in godot_string_name method, NativeVariantPtrArgs args, out godot_variant ret)
+    {
+        if (method == MethodName._Ready && args.Count == 0) { _Ready(); ret = default; return true; }
+        if (method == MethodName._Process && args.Count == 1) { _Process(VariantUtils.ConvertTo<double>(in args[0])); ret = default; return true; }
+        if (method == MethodName._Draw && args.Count == 0) { _Draw(); ret = default; return true; }
+        return base.InvokeGodotClassMethod(in method, args, out ret);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool HasGodotClassMethod(in godot_string_name method)
+    {
+        if (method == MethodName._Ready) return true;
+        if (method == MethodName._Process) return true;
+        if (method == MethodName._Draw) return true;
+        return base.HasGodotClassMethod(in method);
     }
 }
 
@@ -509,5 +611,52 @@ public partial class DragonbornGroundFire : Node2D
         float a = 0.34f * (0.35f + 0.65f * fade);
         _darkLayer.DrawSoft(_tex, new Vector2(0f, 0f), RadiusX * 0.95f, 17f, new Color(0.09f, 0.04f, 0.03f, a));
         _darkLayer.DrawSoft(_tex, new Vector2(0f, 0f), RadiusX * 0.62f, 10f, new Color(0.03f, 0.01f, 0.01f, a * 0.9f));
+    }
+
+    // ================= 手写 Godot 源生成器等价的绑定（工程无 Godot.NET.Sdk / 源生成器） =================
+    // 直接继承 Node2D：不写这份绑定，引擎不会回调虚方法（_Ready/_Process/_Draw 等），节点会“逻辑在跑但画面全空”。
+
+    public new class MethodName : Node2D.MethodName
+    {
+        public new static readonly StringName _Ready = "_Ready";
+        public new static readonly StringName _Process = "_Process";
+        public new static readonly StringName _Draw = "_Draw";
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    internal static List<MethodInfo> GetGodotMethodList()
+    {
+        List<MethodInfo> list = new List<MethodInfo>(3);
+        list.Add(new MethodInfo(MethodName._Ready,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, null, null));
+        list.Add(new MethodInfo(MethodName._Process,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, new List<PropertyInfo>
+            {
+                new PropertyInfo(Variant.Type.Float, "delta", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false)
+            }, null));
+        list.Add(new MethodInfo(MethodName._Draw,
+            new PropertyInfo(Variant.Type.Nil, "", PropertyHint.None, "", PropertyUsageFlags.Default, exported: false),
+            MethodFlags.Normal, null, null));
+        return list;
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool InvokeGodotClassMethod(in godot_string_name method, NativeVariantPtrArgs args, out godot_variant ret)
+    {
+        if (method == MethodName._Ready && args.Count == 0) { _Ready(); ret = default; return true; }
+        if (method == MethodName._Process && args.Count == 1) { _Process(VariantUtils.ConvertTo<double>(in args[0])); ret = default; return true; }
+        if (method == MethodName._Draw && args.Count == 0) { _Draw(); ret = default; return true; }
+        return base.InvokeGodotClassMethod(in method, args, out ret);
+    }
+
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    protected override bool HasGodotClassMethod(in godot_string_name method)
+    {
+        if (method == MethodName._Ready) return true;
+        if (method == MethodName._Process) return true;
+        if (method == MethodName._Draw) return true;
+        return base.HasGodotClassMethod(in method);
     }
 }

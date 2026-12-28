@@ -11,6 +11,9 @@ public static class DragonbornRigConfigs
 
     public static readonly RigConfig Stage2 = BuildStage2();
 
+    internal const float HybridClawFxAt = 0.120f;
+    internal const float DragonClawFxAt = 0.140f;
+
     private static RigConfig BuildStage0()
     {
         return new RigConfig
@@ -125,6 +128,12 @@ public static class DragonbornRigConfigs
             HasFlame = true, FlameAmpX = 1.5f, FlameFreqX = 3.1f, FlameAmpY = 3.5f, FlameFreqY = 4.6f, FlameBobCouple = 1.2f, FlameRotAmp = 4.0f, FlameRotFreq = 5.3f, FlameScaleAmp = 0.0f, FlameScaleFreq = 0.0f,
             Actions = new Dictionary<DragonRigAction, RigActionDef>
             {
+                [DragonRigAction.Claw] = new RigActionDef
+                {
+                    T1 = 0.073f, T2 = 0.161f, Dur = 0.38f,
+                    A = new() { ["torso"] = 5f, ["arm_r"] = 21f, ["arm_l"] = -12f, ["wing_l"] = -5f, ["wing_r"] = 7f },
+                    B = new() { ["torso"] = -9f, ["arm_r"] = -61f, ["arm_l"] = 18f, ["head"] = 9f, ["wing_l"] = 12f, ["wing_r"] = -12f, ["tail_0"] = -7f },
+                },
                 [DragonRigAction.Attack] = new RigActionDef
                 {
                     T1 = 0.18f, T2 = 0.3f, Dur = 0.62f,
@@ -202,6 +211,12 @@ public static class DragonbornRigConfigs
             BobBone = "body", BobAmp = 3.0f, BobPeriod = 3.0f,
             Actions = new Dictionary<DragonRigAction, RigActionDef>
             {
+                [DragonRigAction.Claw] = new RigActionDef
+                {
+                    T1 = 0.091f, T2 = 0.177f, Dur = 0.51f,
+                    A = new() { ["torso"] = -5f, ["fore_r"] = 22f, ["fore_l"] = -8f, ["wing_r"] = 9f, ["neck"] = 7f },
+                    B = new() { ["torso"] = 9f, ["fore_r"] = -70f, ["fore_l"] = 16f, ["wing_r"] = -19f, ["wing_l"] = 14f, ["neck"] = -10f, ["hind_r"] = -4f, ["tail_0"] = -8f },
+                },
                 [DragonRigAction.Attack] = new RigActionDef
                 {
                     T1 = 0.2f, T2 = 0.34f, Dur = 0.68f,

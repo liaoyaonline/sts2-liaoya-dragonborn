@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Helpers;
@@ -20,7 +22,47 @@ public static class DragonbornVoice
     public const string AttackLine = "去死吧，虫子！！！";
     public const string DefenseLine = "你们的伤害不值一提！！";
 
+    private sealed class SubtitleState
+    {
+        public int LandingCount;
+        public readonly List<Control> CardBubbles = new();
+    }
+
+    private static readonly ConditionalWeakTable<Creature, SubtitleState> Subtitles = new();
+
+    private static SubtitleState StateFor(Creature speaker) => Subtitles.GetValue(speaker, static _ => new SubtitleState());
+
     public static double MinIntervalSeconds => DragonbornSettings.MinIntervalSeconds;
+
+    internal static void BeginLanding(Creature speaker)
+    {
+        var state = StateFor(speaker);
+        state.LandingCount++;
+        foreach (var bubble in state.CardBubbles)
+        {
+            if (!GodotObject.IsInstanceValid(bubble)) continue;
+            // Hide synchronously; QueueFree alone still permits a frame of overlapping speech.
+            bubble.Hide();
+            if (!bubble.IsQueuedForDeletion()) bubble.QueueFree();
+        }
+        state.CardBubbles.Clear();
+    }
+
+    internal static void EndLanding(Creature speaker)
+    {
+        if (Subtitles.TryGetValue(speaker, out var state) && state.LandingCount > 0) state.LandingCount--;
+    }
+
+    internal static void ShowCardBubble(Creature speaker, Func<Control?> create)
+    {
+        if (NCombatRoom.Instance?.CombatVfxContainer is not { } host || !host.IsInsideTree()) return;
+        var state = StateFor(speaker);
+        if (state.LandingCount != 0) return;
+        if (create() is not { } bubble) return;
+        state.CardBubbles.RemoveAll(b => !GodotObject.IsInstanceValid(b) || b.IsQueuedForDeletion());
+        state.CardBubbles.Add(bubble);
+        host.AddChildSafely(bubble);
+    }
 
     private static string? ModDirectory()
     {
@@ -45,17 +87,8 @@ public static class DragonbornVoice
         {
             try
             {
-                var bubble = NSpeechBubbleVfx.Create(text, speaker, 2.2, VfxColor.Red);
-                if (bubble != null)
-                {
-                    NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(bubble);
-                }
-                else
-                {
-                    var fallback = NThoughtBubbleVfx.Create(text, speaker, 2.2);
-                    if (fallback != null)
-                        NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(fallback);
-                }
+                ShowCardBubble(speaker, () => (Control?)NSpeechBubbleVfx.Create(text, speaker, 2.2, VfxColor.Red)
+                    ?? NThoughtBubbleVfx.Create(text, speaker, 2.2));
             }
             catch (Exception e)
             {

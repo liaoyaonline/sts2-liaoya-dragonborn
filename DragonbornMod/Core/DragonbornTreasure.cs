@@ -649,9 +649,7 @@ public sealed class DragonbornTreasure
             string text = new LocString("card_keywords", locKey).GetFormattedText();
             ModEntry.Logger.Info("treasure draw failed: " + text);
             if (me == null || !me.IsAlive) return;
-            var bubble = NThoughtBubbleVfx.Create(text, me, 2.0);
-            if (bubble == null) return;
-            NCombatRoom.Instance?.CombatVfxContainer.AddChildSafely(bubble);
+            DragonbornVoice.ShowCardBubble(me, () => NThoughtBubbleVfx.Create(text, me, 2.0));
         }
         catch (Exception e)
         {

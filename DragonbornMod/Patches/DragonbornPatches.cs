@@ -66,6 +66,10 @@ public static class DragonbornPatches
         // ---- 龙裔单人模式 A1-A10 难度选择 ----
         PatchDragonbornAscension(harmony);
 
+        // 角色资源路径改由 BaseLib CustomCharacterModel 的 Custom* 覆盖提供；此处只补 BaseLib 未覆盖的 PowerUpSfx
+        SafePatch(harmony, TryGetPropertyGetter(typeof(CharacterModel), "PowerUpSfx"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerUpSfxPrefix)));
+
         harmony.Patch(GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.RunWonAchievement)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RunWonPrefix)));
 
@@ -88,6 +92,10 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.SetAnimationTrigger)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureTriggerPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.StartDeathAnim)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureDeathVisualPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.StartReviveAnim)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureReviveVisualPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(Creature), nameof(Creature.GainBlockInternal)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureGainBlockPostfix)));
         SafePatch(harmony, GetPropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
@@ -219,6 +227,13 @@ public static class DragonbornPatches
         return prop?.GetGetMethod(true);
     }
 
+    private static bool PowerUpSfxPrefix(CharacterModel __instance, ref string __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        __result = "event:/sfx/characters/ironclad/ironclad_cast";
+        return false;
+    }
+
     private static bool RunWonPrefix(CharacterModel __instance, ref Achievement __result)
     {
         if (__instance is not Dragonborn) return true;
@@ -255,6 +270,31 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             ModEntry.Logger.Warn("creature trigger fx failed: " + e.Message);
+        }
+    }
+
+    private static void CreatureDeathVisualPostfix(NCreature __instance)
+    {
+        try
+        {
+            if (__instance.Visuals is DragonbornVisuals visuals) visuals.OnTransformOwnerDeath();
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("could not cancel transform on death: " + e.Message);
+        }
+    }
+
+    private static void CreatureReviveVisualPostfix(NCreature __instance)
+    {
+        try
+        {
+            if (__instance.Visuals is DragonbornVisuals visuals)
+                visuals.OnTransformOwnerRevive(DragonbornRules.GetStage(__instance.Entity));
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("could not sync transform on revive: " + e.Message);
         }
     }
 
