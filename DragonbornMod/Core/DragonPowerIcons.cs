@@ -32,7 +32,6 @@ public static class DragonPowerIcons
             TreasureLagavulinBulwarkPower => "unmovable_power",
             TreasureLivingFogMiasmaPower => "noxious_fumes_power",
             TreasureMagiShieldPower => "curious_power",
-            TreasureMechaKnightForgePower => "despair_power",
             TreasureMysteriousOathPower => "enrage_power",
             TreasureParafrightIllusionPower => "flutter_power",
             TreasureQueenMajestyPower => "demesne_power",
