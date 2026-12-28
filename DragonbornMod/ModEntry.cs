@@ -12,6 +12,16 @@ public static class ModEntry
 {
     public static void Initialize()
     {
+        try
+        {
+            var baseLib = typeof(BaseLib.BaseLibMain).Assembly.GetName().Version;
+            Log.Info("[DragonbornMod] BaseLib dependency loaded: " + baseLib + " (initialized=" + BaseLib.BaseLibMain.IsMainThread + ")");
+        }
+        catch (Exception e)
+        {
+            Log.Error("[DragonbornMod] BaseLib dependency unavailable: " + e.Message);
+        }
+
         var harmony = new Harmony("dragonbornmod.patches");
         try
         {

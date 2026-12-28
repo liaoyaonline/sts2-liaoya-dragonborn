@@ -16,6 +16,7 @@ public enum DragonRigAction
     Hurt = 3,
     Block = 4,
     Death = 5,
+    Claw = 6,
 }
 
 public sealed class RigBoneDef
@@ -211,6 +212,27 @@ public partial class DragonbornRig2D : Node2D
         }
     }
 
+    private (string Bone, float Degrees)[]? _transitionPose;
+    private float _transitionWeight;
+
+    internal void SetTransitionPose((string Bone, float Degrees)[]? pose, float weight = 0f)
+    {
+        _transitionPose = pose;
+        _transitionWeight = weight;
+    }
+
+    internal Vector2? BoneAnchorGlobal(string name, Vector2 sourcePixel)
+    {
+        return _bones.TryGetValue(name, out var bone) && _index.TryGetValue(name, out int i)
+            ? bone.ToGlobal(sourcePixel - new Vector2(_cfg.Bones[i].PivotX, _cfg.Bones[i].PivotY))
+            : null;
+    }
+
+    internal void SetRebirthMaterial(ShaderMaterial? material)
+    {
+        foreach (var part in _parts) part.Sprite.Material = material;
+    }
+
     private void EnsureBuilt()
     {
         if (!_built) Build();
@@ -297,6 +319,10 @@ public partial class DragonbornRig2D : Node2D
             foreach (var kv in def.B) AddRot(kv.Key, kv.Value * wb);
         }
 
+        if (_transitionPose is { } pose)
+        {
+            foreach (var (bone, degrees) in pose) AddRot(bone, degrees * _transitionWeight);
+        }
         UpdatePartTransforms();
     }
 

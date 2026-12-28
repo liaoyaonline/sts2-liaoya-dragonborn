@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using BaseLib.Abstracts;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -8,6 +7,7 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using BaseLib.Abstracts;
 using DragonbornMod.Core;
 using DragonbornMod.Powers;
 

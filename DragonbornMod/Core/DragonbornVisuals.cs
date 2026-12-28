@@ -1,5 +1,7 @@
 using System;
 using Godot;
+using HarmonyLib;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 
@@ -8,11 +10,14 @@ namespace DragonbornMod.Core;
 /// <summary>
 /// 龙裔的瘦身版战斗立绘（不使用 Spine）：
 /// 按形态切换三阶段贴图（stage0 半龙人 / stage1 半人半龙悬空 / stage2 红龙），
-/// 自带待机浮动、攻击冲刺、施法脉冲、受击震动与变身爆闪动画。
+/// 自带待机浮动、攻击冲刺、施法脉冲、受击震动与变身过渡动画。
 /// 攻击/防御动作与台词按当前形态叠加在原有动作之上；形态无法判断时记录日志并回退原表现。
 /// </summary>
 public partial class DragonbornVisuals : NCreatureVisuals
 {
+    internal const string ClawStrikeTrigger = "DragonbornClawStrike";
+    internal const string BreathCardTrigger = "DragonbornBreathCard";
+    internal const float Stage2Boost = 1.15f;
     private const double LightFlameDuration = 0.35;
     private const double HeavyFlameDuration = 0.55;
     private const double GroundBurnDuration = 1.5;
@@ -27,6 +32,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private DragonbornRig2D? _rig2;
     private DragonbornRig2D? _activeRig;
     private bool _rigActive;
+    private bool _boundsReady;
     private Control? _bounds;
     private Marker2D? _intent;
     private Marker2D? _center;
@@ -39,6 +45,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     {
         BuildNodes();
         base._Ready();
+        TreeExiting += CancelTransition;
 
         int stage = 0;
         try
@@ -51,13 +58,16 @@ public partial class DragonbornVisuals : NCreatureVisuals
             Log.Warn("[DragonbornMod] visuals stage sync failed: " + e.Message);
         }
         SetStage(stage, false);
+        _boundsReady = true;
     }
 
     private void BuildNodes()
     {
         _root = new Node2D { Name = "Visuals" };
         _sprite = new Sprite2D { Name = "DragonSprite", Centered = true };
-        _root.AddChild(_sprite);
+        _transitionPivot = new Node2D { Name = "TransformPose" };
+        _transitionPivot.AddChild(_sprite);
+        _root.AddChild(_transitionPivot);
         AddChild(_root);
         _root.Owner = this;
         _root.UniqueNameInOwner = true;
@@ -92,7 +102,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         try
         {
             var rig = new DragonbornRig2D(cfg) { Name = name };
-            _root!.AddChild(rig);
+            _transitionPivot!.AddChild(rig);
             rig.Build();
             rig.Visible = false;
             rig.SetProcess(false);
@@ -103,17 +113,6 @@ public partial class DragonbornVisuals : NCreatureVisuals
             Log.Warn($"[DragonbornMod] rig init failed ({name}): {e.Message}");
             return null;
         }
-    }
-
-    public void SetStage(int stage, bool animate)
-    {
-        stage = Math.Clamp(stage, 0, 2);
-        if (stage == _stage) return;
-        bool hadStage = _stage >= 0;
-        _stage = stage;
-        ApplyStageArt(stage);
-        if (!animate) _activeRig?.ResetPose();
-        if (animate && hadStage) PlayTransformFx(stage);
     }
 
     private void ApplyStageArt(int stage)
@@ -131,8 +130,12 @@ public partial class DragonbornVisuals : NCreatureVisuals
         float h = size.Y * scale;
         float lift = stage == 1 ? 72f : 0f;
 
-        _sprite.Scale = Vector2.One * scale;
-        _sprite.Position = new Vector2(0f, -h / 2f - lift);
+        // Enlarge the hybrid art about its existing foot line, not the game-facing Bounds.
+        // The final dragon grows its art and game-facing Bounds together by Stage2Boost.
+        float artScale = scale * (stage == 1 ? 1.10f : 1f) * (stage == 2 ? Stage2Boost : 1f);
+        float artHeight = size.Y * artScale;
+        _sprite.Scale = Vector2.One * artScale;
+        _sprite.Position = new Vector2(0f, -artHeight / 2f - lift);
 
         // 三形态优先使用 2D 骨骼立绘；部件缺失时回退到该形态的整张贴图
         DragonbornRig2D? rig = stage == 0 ? _rig0 : stage == 1 ? _rig1 : _rig2;
@@ -145,18 +148,43 @@ public partial class DragonbornVisuals : NCreatureVisuals
             bool on = rigActive && ReferenceEquals(r, rig);
             r.Visible = on;
             r.SetProcess(on);
-            if (on) r.Place(scale, lift, size);
+            if (on) r.Place(artScale, lift, size);
         }
         if (_sprite != null) _sprite.Visible = !rigActive;
         Log.Info($"[DragonbornMod] stage {stage} visuals: rigActive={rigActive}, rigCreated={rig != null}, partsOk={rig?.PartsOk}");
-        if (_intent != null) _intent.Position = new Vector2(0f, -h - lift - 22f);
-        if (_center != null) _center.Position = new Vector2(0f, -h / 2f - lift);
+        float markerH = stage == 2 ? artHeight : h;
+        if (_intent != null) _intent.Position = new Vector2(0f, -markerH - lift - 22f);
+        if (_center != null) _center.Position = new Vector2(0f, -markerH / 2f - lift);
         if (_bounds != null)
         {
-            _bounds.Position = new Vector2(-w / 2f, -h - lift);
-            _bounds.Size = new Vector2(w, h);
+            float boundsScale = stage == 2 ? Stage2Boost : 1f;
+            float boundsW = w * boundsScale;
+            float boundsH = h * boundsScale;
+            _bounds.Position = new Vector2(-boundsW / 2f, -boundsH - lift);
+            _bounds.Size = new Vector2(boundsW, boundsH);
         }
+        RefreshCreatureBounds();
         StartIdle();
+    }
+
+    private void RefreshCreatureBounds()
+    {
+        if (!_boundsReady) return;
+        try
+        {
+            if (GetParent() is not NCreature creature || !creature.IsInsideTree()) return;
+            var update = AccessTools.Method(typeof(NCreature), "UpdateBounds", new[] { typeof(Node) });
+            if (update == null)
+            {
+                Log.Warn("[DragonbornMod] NCreature.UpdateBounds not found");
+                return;
+            }
+            update.Invoke(creature, new object[] { this });
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] bounds refresh failed: " + e.Message);
+        }
     }
 
     private void StartIdle()
@@ -172,61 +200,29 @@ public partial class DragonbornVisuals : NCreatureVisuals
         _idleTween.TweenProperty(_root, "position:y", dy * 0.35f, dur).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
     }
 
-    /// <summary>变身爆闪：火焰图标放大淡出 + 角色闪光哔变。</summary>
-    private void PlayTransformFx(int newStage)
-    {
-        if (_root == null || _sprite == null) return;
-        try
-        {
-            var burstTex = DragonArt.Load("powers/dragon_burn_power");
-            if (burstTex != null && GetParent() is Node2D parent)
-            {
-                var burst = new Sprite2D
-                {
-                    Texture = burstTex,
-                    Position = _sprite.Position,
-                    Scale = Vector2.One * 0.55f,
-                    Modulate = new Color(1f, 0.86f, 0.42f, 0.95f),
-                    ZIndex = 60
-                };
-                parent.AddChild(burst);
-                var bt = burst.CreateTween();
-                bt.SetParallel(true);
-                bt.TweenProperty(burst, "scale", Vector2.One * (newStage >= 2 ? 4.6f : 3.4f), 0.55)
-                    .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-                bt.TweenProperty(burst, "modulate:a", 0f, 0.55);
-                bt.TweenProperty(burst, "rotation", 0.7f, 0.55);
-                bt.Chain().TweenCallback(Callable.From(() => burst.QueueFree()));
-            }
-
-            if (_rigActive) _activeRig?.Flash();
-            var tw = _root.CreateTween();
-            tw.SetParallel(true);
-            tw.TweenProperty(_root, "scale", new Vector2(1.24f, 1.24f), 0.12).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-            tw.TweenProperty(_sprite, "modulate", new Color(1.9f, 1.3f, 0.72f), 0.1);
-            tw.Chain().TweenProperty(_root, "scale", Vector2.One, 0.38).SetTrans(Tween.TransitionType.Elastic).SetEase(Tween.EaseType.Out);
-            tw.Parallel().TweenProperty(_sprite, "modulate", Colors.White, 0.38);
-        }
-        catch (Exception e)
-        {
-            Log.Warn("[DragonbornMod] transform fx failed: " + e.Message);
-        }
-    }
-
     /// <summary>由 NCreature.SetAnimationTrigger 转发：攻击/施法/受击/死亡动作。</summary>
     public void PlayTrigger(string trigger)
     {
         if (_root == null) return;
         try
         {
-            if (trigger == "Attack")
+            bool clawCard = trigger == ClawStrikeTrigger;
+            bool breathCard = trigger == BreathCardTrigger;
+            if (clawCard || breathCard || trigger == "Attack")
             {
+                // CreatureCmd plays the default sound only for its stock Attack trigger.
+                if ((clawCard || breathCard) && GetParent() is NCreature nc && nc.Entity.Player is { } player)
+                    SfxCmd.Play(player.Character.AttackSfx);
                 var stage = ResolveActionStage("Attack");
                 if (stage.HasValue)
                 {
-                    PlayStageAttackFx(stage.Value);
+                    if (clawCard) PlayClawCard(stage.Value);
+                    else
+                    {
+                        PlayStageAttackFx(stage.Value, showGroundFire: !breathCard);
+                        _activeRig?.PlayAction(DragonRigAction.Attack);
+                    }
                     PlayVoiceLine(attack: true);
-                    if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Attack);
                 }
                 PlayAttackDash();
                 return;
@@ -305,7 +301,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
             if (GetParent() is NCreature nc && nc.Entity != null)
             {
                 int stage = DragonbornRules.GetStage(nc.Entity);
-                if (stage >= 0 && stage <= 2) return stage;
+                // 在旧形态尚未退出时，攻击特效跟随画面上的嘴部/手部；战斗结算仍使用真实形态。
+                if (stage >= 0 && stage <= 2) return _transitionTween != null ? _stage : stage;
                 Log.Warn($"[DragonbornMod] dragonborn stage invalid ({stage}) for {action}; falling back to default animation.");
                 return null;
             }
@@ -331,7 +328,29 @@ public partial class DragonbornVisuals : NCreatureVisuals
 
     // ---------------- 三形态攻击表现 ----------------
 
-    private void PlayStageAttackFx(int stage)
+    private void PlayClawCard(int stage)
+    {
+        _activeRig?.PlayAction(stage == 0 ? DragonRigAction.Attack : DragonRigAction.Claw);
+        double strikeAt = stage switch
+        {
+            2 => DragonbornRigConfigs.DragonClawFxAt,
+            1 => DragonbornRigConfigs.HybridClawFxAt,
+            _ => 0.075
+        };
+        var tween = CreateTween();
+        tween.TweenInterval(strikeAt);
+        tween.TweenCallback(Callable.From(() =>
+        {
+            if (_transitionDead || _stage != stage || _root == null) return;
+            Vector2 source = stage switch { 2 => new(622f, 437f), 1 => new(444f, 443f), _ => new(484f, 225f) };
+            Vector2 anchor = _activeRig?.BoneAnchorGlobal(stage == 2 ? "fore_r" : "arm_r", source)
+                ?? _root.ToGlobal((_center?.Position ?? Vector2.Zero) + new Vector2(stage == 0 ? 26f : 54f, -8f));
+            // Freeze the origin outside the dashing visual root; the lit trail hangs in the air.
+            DragonbornFireClaw.Play(this, anchor, stage);
+        }));
+    }
+
+    private void PlayStageAttackFx(int stage, bool showGroundFire)
     {
         if (_root == null || _sprite == null) return;
         Vector2 center = _center?.Position ?? new Vector2(0f, -160f);
@@ -345,7 +364,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 break;
             case 2:
                 PlayFlameStream(2);
-                PlayGroundBurn(MouthPosition(2));
+                if (showGroundFire) PlayGroundBurn(MouthPosition(2));
                 break;
         }
     }
@@ -413,7 +432,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
         if (_sprite?.Texture == null) return new Vector2(40f, -280f);
         Vector2 tex = _sprite.Texture.GetSize();
         Vector2 local = stage >= 2 ? new Vector2(528f, 122f) : new Vector2(388f, 247f);
-        return _sprite.Position + (local - tex * 0.5f) * _sprite.Scale;
+        Vector2 point = _sprite.Position + (local - tex * 0.5f) * _sprite.Scale;
+        return _transitionPivot == null ? point : _transitionPivot.Transform * point;
     }
 
     private void PlayFlameStream(int stage)

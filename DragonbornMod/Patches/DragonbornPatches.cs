@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -65,6 +65,10 @@ public static class DragonbornPatches
         // ---- 龙裔单人模式 A1-A10 难度选择 ----
         PatchDragonbornAscension(harmony);
 
+        // 角色资源路径改由 BaseLib CustomCharacterModel 的 Custom* 覆盖提供；此处只补 BaseLib 未覆盖的 PowerUpSfx
+        SafePatch(harmony, TryGetPropertyGetter(typeof(CharacterModel), "PowerUpSfx"),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerUpSfxPrefix)));
+
         harmony.Patch(GetPropertyGetter(typeof(CharacterModel), nameof(CharacterModel.RunWonAchievement)),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RunWonPrefix)));
 
@@ -87,6 +91,10 @@ public static class DragonbornPatches
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RelicIconPrefix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.SetAnimationTrigger)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureTriggerPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.StartDeathAnim)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureDeathVisualPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NCreature), nameof(NCreature.StartReviveAnim)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureReviveVisualPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(Creature), nameof(Creature.GainBlockInternal)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureGainBlockPostfix)));
         SafePatch(harmony, GetPropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
@@ -158,6 +166,9 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(NCombatPilesContainer), nameof(NCombatPilesContainer.Enable)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatPilesEnablePostfix)));
 
+        harmony.Patch(GetPropertyGetter(typeof(PowerModel), nameof(PowerModel.PackedIconPath)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PowerIconPrefix)));
+
         // ---- 火堆休息场景：龙裔替换铁甲战士立绘 ----
         SafePatch(harmony, AccessTools.Method(typeof(NRestSiteCharacter), nameof(NRestSiteCharacter.Create)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RestSiteCharacterCreatePostfix)));
@@ -216,6 +227,13 @@ public static class DragonbornPatches
         return prop?.GetGetMethod(true);
     }
 
+    private static bool PowerUpSfxPrefix(CharacterModel __instance, ref string __result)
+    {
+        if (__instance is not Dragonborn) return true;
+        __result = "event:/sfx/characters/ironclad/ironclad_cast";
+        return false;
+    }
+
     private static bool RunWonPrefix(CharacterModel __instance, ref Achievement __result)
     {
         if (__instance is not Dragonborn) return true;
@@ -252,6 +270,31 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             Log.Warn("[DragonbornMod] creature trigger fx failed: " + e.Message);
+        }
+    }
+
+    private static void CreatureDeathVisualPostfix(NCreature __instance)
+    {
+        try
+        {
+            if (__instance.Visuals is DragonbornVisuals visuals) visuals.OnTransformOwnerDeath();
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] could not cancel transform on death: " + e.Message);
+        }
+    }
+
+    private static void CreatureReviveVisualPostfix(NCreature __instance)
+    {
+        try
+        {
+            if (__instance.Visuals is DragonbornVisuals visuals)
+                visuals.OnTransformOwnerRevive(DragonbornRules.GetStage(__instance.Entity));
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] could not sync transform on revive: " + e.Message);
         }
     }
 
@@ -868,7 +911,7 @@ public static class DragonbornPatches
     {
         if (__instance is DragonFlightPower)
         {
-            var vanillaIcon = DragonPowerIcons.LoadFlightIcon();
+            var vanillaIcon = VanillaFlightIcon();
             if (vanillaIcon != null)
             {
                 __result = vanillaIcon;
@@ -878,10 +921,10 @@ public static class DragonbornPatches
         if (__instance is DragonPower)
         {
             // 与原版效果一致或高度相似的能力，直接复用原版能力图标。
-            string? vanillaSprite = DragonPowerIcons.Resolve(__instance);
+            string? vanillaSprite = VanillaPowerIconSpriteId(__instance);
             if (vanillaSprite != null)
             {
-                var vanillaTex = DragonPowerIcons.LoadPowerAtlasIcon(vanillaSprite);
+                var vanillaTex = LoadPowerAtlasIcon(vanillaSprite);
                 if (vanillaTex != null)
                 {
                     __result = vanillaTex;
@@ -901,6 +944,85 @@ public static class DragonbornPatches
     /// <summary>
     /// 龙裔能力 → 原版 power_atlas 图标 ID 映射（仅在效果与原版能力一致/高度相似时使用）。
     /// </summary>
+    private static string? VanillaPowerIconSpriteId(PowerModel power)
+    {
+        return power switch
+        {
+            DragonNextTurnEnergyPower => "energy_next_turn_power",   // 原版：侧步/蓄能电池「下回合获得能量」
+            DragonScaleShieldPower => "blur_power",                 // 原版：残影「格挡不消失，持续数回合」
+            DragonNestPower => "noxious_fumes_power",               // 原版：毒雾「每回合开始对所有敌人施加负面层数」
+            BurningBloodlinePower => "envenom_power",               // 原版：涂毒「攻击牌附带负面状态」
+            EmberHarvestPower => "rage_power",                      // 原版：暴怒「打出攻击牌获得格挡」
+            TreasureScentPower => "machine_learning_power",         // 原版：机器学习「回合开始额外抽牌」
+            DragonTempHpPower => "buffer_power",                    // 原版：缓冲「抵消生命损失」
+            BurnBurstMasteryPower => "accelerant_power",            // 原版：催化剂「负面状态额外结算一次」
+            TreasureAxebotRebootPower => "buffer_power",            // 原版：缓冲「防止下一次生命损失」
+            TreasureBygoneEffigyPower => "intangible_power",        // 原版：无实体「所受伤害降为 0/1」
+            TreasureCalcifiedRitualPower => "demon_form_power",     // 原版：恶魔形态「回合开始获得力量」
+            TreasureCubexCadencePower => "adaptable_power",         // 原版：适应「获得格挡时触发增益」
+            TreasureDevotedRitualPower => "ritual_power",           // 原版：仪式「回合结束获得力量」
+            TreasureEntomancerHivePower => "flame_barrier_power",   // 原版：火焰屏障「火焰与防御反击」
+            TreasureExoskeletonSavePower => "hard_to_kill_power",   // 原版：难死「以 1 点生命承受致命伤害」
+            TreasureKinPriestPrayerPower => "vicious_power",        // 原版：凶恶「施加负面状态后抽牌」
+            TreasureLagavulinBulwarkPower => "unmovable_power",     // 原版：不动「每回合首次格挡获得强化」
+            TreasureLivingFogMiasmaPower => "noxious_fumes_power",  // 原版：毒雾「持续对敌人施加负面层数」
+            TreasureMagiShieldPower => "curious_power",             // 原版：好奇「能力牌费用减少」
+            TreasureMechaKnightForgePower => "despair_power",       // 原版：绝望「施加负面状态时获得格挡」
+            TreasureMysteriousOathPower => "enrage_power",          // 原版：激怒「按牌型获得力量」
+            TreasureParafrightIllusionPower => "flutter_power",     // 原版：振翅「减少受到的攻击伤害」
+            TreasureQueenMajestyPower => "demesne_power",           // 原版：领域「回合开始获得资源并抽牌」
+            TreasureSpinyToadThornsPower => "thorns_power",         // 原版：荆棘「受到攻击时反击」
+            TreasureTheObscuraStepPower => "vigor_power",           // 原版：活力「下一张攻击牌伤害增加」
+            TreasureWaterfallSteamPower => "hailstorm_power",       // 原版：冰雹风暴「回合结束时对全体敌人造成伤害」
+            _ => null
+        };
+    }
+
+    private static Texture2D? LoadPowerAtlasIcon(string spriteId)
+    {
+        try
+        {
+            string path = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + spriteId + ".tres");
+            Texture2D? tex = null;
+            if (ResourceLoader.Exists(path))
+            {
+                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
+                if (tex == null || !GodotObject.IsInstanceValid(tex))
+                    tex = ResourceLoader.Load<Texture2D>(path, null, ResourceLoader.CacheMode.Reuse);
+                if (tex != null && GodotObject.IsInstanceValid(tex))
+                    return tex;
+            }
+            Log.Warn("[DragonbornMod] vanilla power icon missing: " + spriteId);
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] vanilla power icon failed (" + spriteId + "): " + e.Message);
+        }
+        return null;
+    }
+
+    private static Texture2D? VanillaFlightIcon()
+    {
+        try
+        {
+            string path = ImageHelper.GetImagePath("packed/modifiers/flight.png");
+            Texture2D? tex = null;
+            if (ResourceLoader.Exists(path))
+            {
+                try { tex = PreloadManager.Cache.GetTexture2D(path); } catch { }
+                if (tex == null || !GodotObject.IsInstanceValid(tex))
+                    tex = ResourceLoader.Load<Texture2D>(path);
+                if (tex != null && GodotObject.IsInstanceValid(tex))
+                    return tex;
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Warn("[DragonbornMod] vanilla flight icon failed: " + e.Message);
+        }
+        return null;
+    }
+
     private static bool RelicIconPrefix(RelicModel __instance, ref Texture2D __result)
     {
         if (__instance is DragonRelic)
@@ -925,6 +1047,19 @@ public static class DragonbornPatches
                 __result = tex;
                 return false;
             }
+        }
+        return true;
+    }
+
+    private static bool PowerIconPrefix(PowerModel __instance, ref string __result)
+    {
+        if (__instance is DragonPower)
+        {
+            // 龙裔 Power 的实际图标由 PowerIconTexturePrefix 加载（优先原版图标，其次 art/powers/<id>.png）；
+            // 这里指向原版图集中存在的图标，避免缺失图集条目报错。
+            string sprite = VanillaPowerIconSpriteId(__instance) ?? "strength_power";
+            __result = ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
+            return false;
         }
         return true;
     }

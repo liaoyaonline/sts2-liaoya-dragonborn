@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -14,8 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>龙息专精·焚烧：能力牌，2（1）费；敌方所有的灼烧层数每回合 +1。 [龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_MASTERY_SCORCH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornMasteryScorch : DragonCard
 {
     public override string ArtFile => "fire";
@@ -39,8 +39,8 @@ public sealed class DragonbornMasteryScorch : DragonCard
 }
 
 /// <summary>龙息专精·爆裂：能力牌，2（1）费；敌方受到的灼烧效果在回合开始和回合结束时各结算一次伤害。 [龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_MASTERY_BURST")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornMasteryBurst : DragonCard
 {
     public override string ArtFile => "fire";
@@ -64,8 +64,8 @@ public sealed class DragonbornMasteryBurst : DragonCard
 }
 
 /// <summary>龙息专精·穿透：能力牌，2费；当增加敌方前方怪物的灼烧层数时，该怪物后方的敌人额外获得 1（2）层灼烧。 [龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_MASTERY_PIERCE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornMasteryPierce : DragonCard
 {
     public override string ArtFile => "breath";
@@ -89,8 +89,8 @@ public sealed class DragonbornMasteryPierce : DragonCard
 }
 
 /// <summary>龙鳞：技能牌。获得配置点护盾，持续配置回合或直到被打破。[龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_SCALE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonScale : DragonCard
 {
     public override string ArtFile => "scales";
@@ -121,8 +121,8 @@ public sealed class DragonbornDragonScale : DragonCard
 }
 
 /// <summary>龙巢：能力牌。每回合开始时对所有敌人施加配置层数灼烧，持续本场战斗。[龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_NEST")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonNest : DragonCard
 {
     public override string ArtFile => "throne";
@@ -151,8 +151,8 @@ public sealed class DragonbornDragonNest : DragonCard
 }
 
 /// <summary>火之君王：能力牌。所有具有灼烧词条（Burn 构筑标签）的卡牌费用 -1（配置值），最低 0；本场战斗可叠加。[龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FIRE_MONARCH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornFireMonarch : DragonCard
 {
     public override string ArtFile => "throne";
@@ -180,8 +180,8 @@ public sealed class DragonbornFireMonarch : DragonCard
 }
 
 /// <summary>成神仪式：能力牌。消耗财宝堆全部财宝卡（不影响藏宝库），按当前形态自动生效对应效果，持续本场战斗。[龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_ASCENSION_RITUAL")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornAscensionRitual : DragonCard
 {
     public override string ArtFile => "pact";
@@ -235,8 +235,8 @@ public sealed class DragonbornAscensionRitual : DragonCard
 }
 
 /// <summary>火蛇：攻击牌。攻击配置次数；若目标带有焚烧（身上带焚烧属性，或拥有龙息专精·焚烧），则改为配置的高次数攻击。[龙炎]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FIRE_SNAKE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornFireSnake : DragonCard
 {
     public override string ArtFile => "fire";
@@ -275,8 +275,8 @@ public sealed class DragonbornFireSnake : DragonCard
 /// <summary>
 /// 火焰巨人：攻击牌。攻击敌方 1 次，并给予龙裔配置点格挡，持续配置回合或直到被打破。（机制保持现状，仅文案按设计使用“格挡”）[龙炎]
 /// </summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FLAME_GIANT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornFlameGiant : DragonCard
 {
     public override string ArtFile => "fire";

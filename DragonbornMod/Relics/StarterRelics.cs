@@ -1,4 +1,4 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -13,8 +13,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Relics;
 
 /// <summary>龙血护符（初始）：战斗开始获得1点龙能；每回合首次打出带标签的牌时额外获得1点龙能。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLOOD_AMULET")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornBloodAmulet : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Starter;
@@ -45,8 +45,8 @@ public sealed class DragonbornBloodAmulet : DragonRelic
 }
 
 /// <summary>远古龙魂（初始升级版）：战斗开始获得2点龙能；每回合前两张带标签的牌各额外 +1；变身阈值 -2。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_ANCIENT_DRAGON_SOUL")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornAncientDragonSoul : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Ancient;

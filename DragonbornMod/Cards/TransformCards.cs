@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -17,8 +17,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>逆鳞：1费 8（10）伤；未变身为红龙时获得2点龙裔能量，已变身为红龙时改为下回合获得1点能量。[蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_REVERSE_SCALE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornReverseScale : DragonCard
 {
     public override string ArtFile => "claw";
@@ -45,8 +45,8 @@ public sealed class DragonbornReverseScale : DragonCard
 }
 
 /// <summary>龙血觉醒：1费 能力；每回合首次打出带灼烧词条（灼烧/龙炎构筑标签）的牌时，额外获得 1（2）点龙裔能量。[变身][蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLOOD_AWAKENING")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornBloodAwakening : DragonCard
 {
     public override string ArtFile => "energy";
@@ -66,8 +66,8 @@ public sealed class DragonbornBloodAwakening : DragonCard
 }
 
 /// <summary>蜕鳞：2费 获得5（7）点龙裔能量，抽2张牌；若已变身，费用降为1费（显示与实际支付均为 1 费）。[蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_MOLTING")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornMolting : DragonCard
 {
     public override string ArtFile => "energy";
@@ -103,8 +103,8 @@ public sealed class DragonbornMolting : DragonCard
 }
 
 /// <summary>龙血契约：2（1）费 能力；变身时抽2张牌并获得1点能量；变身阈值降低2点。[变身]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLOOD_PACT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornBloodPact : DragonCard
 {
     public override string ArtFile => "pact";
@@ -123,8 +123,8 @@ public sealed class DragonbornBloodPact : DragonCard
 }
 
 /// <summary>龙之愤怒：1费 消耗一张卡牌，获得1点力量与1点敏捷；若已变身，额外获得1点力量与1点敏捷。升级：基础改为2点。消耗。[蓄能][变身]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_WRATH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonWrath : DragonCard
 {
     public override string ArtFile => "energy";

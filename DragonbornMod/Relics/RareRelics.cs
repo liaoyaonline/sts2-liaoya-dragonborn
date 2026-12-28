@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
@@ -11,32 +11,32 @@ using DragonbornMod.Cards;
 namespace DragonbornMod.Relics;
 
 /// <summary>苍穹之翼：你的基础飞行层数额外+1（在 DragonbornRules.GetBaseFlight 中结算）。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SKY_WING")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornSkyWing : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Rare;
 }
 
 /// <summary>红龙之心：变身阈值各降低2点（逻辑在 DragonbornRules.GetStage1Threshold/GetStage2Threshold）。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_RED_DRAGON_HEART")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornRedDragonHeart : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Rare;
 }
 
 /// <summary>战利品王座：战斗胜利时额外获得 1 点财宝能量（逻辑在 DragonbornTreasure.SettleCombat）。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SPOILS_THRONE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornSpoilsThrone : DragonRelic
 {
     public override RelicRarity Rarity => RelicRarity.Rare;
 }
 
 /// <summary>不灭余火：每场战斗一次，进入红龙形态时对所有敌人施加4层灼烧并立即触发一次。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_IMMORTAL_EMBER")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornRelicPool))]
 public sealed class DragonbornImmortalEmber : DragonRelic, IRelicTransformListener
 {
     public override RelicRarity Rarity => RelicRarity.Rare;

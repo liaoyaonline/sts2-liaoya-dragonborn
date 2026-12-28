@@ -1,13 +1,9 @@
-﻿using BaseLib.Abstracts;
-using BaseLib.Utils.Attributes;
 using Godot;
-using MegaCrit.Sts2.Core.Entities.Relics;
-using MegaCrit.Sts2.Core.Models;
+using BaseLib.Abstracts;
 
 namespace DragonbornMod.Pools;
 
-/// <summary>龙裔卡池。卡牌通过 [Pool(typeof(DragonbornCardPool))] 由 BaseLib 自动加入。</summary>
-[CustomID("DRAGONBORN_CARD_POOL")]
+/// <summary>龙裔卡池（内容通过 BaseLib [Pool] 属性自动归池，无需手动列举）。</summary>
 public sealed class DragonbornCardPool : CustomCardPoolModel
 {
     public override string Title => "dragonborn";
@@ -18,16 +14,14 @@ public sealed class DragonbornCardPool : CustomCardPoolModel
     public override bool IsColorless => false;
 }
 
-/// <summary>龙裔遗物池。遗物通过 [Pool(typeof(DragonbornRelicPool))] 由 BaseLib 自动加入。</summary>
-[CustomID("DRAGONBORN_RELIC_POOL")]
+/// <summary>龙裔遗物池（内容通过 BaseLib [Pool] 属性自动归池）。</summary>
 public sealed class DragonbornRelicPool : CustomRelicPoolModel
 {
     public override string EnergyColorName => "ironclad";
     public override Color LabOutlineColor => new Color("D62000");
 }
 
-/// <summary>龙裔药水池。药水通过 [Pool(typeof(DragonbornPotionPool))] 由 BaseLib 自动加入。</summary>
-[CustomID("DRAGONBORN_POTION_POOL")]
+/// <summary>龙裔药水池（内容通过 BaseLib [Pool] 属性自动归池，同时在药水研究所展示）。</summary>
 public sealed class DragonbornPotionPool : CustomPotionPoolModel
 {
     public override string EnergyColorName => "ironclad";

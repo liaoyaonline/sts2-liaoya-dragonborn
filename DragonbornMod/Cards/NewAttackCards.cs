@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,8 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>龙之财宝：1费 4（6）伤，藏宝堆中每有1张财宝卡额外造成3（4）点伤害。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_TREASURE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonTreasure : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -48,8 +48,8 @@ public sealed class DragonbornDragonTreasure : DragonCard
 }
 
 /// <summary>索取财宝：0费 造成6（8）点伤害，将敌方对应的财宝卡放入手牌（升级后放入升级状态）。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_PLUNDER_STRIKE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornPlunderStrike : DragonCard
 {
     public override string ArtFile => "claw";
@@ -83,8 +83,8 @@ public sealed class DragonbornPlunderStrike : DragonCard
 }
 
 /// <summary>余烬斩：1费 7（9）伤；若目标有灼烧，再施加3层灼烧。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_SLASH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornEmberSlash : DragonCard
 {
     public override string ArtFile => "fire";
@@ -115,8 +115,8 @@ public sealed class DragonbornEmberSlash : DragonCard
 }
 
 /// <summary>龙牙撕咬：0费 3（5）伤；若龙裔处于二阶段或三阶段（已变身），施加1（2）层灼烧。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_FANG_BITE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonFangBite : DragonCard
 {
     public override string ArtFile => "claw";
@@ -150,8 +150,8 @@ public sealed class DragonbornDragonFangBite : DragonCard
 }
 
 /// <summary>最后的龙息：1费 消耗3点血量，对所有敌人造成9（11）点伤害。[灼烧]（设计文档未写关键词，按“灼烧”查漏补缺）</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_LAST_BREATH")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornLastBreath : DragonCard
 {
     public override string ArtFile => "breath";
@@ -178,8 +178,8 @@ public sealed class DragonbornLastBreath : DragonCard
 }
 
 /// <summary>焚世：3费 对所有敌人造成14（19）点伤害，并施加3层灼烧（已变身则为5层）。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WORLD_BURN")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornWorldBurn : DragonCard
 {
     public override string ArtFile => "breath";

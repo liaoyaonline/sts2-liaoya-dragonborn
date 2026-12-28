@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,8 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>搜刮：0费 从财宝堆随机将1张财宝卡加入手牌；若财宝堆为空则抽1张牌。消耗(升级后移除)。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_MIGHT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonMight : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -38,8 +38,8 @@ public sealed class DragonbornDragonMight : DragonCard
 }
 
 /// <summary>龙威：1费 对所有敌人施加1（2）层虚弱，并从财宝堆随机将1张财宝卡加入手牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_AWE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonAwe : DragonCard
 {
     public override string ArtFile => "roar";
@@ -61,8 +61,8 @@ public sealed class DragonbornDragonAwe : DragonCard
 }
 
 /// <summary>开库取宝：1（0）费 从财宝堆随机的三张牌中选择1张财宝卡置入手牌。[财宝][蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SACRIFICE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornSacrifice : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -81,8 +81,8 @@ public sealed class DragonbornSacrifice : DragonCard
 }
 
 /// <summary>倾巢寻宝：1费 从财宝堆随机将2张财宝卡加入手牌；升级后这2张以升级状态加入手牌。消耗。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_COMMAND_VASSALS")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornCommandVassals : DragonCard
 {
     public override string ArtFile => "throne";
@@ -105,8 +105,8 @@ public sealed class DragonbornCommandVassals : DragonCard
 }
 
 /// <summary>贪婪之龙：3（2）费 能力；每回合开始时，从财宝堆随机将1张财宝卡加入手牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EXPAND_LEGION")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornExpandLegion : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -126,8 +126,8 @@ public sealed class DragonbornExpandLegion : DragonCard
 }
 
 /// <summary>龙之宝库：2（1）费 能力；你的财宝卡效果数值 +1。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_VAULT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonVault : DragonCard
 {
     public override string ArtFile => "throne";
@@ -147,8 +147,8 @@ public sealed class DragonbornDragonVault : DragonCard
 }
 
 /// <summary>寻宝嗅觉：0费 抽1（2）张牌，若抽到的是攻击牌，将其升级。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_SENSE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornTreasureSense : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -173,8 +173,8 @@ public sealed class DragonbornTreasureSense : DragonCard
 }
 
 /// <summary>寻宝直觉：1费 能力；每回合第一次从财宝堆取出财宝卡时，抽1（2）张牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_INTUITION")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornTreasureIntuition : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -194,8 +194,8 @@ public sealed class DragonbornTreasureIntuition : DragonCard
 }
 
 /// <summary>财宝嗅觉：1费 能力；每回合开始时，若藏宝堆中有财宝卡，抽1（2）张牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_SCENT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornTreasureScent : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -215,8 +215,8 @@ public sealed class DragonbornTreasureScent : DragonCard
 }
 
 /// <summary>藏宝堆嗅探：0费 能力；每回合第一次将财宝卡存入财宝堆时，获得1（2）点龙裔能量。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_HOARD_SNIFF")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornHoardSniff : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -236,8 +236,8 @@ public sealed class DragonbornHoardSniff : DragonCard
 }
 
 /// <summary>宝库异能：1（0）费 将消耗堆中所有财宝卡存入财宝堆（移出战斗），每存入1张抽1张牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_VAULT_TRANSFER")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornVaultTransfer : DragonCard
 {
     public override string ArtFile => "energy";

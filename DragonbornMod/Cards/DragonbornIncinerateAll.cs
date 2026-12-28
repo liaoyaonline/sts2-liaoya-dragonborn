@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,8 +15,8 @@ namespace DragonbornMod.Cards;
 /// 让火焰焚烧一切：技能牌，稀有，1（0）费，消耗。
 /// 将手牌、弃牌堆和抽牌堆中的所有状态牌与诅咒牌烧掉（消耗）；每烧掉1张，抽1张牌。[龙炎]
 /// </summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_INCINERATE_ALL")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornIncinerateAll : DragonCard
 {
     public override string ArtFile => "fire";

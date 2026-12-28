@@ -1,6 +1,4 @@
-﻿using System;
-using BaseLib.Abstracts;
-using MegaCrit.Sts2.Core.Helpers;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,6 +10,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using BaseLib.Abstracts;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
 
@@ -21,15 +20,6 @@ namespace DragonbornMod.Powers;
 public abstract class DragonPower : CustomPowerModel
 {
     public virtual string PlaceholderIcon => "strength_power";
-
-    public override string? CustomPackedIconPath
-    {
-        get
-        {
-            string sprite = DragonPowerIcons.Resolve(this) ?? "strength_power";
-            return ImageHelper.GetImagePath("atlases/power_atlas.sprites/" + sprite + ".tres");
-        }
-    }
 }
 
 /// <summary>龙裔能量：0..20 累计计数，达到阈值自动变身。</summary>

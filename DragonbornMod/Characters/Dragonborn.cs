@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using BaseLib.Abstracts;
 using BaseLib.Utils.Attributes;
 using Godot;
@@ -14,15 +14,13 @@ using DragonbornMod.Relics;
 
 namespace DragonbornMod.Characters;
 
-/// <summary>龙裔：半龙人 → 半人半龙 → 红龙。</summary>
+/// <summary>龙裔：半龙人 → 半人半龙 → 红龙。继承 BaseLib 的 CustomCharacterModel，注册与资源映射走 BaseLib。</summary>
 [CustomID("DRAGONBORN")]
 public sealed class Dragonborn : CustomCharacterModel
 {
     public override CharacterGender Gender => CharacterGender.Masculine;
-    protected override CharacterModel? UnlocksAfterRunAs => null;
     public override Color NameColor => new Color("E0483C");
     public override int StartingHp => 75;
-    public override int StartingGold => 99;
 
     public override CardPoolModel CardPool => ModelDb.CardPool<DragonbornCardPool>();
     public override RelicPoolModel RelicPool => ModelDb.RelicPool<DragonbornRelicPool>();
@@ -44,8 +42,6 @@ public sealed class Dragonborn : CustomCharacterModel
 
     public override IReadOnlyList<RelicModel> StartingRelics => new RelicModel[] { ModelDb.Relic<DragonbornBloodAmulet>() };
 
-    public override float AttackAnimDelay => 0.15f;
-    public override float CastAnimDelay => 0.25f;
     public override Color EnergyLabelOutlineColor => new Color("801212FF");
     public override Color DialogueColor => new Color("590700");
     public override VfxColor SpeechBubbleColor => VfxColor.Red;
@@ -53,7 +49,13 @@ public sealed class Dragonborn : CustomCharacterModel
     public override Color RemoteTargetingLineColor => new Color("E15847FF");
     public override Color RemoteTargetingLineOutline => new Color("801212FF");
 
-    // ---- BaseLib 资源/场景钩子 ----
+    public override List<string> GetArchitectAttackVfx() => new List<string>
+    {
+        "vfx/vfx_attack_blunt",
+        "vfx/vfx_attack_slash"
+    };
+
+    // ---- BaseLib 字符资源映射：未自绘的部分沿用铁甲战士占位 ----
     public override string? CustomVisualPath => SceneHelper.GetScenePath("creature_visuals/ironclad");
     public override string? CustomIconTexturePath => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad.png");
     public override string? CustomIconOutlineTexturePath => ImageHelper.GetImagePath("ui/top_panel/character_icon_ironclad_outline.png");
@@ -74,14 +76,17 @@ public sealed class Dragonborn : CustomCharacterModel
     public override string? CustomAttackSfx => "event:/sfx/characters/ironclad/ironclad_attack";
     public override string? CustomCastSfx => "event:/sfx/characters/ironclad/ironclad_cast";
     public override string? CustomDeathSfx => "event:/sfx/characters/ironclad/ironclad_die";
+
     public override string CharacterSelectSfx => "event:/sfx/characters/ironclad/ironclad_select";
     public override string CharacterTransitionSfx => "event:/sfx/ui/wipe_ironclad";
+
+    public override NCreatureVisuals? CreateCustomVisuals() => new DragonbornVisuals();
 
     public override Control? CustomIcon
     {
         get
         {
-            var tex = DragonArt.Load("characters/select_full");
+            var tex = DragonArt.Load("characters/icon_select") ?? DragonArt.Load("characters/select_full");
             var root = new Control { Name = "DragonbornIcon", MouseFilter = Control.MouseFilterEnum.Ignore };
             root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
             if (tex != null)
@@ -91,7 +96,7 @@ public sealed class Dragonborn : CustomCharacterModel
                     Name = "DragonbornPortrait",
                     Texture = tex,
                     ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCovered,
                     MouseFilter = Control.MouseFilterEnum.Ignore
                 };
                 rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
@@ -101,12 +106,4 @@ public sealed class Dragonborn : CustomCharacterModel
             return root;
         }
     }
-
-    public override NCreatureVisuals? CreateCustomVisuals() => new DragonbornVisuals();
-
-    public override List<string> GetArchitectAttackVfx() => new List<string>
-    {
-        "vfx/vfx_attack_blunt",
-        "vfx/vfx_attack_slash"
-    };
 }

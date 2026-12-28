@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,8 +14,8 @@ using DragonbornMod.Powers;
 namespace DragonbornMod.Cards;
 
 /// <summary>临时鳞甲：1费 获得5（8）点临时血量。</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TEMP_SCALE_ARMOR")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornTempScaleArmor : DragonCard
 {
     public override string ArtFile => "scales";
@@ -34,8 +34,8 @@ public sealed class DragonbornTempScaleArmor : DragonCard
 }
 
 /// <summary>余烬护盾：1费 获得5（8）点格挡；若本回合打出过带有灼烧效果的牌，额外再获得5点格挡。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_SHIELD")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornEmberShield : DragonCard
 {
     public override string ArtFile => "scales";
@@ -62,8 +62,8 @@ public sealed class DragonbornEmberShield : DragonCard
 }
 
 /// <summary>飞龙在天：1（0）费 本回合飞行层数+1（不改变阶段上限）。[飞行]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SKY_ASCENT")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornSkyAscent : DragonCard
 {
     public override string ArtFile => "wings";
@@ -83,8 +83,8 @@ public sealed class DragonbornSkyAscent : DragonCard
 }
 
 /// <summary>拾荒：1（0）费 从消耗堆将一张财宝卡加入手牌；若没有财宝卡，抽1张牌。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCAVENGE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornScavenge : DragonCard
 {
     public override string ArtFile => "vassal";
@@ -106,8 +106,8 @@ public sealed class DragonbornScavenge : DragonCard
 }
 
 /// <summary>烈焰印记：1费 施加3（4）层灼烧；若目标已有灼烧，抽1张牌。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FLAME_MARK")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornFlameMark : DragonCard
 {
     public override string ArtFile => "fire";
@@ -132,8 +132,8 @@ public sealed class DragonbornFlameMark : DragonCard
 }
 
 /// <summary>龙血沸腾：1费 消耗2点血量，获得1点龙裔能量，抽1（2）张牌。[蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_BLOOD_BOIL")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornDragonBloodBoil : DragonCard
 {
     public override string ArtFile => "energy";
@@ -162,8 +162,8 @@ public sealed class DragonbornDragonBloodBoil : DragonCard
 }
 
 /// <summary>灼热凝视：1费 消耗；若目标带有灼烧，使其灼烧层数翻倍，否则施加2层灼烧。升级：去掉消耗。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCORCHING_GAZE")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornScorchingGaze : DragonCard
 {
     public override string ArtFile => "fire";
@@ -188,8 +188,8 @@ public sealed class DragonbornScorchingGaze : DragonCard
 }
 
 /// <summary>藏宝堆喷发：1费 消耗；财宝堆中每有1张财宝卡，对所有敌人失去5（6）点生命（不视为攻击伤害），使用后清空财宝堆。[财宝]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_HOARD_ERUPTION")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornHoardEruption : DragonCard
 {
     public override string ArtFile => "throne";
@@ -225,8 +225,8 @@ public sealed class DragonbornHoardEruption : DragonCard
 }
 
 /// <summary>炽热屏障：2费 获得10（13）点格挡，对所有敌人施加2（3）层灼烧。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLAZING_BARRIER")]
+[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 public sealed class DragonbornBlazingBarrier : DragonCard
 {
     public override string ArtFile => "scales";
