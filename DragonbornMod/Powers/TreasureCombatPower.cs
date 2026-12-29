@@ -65,8 +65,19 @@ public sealed class TreasureCombatPower : DragonPower
     public override int DisplayAmount => 0;
     protected override bool IsVisibleInternal => false;
 
-    private readonly Dictionary<TreasureRule, int> _ruleStacks = new();
-    private readonly Dictionary<TreasureRule, int> _ruleBonus = new();
+    private Dictionary<TreasureRule, int> _ruleStacks = new();
+    private Dictionary<TreasureRule, int> _ruleBonus = new();
+
+    /// <summary>
+    /// AbstractModel.MutableClone() 用 MemberwiseClone()，引用类型字段会被战斗内副本与图鉴本体共享。
+    /// 这里为每个克隆实例复制规则字典，避免财宝规则层数跨战斗 / 跨存档会话累积。
+    /// </summary>
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        _ruleStacks = new Dictionary<TreasureRule, int>(_ruleStacks);
+        _ruleBonus = new Dictionary<TreasureRule, int>(_ruleBonus);
+    }
 
     // 本回合计数与标记
     public int CardsPlayedThisTurn { get; private set; }
