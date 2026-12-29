@@ -9,6 +9,7 @@ using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Achievements;
 using MegaCrit.Sts2.Core.Assets;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -26,6 +27,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Relics;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
@@ -92,6 +94,10 @@ public static class DragonbornPatches
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureReviveVisualPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(Creature), nameof(Creature.GainBlockInternal)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureGainBlockPostfix)));
+        SafePatch(harmony, AccessTools.Method(typeof(VfxCmd), nameof(VfxCmd.PlayOnCreatureCenter)),
+            prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(VfxCmdBlockShieldPrefix)));
+        SafePatch(harmony, AccessTools.Method(typeof(NMultiplayerPlayerState), "_Ready"),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(PlayerStateIconPostfix)));
         SafePatch(harmony, GetPropertyGetter(typeof(Creature), nameof(Creature.HoverTips)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CreatureHoverTipsPostfix)));
         SafePatch(harmony, AccessTools.Method(typeof(NCreature), "OnFocus"),
@@ -284,6 +290,20 @@ public static class DragonbornPatches
         }
     }
 
+    /// <summary>龙裔获得格挡时拦下原版 vfx/vfx_block 蓝盾，由 DragonbornFireShieldFx 播放火焰熔岩盾皮肤；其他角色保持原版。</summary>
+    private static bool VfxCmdBlockShieldPrefix(Creature __0, string __1)
+    {
+        try
+        {
+            if (__1 == "vfx/vfx_block" && __0?.Player?.Character is Dragonborn) return false;
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("block vfx prefix failed: " + e.Message);
+        }
+        return true;
+    }
+
     private static void CreatureGainBlockPostfix(Creature __instance, decimal amount)
     {
         try
@@ -296,6 +316,24 @@ public static class DragonbornPatches
         catch (Exception e)
         {
             ModEntry.Logger.Warn("creature block fx failed: " + e.Message);
+        }
+    }
+
+    private static void PlayerStateIconPostfix(NMultiplayerPlayerState __instance)
+    {
+        try
+        {
+            if (__instance?.Player?.Character is not Dragonborn) return;
+            var icon = __instance.GetNodeOrNull<TextureRect>("%CharacterIcon");
+            var outline = __instance.GetNodeOrNull<TextureRect>("%CharacterOutline");
+            var tex = DragonArt.Load("characters/icon");
+            var outTex = DragonArt.Load("characters/icon_outline");
+            if (icon != null && tex != null) icon.Texture = tex;
+            if (outline != null && outTex != null) outline.Texture = outTex;
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("player state icon patch failed: " + e.Message);
         }
     }
 
@@ -973,6 +1011,7 @@ public static class DragonbornPatches
     private static void HealthBarRefreshValuesPostfix(NHealthBar __instance)
     {
         DragonbornTempHpBadge.Refresh(__instance);
+        DragonbornBlockBarSkin.Refresh(__instance);
     }
 
     /// <summary>
