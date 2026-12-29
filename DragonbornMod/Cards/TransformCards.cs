@@ -82,7 +82,7 @@ public sealed class DragonbornMolting : DragonCard
 
     public DragonbornMolting() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    // 已变身（半人半龙或红龙）时，费用直接降为 1 费（显示与实际支付都按 1 费）。
+    // 已变身（红龙魔或红龙）时，费用直接降为 1 费（显示与实际支付都按 1 费）。
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;

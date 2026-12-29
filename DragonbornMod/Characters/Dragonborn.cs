@@ -14,7 +14,7 @@ using DragonbornMod.Relics;
 
 namespace DragonbornMod.Characters;
 
-/// <summary>龙裔：半龙人 → 半人半龙 → 红龙。继承 BaseLib 的 CustomCharacterModel，注册与资源映射走 BaseLib。</summary>
+/// <summary>龙裔：半龙人 → 红龙魔 → 红龙。继承 BaseLib 的 CustomCharacterModel，注册与资源映射走 BaseLib。</summary>
 [CustomID("DRAGONBORN")]
 public sealed class Dragonborn : CustomCharacterModel
 {

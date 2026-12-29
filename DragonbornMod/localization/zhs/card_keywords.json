@@ -3,7 +3,7 @@
   "DRAGON_ASCENSION_RITE.title": "成神仪式",
   "DRAGON_BURN.description": "玩家回合结束时，立即受到等同层数的伤害（无视格挡）。不会自行衰减，没有层数上限。\n敌人身上的焚烧/爆裂/穿透会强化灼烧的结算。",
   "DRAGON_BURN.title": "灼烧",
-  "DRAGON_ENERGY.description": "通过带标签的牌积攒。累计达到8点变身半人半龙，达到20点变身红龙。\n红龙形态后溢出的龙裔能量全部转化为格挡。",
+  "DRAGON_ENERGY.description": "通过带标签的牌积攒。累计达到8点变身红龙魔，达到20点变身红龙。\n红龙形态后溢出的龙裔能量全部转化为格挡。",
   "DRAGON_ENERGY.title": "龙裔能量",
   "DRAGON_FLIGHT.description": "每层使下一次受到的攻击伤害减半。每次受到攻击后消耗1层，不会在回合结束时消失。\n已变身时，每回合开始时恢复至基础层数（阶段1为2层，阶段2为3层），不会累加。",
   "DRAGON_FLIGHT.title": "飞行",

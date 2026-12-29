@@ -45,7 +45,7 @@ public sealed class DragonbornRedDragonBreath : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(4m);
 }
 
-/// <summary>苍穹俯冲：1费 变身后（半人半龙或红龙）且拥有飞行层数时可打出；消耗1层飞行，造成14（17）伤，抽1张牌。保留。[红龙血脉][飞行]</summary>
+/// <summary>苍穹俯冲：1费 变身后（红龙魔或红龙）且拥有飞行层数时可打出；消耗1层飞行，造成14（17）伤，抽1张牌。保留。[红龙血脉][飞行]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SKY_DIVE")]
 public sealed class DragonbornSkyDive : DragonCard
@@ -77,7 +77,7 @@ public sealed class DragonbornSkyDive : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>龙翼风暴：1费 变身后（半人半龙或红龙）可打出；对所有敌人造成3（4）点伤害，每有1层飞行额外造成2点。保留。[红龙血脉][飞行]</summary>
+/// <summary>龙翼风暴：1费 变身后（红龙魔或红龙）可打出；对所有敌人造成3（4）点伤害，每有1层飞行额外造成2点。保留。[红龙血脉][飞行]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WING_STORM")]
 public sealed class DragonbornWingStorm : DragonCard

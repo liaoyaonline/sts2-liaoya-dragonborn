@@ -35,7 +35,7 @@ public abstract class DragonCard : CustomCardModel
 
     protected bool IsRedDragonForm => base.Owner?.Creature is Creature c && DragonbornRules.GetStage(c) >= 2;
 
-    /// <summary>已变身（半人半龙或红龙，阶段 ≥ 1）。</summary>
+    /// <summary>已变身（红龙魔或红龙，阶段 ≥ 1）。</summary>
     protected bool IsTransformed => base.Owner?.Creature is Creature tc && DragonbornRules.GetStage(tc) >= 1;
 
     /// <summary>获得临时血量（虚拟血量）。</summary>
