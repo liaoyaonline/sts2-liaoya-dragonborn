@@ -321,6 +321,8 @@ public static class DragonbornRules
         if (target == null || !target.IsAlive) return;
         int amount = GetBurn(target);
         if (amount <= 0) return;
+        // 每次受到灼烧伤害时复用原版着火特效；连续触发由辅助类去重，不改伤害结算。
+        DragonbornBurnVfx.PlayOn(target);
         // 灼烧致死判定：预期会因此次灼烧死亡时，记录层数供死亡钩子读取（多个钩子可同时读取，结算后统一清理）
         if (amount >= target.CurrentHp)
             PendingBurnDeaths[target] = amount;

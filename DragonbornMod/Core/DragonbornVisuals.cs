@@ -20,8 +20,6 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private const double LightFlameDuration = 0.35;
     private const double HeavyFlameDuration = 0.55;
     private const double GroundBurnDuration = 1.5;
-    private const double ShieldDuration = 0.85;
-    private const double HeavyShieldDuration = 1.15;
     private const long BlockFxCooldownMs = 320;
 
     private Node2D? _root;
@@ -421,7 +419,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         switch (stage)
         {
             case 0:
-                PlayClawSlash(new Vector2(center.X + 26f, center.Y - 12f), guard: false);
+                // 一形态不再额外叠加三道直爪痕；龙息/攻击只保留动作与语音。
                 break;
             case 1:
                 PlayFlameStream(1);
@@ -439,56 +437,10 @@ public partial class DragonbornVisuals : NCreatureVisuals
     {
         if (_root == null) return;
         Vector2 center = _center?.Position ?? new Vector2(0f, -160f);
-        switch (stage)
-        {
-            case 0:
-                PlayClawSlash(new Vector2(center.X + 28f, center.Y - 8f), guard: true);
-                break;
-            case 1:
-                PlayFlameShield(center, heavy: false);
-                break;
-            case 2:
-                PlayFlameShield(center, heavy: true);
-                break;
-        }
+        DragonbornFireShieldFx.Play(_root, center, stage);
     }
 
     // ---------------- 程序化特效 ----------------
-
-    private void PlayClawSlash(Vector2 center, bool guard)
-    {
-        if (_root == null) return;
-        var fx = new Node2D { Position = center, ZIndex = 70 };
-        _root.AddChild(fx);
-        for (int i = 0; i < 3; i++)
-        {
-            float y = (i - 1) * 22f;
-            var pts = new Vector2[]
-            {
-                new Vector2(-18f, y + 28f),
-                new Vector2(38f, y + 8f),
-                new Vector2(94f, y - 10f),
-                new Vector2(154f, y - 20f)
-            };
-            var line = new Line2D
-            {
-                Points = pts,
-                DefaultColor = i == 1 ? new Color(1f, 0.82f, 0.48f, 0.95f) : new Color(1f, 0.35f, 0.15f, 0.85f),
-                Width = i == 1 ? 10f : 7f,
-                ZIndex = 70
-            };
-            fx.AddChild(line);
-        }
-        fx.Scale = guard ? new Vector2(0.65f, 0.8f) : new Vector2(0.45f, 0.65f);
-        fx.Modulate = new Color(1f, 1f, 1f, 0f);
-        var tw = fx.CreateTween();
-        tw.TweenProperty(fx, "scale", guard ? new Vector2(1.05f, 1.0f) : new Vector2(1.25f, 1.15f), 0.1)
-            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
-        tw.Parallel().TweenProperty(fx, "modulate:a", 1f, 0.06);
-        tw.TweenInterval(guard ? 0.28 : 0.12);
-        tw.TweenProperty(fx, "modulate:a", 0f, guard ? 0.2 : 0.16);
-        tw.TweenCallback(Callable.From(() => fx.QueueFree()));
-    }
 
     /// <summary>嘴部世界坐标：按当前形态贴图尺寸/缩放把贴图上的嘴部像素换算到立绘局部坐标。</summary>
     private Vector2 MouthPosition(int stage)
@@ -549,96 +501,10 @@ public partial class DragonbornVisuals : NCreatureVisuals
         _root.AddChild(fx);
     }
 
-    private void PlayFlameShield(Vector2 center, bool heavy)
-    {
-        if (_root == null) return;
-        var fx = new Node2D { Position = center, ZIndex = 65, Scale = new Vector2(0.82f, 0.82f) };
-        _root.AddChild(fx);
-        float radius = heavy ? 138f : 112f;
-
-        fx.AddChild(new Polygon2D
-        {
-            Polygon = CirclePoints(radius, 32),
-            Color = heavy ? new Color(1f, 0.36f, 0.08f, 0.25f) : new Color(1f, 0.62f, 0.22f, 0.14f),
-            ZIndex = 65
-        });
-        var ring = new Line2D
-        {
-            Points = RingPoints(radius, 36),
-            DefaultColor = heavy ? new Color(1f, 0.48f, 0.12f, 0.9f) : new Color(1f, 0.72f, 0.32f, 0.62f),
-            Width = heavy ? 10f : 5f,
-            ZIndex = 66
-        };
-        fx.AddChild(ring);
-        if (heavy)
-        {
-            fx.AddChild(new Line2D
-            {
-                Points = RingPoints(radius * 0.82f, 36),
-                DefaultColor = new Color(1f, 0.86f, 0.42f, 0.55f),
-                Width = 4f,
-                ZIndex = 66
-            });
-        }
-
-        double duration = heavy ? HeavyShieldDuration : ShieldDuration;
-        var tw = fx.CreateTween().SetParallel(true);
-        tw.TweenProperty(fx, "scale", Vector2.One, 0.1).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
-        tw.TweenProperty(fx, "modulate:a", 0f, 0.28).SetDelay(Math.Max(0.05, duration - 0.28));
-        tw.Chain().TweenCallback(Callable.From(() => fx.QueueFree()));
-
-        if (heavy) PlayLavaDrips(fx, radius, duration);
-    }
-
-    private void PlayLavaDrips(Node2D shield, float radius, double duration)
-    {
-        for (int i = 0; i < 5; i++)
-        {
-            float a = Mathf.Pi * (0.18f + i * 0.16f);
-            var pos = new Vector2(Mathf.Cos(a) * radius * 0.78f, Mathf.Sin(a) * radius * 0.78f);
-            var drop = MakePolygon(shield, CirclePoints(5f + (i % 2) * 2f, 8),
-                new Color(1f, 0.3f, 0.05f, 0.9f), pos, 67);
-            var dt = drop.CreateTween().SetParallel(true);
-            dt.TweenProperty(drop, "position:y", pos.Y + 46f + i * 7f, duration * 0.85)
-                .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.In);
-            dt.TweenProperty(drop, "modulate:a", 0f, duration * 0.85);
-            dt.Chain().TweenCallback(Callable.From(() => drop.QueueFree()));
-        }
-    }
-
     private float SpriteHeight()
     {
         if (_sprite == null) return 320f;
         Vector2 texSize = _sprite.Texture?.GetSize() ?? new Vector2(560f, 760f);
         return Math.Max(1f, texSize.Y * _sprite.Scale.Y);
-    }
-
-    private static Vector2[] CirclePoints(float radius, int segments)
-    {
-        var pts = new Vector2[segments];
-        for (int i = 0; i < segments; i++)
-        {
-            float a = Mathf.Tau * i / segments;
-            pts[i] = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius);
-        }
-        return pts;
-    }
-
-    private static Vector2[] RingPoints(float radius, int segments)
-    {
-        var pts = new Vector2[segments + 1];
-        for (int i = 0; i <= segments; i++)
-        {
-            float a = Mathf.Tau * i / segments;
-            pts[i] = new Vector2(Mathf.Cos(a) * radius, Mathf.Sin(a) * radius);
-        }
-        return pts;
-    }
-
-    private static Polygon2D MakePolygon(Node2D parent, Vector2[] points, Color color, Vector2 position, int zIndex)
-    {
-        var poly = new Polygon2D { Polygon = points, Color = color, Position = position, ZIndex = zIndex };
-        parent.AddChild(poly);
-        return poly;
     }
 }
