@@ -325,7 +325,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
     }
 
-    /// <summary>防御动作：由玩家龙裔获得格挡时触发。</summary>
+    /// <summary>防御表现：仅红龙形态（第三形态，且格挡皮肤开关开启）播放龙裔熔岩盾与防御姿态；其余情况只按原开关播放防御台词。</summary>
     public void PlayBlock()
     {
         if (_root == null) return;
@@ -333,13 +333,20 @@ public partial class DragonbornVisuals : NCreatureVisuals
         {
             long now = (long)Time.GetTicksMsec();
             if (_lastBlockFxMsec >= 0 && now - _lastBlockFxMsec < BlockFxCooldownMs) return;
-            var stage = ResolveActionStage("Block");
-            if (!stage.HasValue) return;
+            var resolved = ResolveActionStage("Block");
+            if (!resolved.HasValue) return;
+            // 格挡外观始终跟随战斗真实形态，变身演出尚未落地时也和血条格挡条保持一致。
+            int stage = resolved.Value;
+            if (GetParent() is NCreature nc && nc.Entity != null)
+                stage = DragonbornRules.GetStage(nc.Entity);
             _lastBlockFxMsec = now;
-            PlayStageBlockFx(stage.Value);
+            if (DragonbornBlockStyle.Resolve(stage) == DragonbornBlockLook.Lava)
+            {
+                PlayStageBlockFx(stage);
+                if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
+                else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
+            }
             PlayVoiceLine(attack: false);
-            if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
-            else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
         }
         catch (Exception e)
         {

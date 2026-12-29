@@ -8,8 +8,10 @@ using DragonbornMod.Characters;
 namespace DragonbornMod.Core;
 
 /// <summary>
-/// 龙裔格挡状态皮肤：把原版蓝色格挡条（盾牌徽章、数字描边、蓝色血条填充、亮蓝外框与底色）
-/// 换成火焰/熔岩主题；格挡归零时恢复普通红色血条，其他角色完全保持原版。
+/// 龙裔格挡条外观：受“第三形态格挡皮肤”总开关与当前形态控制。
+/// - 关闭或非红龙形态：完全还原原版蓝色格挡条；
+/// - 第三形态（红龙）且开关开启：现有熔岩/火焰主题皮肤（盾徽、数字配色、熔岩血条、橙金外框与暗岩底色）。
+/// 格挡归零时恢复普通红色血条，其他角色完全保持原版。
 /// </summary>
 internal static class DragonbornBlockBarSkin
 {
@@ -116,9 +118,12 @@ internal static class DragonbornBlockBarSkin
 
     private static readonly Color DefaultBlockOutlineTint = new Color(0.705882f, 0.886275f, 1f, 1f);
     private static readonly Color DefaultHpBgTint = new Color(0.164706f, 0.376471f, 0.419608f, 0.752941f);
+    private static readonly Color DefaultBlockLabelFont = new Color(1f, 0.964706f, 0.886275f, 1f);
+    private static readonly Color DefaultBlockLabelOutline = new Color(0.042f, 0.3318f, 0.42f, 1f);
     private static readonly Color LavaTextColor = new Color("FFE7B0");
     private static readonly Color LavaTextOutlineColor = new Color("5A1406");
     private static readonly Color LavaHpBgTint = new Color(0.20f, 0.075f, 0.05f, 0.82f);
+    private const string VanillaIconMeta = "dragonborn_vanilla_block_icon";
 
     private static ShaderMaterial? _barMaterial;
     private static ShaderMaterial? _outlineMaterial;
@@ -143,29 +148,48 @@ internal static class DragonbornBlockBarSkin
             // 原版 RefreshBlockUi 在本 postfix 之前已经完成显隐与颜色赋值；
             // BlockOutline 可见即代表当前处于格挡状态（包含追踪来源格挡）。
             bool blockActive = blockOutline != null && blockOutline.Visible;
-            if (blockActive)
+            var look = DragonbornBlockStyle.Resolve(StageOf(creature));
+            bool lavaActive = look == DragonbornBlockLook.Lava && blockActive;
+
+            // 先撤掉本 mod 可能留在控件上的自定义材质/缩放/配色，再按当前形态套用对应外观。
+            if (hpForeground != null)
             {
-                if (hpForeground != null)
+                hpForeground.Material = null;
+                if (lavaActive)
                 {
                     hpForeground.SelfModulate = Colors.White;
                     hpForeground.Material = GetBarMaterial();
                 }
-                if (blockOutline != null)
+                // 其余情况保留原版 RefreshBlockUi 写入的 SelfModulate（格挡蓝 / 非格挡红）。
+            }
+            if (blockOutline != null)
+            {
+                blockOutline.Material = null;
+                blockOutline.Modulate = DefaultBlockOutlineTint;
+                if (lavaActive)
                 {
                     blockOutline.Modulate = Colors.White;
                     blockOutline.Material = GetOutlineMaterial();
                 }
-                if (hpLabel != null)
-                    hpLabel.AddThemeColorOverride("font_outline_color", LavaTextOutlineColor);
-                if (blockLabel != null)
+            }
+            if (hpLabel != null && lavaActive)
+                hpLabel.AddThemeColorOverride("font_outline_color", LavaTextOutlineColor);
+            if (blockLabel != null)
+            {
+                blockLabel.AddThemeColorOverride("font_color", lavaActive ? LavaTextColor : DefaultBlockLabelFont);
+                blockLabel.AddThemeColorOverride("font_outline_color", lavaActive ? LavaTextOutlineColor : DefaultBlockLabelOutline);
+            }
+            if (blockIcon != null)
+            {
+                Texture2D? vanillaIcon = GetVanillaIcon(blockIcon);
+                blockIcon.Material = null;
+                blockIcon.Scale = Vector2.One;
+                blockIcon.PivotOffset = Vector2.Zero;
+                if (vanillaIcon != null) blockIcon.Texture = vanillaIcon;
+                if (lavaActive)
                 {
-                    blockLabel.AddThemeColorOverride("font_color", LavaTextColor);
-                    blockLabel.AddThemeColorOverride("font_outline_color", LavaTextOutlineColor);
-                }
-                if (blockIcon != null)
-                {
-                    var tex = DragonArt.Load("ui/block_lava");
-                    if (tex != null) blockIcon.Texture = tex;
+                    var lavaTex = DragonArt.Load("ui/block_lava");
+                    if (lavaTex != null) blockIcon.Texture = lavaTex;
                     blockIcon.Material = GetBadgeMaterial();
                     // 个位数保持原比例；十位数/百位数逐级放大盾徽，数字仍保持居中。
                     int blockValue = Math.Max(0, creature.Block);
@@ -174,28 +198,46 @@ internal static class DragonbornBlockBarSkin
                     blockIcon.PivotOffset = blockIcon.Size * 0.5f;
                     blockIcon.Scale = new Vector2(badgeScale, badgeScale);
                 }
-                if (hpBackground != null) hpBackground.Modulate = LavaHpBgTint;
             }
-            else
-            {
-                // 格挡归零：恢复原版非格挡外观；血条颜色由原版逻辑写成红色，这里只撤掉自定义材质/底色。
-                if (hpForeground != null) hpForeground.Material = null;
-                if (blockOutline != null)
-                {
-                    blockOutline.Material = null;
-                    blockOutline.Modulate = DefaultBlockOutlineTint;
-                }
-                if (blockIcon != null)
-                {
-                    blockIcon.Scale = Vector2.One;
-                    blockIcon.PivotOffset = Vector2.Zero;
-                }
-                if (hpBackground != null) hpBackground.Modulate = DefaultHpBgTint;
-            }
+            if (hpBackground != null) hpBackground.Modulate = lavaActive ? LavaHpBgTint : DefaultHpBgTint;
         }
         catch (Exception e)
         {
             ModEntry.Logger.Warn("block bar skin refresh failed: " + e.Message);
+        }
+    }
+
+    private static int StageOf(Creature creature)
+    {
+        try { return DragonbornRules.GetStage(creature); }
+        catch { return 0; }
+    }
+
+    private static Texture2D? GetVanillaIcon(TextureRect blockIcon)
+    {
+        if (!blockIcon.HasMeta(VanillaIconMeta))
+        {
+            var tex = blockIcon.Texture;
+            if (tex != null) blockIcon.SetMeta(VanillaIconMeta, tex);
+        }
+        if (!blockIcon.HasMeta(VanillaIconMeta)) return null;
+        return blockIcon.GetMeta(VanillaIconMeta).As<Texture2D>();
+    }
+
+    /// <summary>设置开关变化后立刻重绘场景里现有血条；主菜单无血条时会安静跳过。</summary>
+    public static void RefreshAll()
+    {
+        try
+        {
+            if (Engine.GetMainLoop() is not SceneTree tree || tree.Root == null) return;
+            foreach (Node node in tree.Root.FindChildren("*", "", true, false))
+            {
+                if (node is NHealthBar bar) bar.RefreshValues();
+            }
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("block bar refresh all failed: " + e.Message);
         }
     }
 

@@ -2,6 +2,7 @@
   "voice_audio": true,
   "text_fx": true,
   "subtitles": true,
+  "block_skin": true,
   "volume": 1.0,
   "min_interval_seconds": 1.0
 }

@@ -7,7 +7,7 @@ using System.Text.Json.Serialization;
 namespace DragonbornMod.Core;
 
 /// <summary>
-/// 龙裔 mod 设置：开启/关闭龙裔卡牌音效、开启/关闭龙裔台词文字气泡。
+/// 龙裔 mod 设置：开启/关闭龙裔卡牌音效、台词文字气泡、第三形态格挡特效与格挡条皮肤。
 /// 保存在 mod 目录的 voice_settings.json（与旧版字段兼容），只被龙裔 mod 自身代码读取，不影响原版与其他 mod。
 /// </summary>
 public static class DragonbornSettings
@@ -17,6 +17,7 @@ public static class DragonbornSettings
         [JsonPropertyName("voice_audio")] public bool? VoiceAudio { get; set; }
         [JsonPropertyName("text_fx")] public bool? TextFx { get; set; }
         [JsonPropertyName("subtitles")] public bool? Subtitles { get; set; }
+        [JsonPropertyName("block_skin")] public bool? BlockSkin { get; set; }
         [JsonPropertyName("volume")] public float? Volume { get; set; }
         [JsonPropertyName("min_interval_seconds")] public float? MinIntervalSeconds { get; set; }
     }
@@ -24,6 +25,7 @@ public static class DragonbornSettings
     private static bool _loaded;
     private static bool _voiceAudio = true;
     private static bool _textFx = true;
+    private static bool _blockSkin = true;
     private static float _volume = 1f;
     private static double _minIntervalSeconds = 1.0;
 
@@ -32,6 +34,9 @@ public static class DragonbornSettings
 
     /// <summary>龙裔角色台词文字气泡开关（攻击/防御时头顶文字）。</summary>
     public static bool TextFxEnabled { get { EnsureLoaded(); return _textFx; } }
+
+    /// <summary>龙裔第三形态格挡特效与格挡条皮肤开关（默认开启；关闭时三形态全部恢复原版）。</summary>
+    public static bool BlockSkinEnabled { get { EnsureLoaded(); return _blockSkin; } }
 
     public static float Volume { get { EnsureLoaded(); return _volume; } }
 
@@ -50,6 +55,7 @@ public static class DragonbornSettings
             if (d.VoiceAudio.HasValue) _voiceAudio = d.VoiceAudio.Value;
             if (d.TextFx.HasValue) _textFx = d.TextFx.Value;
             else if (d.Subtitles.HasValue) _textFx = d.Subtitles.Value;
+            if (d.BlockSkin.HasValue) _blockSkin = d.BlockSkin.Value;
             if (d.Volume.HasValue) _volume = Math.Clamp(d.Volume.Value, 0f, 2f);
             if (d.MinIntervalSeconds.HasValue) _minIntervalSeconds = Math.Clamp(d.MinIntervalSeconds.Value, 0.0, 10.0);
         }
@@ -70,6 +76,13 @@ public static class DragonbornSettings
     {
         EnsureLoaded();
         _textFx = enabled;
+        Save();
+    }
+
+    public static void SetBlockSkin(bool enabled)
+    {
+        EnsureLoaded();
+        _blockSkin = enabled;
         Save();
     }
 
@@ -99,12 +112,13 @@ public static class DragonbornSettings
                 VoiceAudio = _voiceAudio,
                 TextFx = _textFx,
                 Subtitles = _textFx,
+                BlockSkin = _blockSkin,
                 Volume = _volume,
                 MinIntervalSeconds = (float)_minIntervalSeconds
             };
             var options = new JsonSerializerOptions { WriteIndented = true };
             File.WriteAllText(path, JsonSerializer.Serialize(d, options));
-            ModEntry.Logger.Info($"settings saved: voice_audio={_voiceAudio}, text_fx={_textFx}");
+            ModEntry.Logger.Info($"settings saved: voice_audio={_voiceAudio}, text_fx={_textFx}, block_skin={_blockSkin}");
         }
         catch (Exception e)
         {

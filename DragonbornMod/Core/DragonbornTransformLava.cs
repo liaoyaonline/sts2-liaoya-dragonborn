@@ -35,7 +35,6 @@ internal sealed class DragonbornTransformLava
     private readonly Node2D _pitRoot = new() { Name = "TransformLavaPits" };
     private readonly DragonbornFxCanvas _jet = new() { Name = "TransformLavaColumn", ZIndex = 5 };
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
-    private readonly Texture2D _tongue = DragonFireUtil.FlameTongue();
     private readonly Vector2[] _column = new Vector2[(JetSteps + 1) * 2];
     private readonly Vector2[] _pitQuad = new Vector2[4];
     private readonly List<Pit> _pits = new();
@@ -598,7 +597,8 @@ internal sealed class DragonbornTransformLava
             float open = PitOpen(pit, progress);
             if (open <= 0.001f) continue;
             DrawPitRing(i, pit, open, fade, heat, progress);
-            if (heatVis > 0.01f) DrawPitFireAndBoil(pit, open, heatVis, _age);
+            if (heatVis > 0.01f)
+                DragonLavaPitFx.DrawBoil(_ground, pit.At + new Vector2(0f, -4f), pit.RadiusX, _age + pit.Seed * 0.57f, heatVis, pit.Seed);
         }
     }
 
@@ -658,60 +658,6 @@ internal sealed class DragonbornTransformLava
         float width = 0.15f + 0.041f * Mathf.Sin(angle * 5f + 1.2f);
         float distance = r * (0.94f + ripple + rim * width);
         return center + new Vector2(Mathf.Cos(angle) * distance, Mathf.Sin(angle) * distance * 0.235f);
-    }
-
-    /// <summary>每个岩浆坑上方的火苗、火星与沸腾鼓泡/岩浆飞溅。</summary>
-    private void DrawPitFireAndBoil(Pit pit, float open, float heatVis, float t)
-    {
-        int tongues = Mathf.Clamp(Mathf.RoundToInt(pit.RadiusX / 15f), 4, 6);
-        for (int i = 0; i < tongues; i++)
-        {
-            float ax = Mathf.Abs((i / (float)(tongues - 1) - 0.5f) * 2f);
-            float fx = (i / (float)(tongues - 1) - 0.5f) * 2f * pit.RadiusX * 1.02f;
-            float seed = i * 1.73f + pit.Seed * 1.37f;
-            float edge = 1f - ax;
-            float h = pit.RadiusX * (0.52f + 0.18f * edge)
-                + pit.RadiusX * (0.16f * Mathf.Sin(t * (8.5f + i * 1.4f) + seed) + 0.08f * Mathf.Sin(t * 16f + seed * 2f));
-            h *= Mathf.Lerp(0.55f, 1f, heatVis) * Mathf.Clamp(open * 0.7f + 0.3f, 0f, 1f);
-            if (h < 3f) continue;
-            float w = h * 0.62f;
-            float lean = Mathf.Sin(t * 6.5f + seed * 2.3f) * 0.18f + (fx / Mathf.Max(1f, pit.RadiusX)) * 0.10f;
-            float sway = Mathf.Sin(t * 7f + seed * 3f) * 3f;
-            float flick = 0.72f + 0.18f * Mathf.Sin(t * 21f + seed) + 0.10f * Mathf.Sin(t * 37f + seed * 1.3f);
-            _ground.DrawSetTransform(pit.At + new Vector2(fx + sway, 1f), lean, Vector2.One);
-            _ground.DrawTextureRect(_tongue, new Rect2(-w * 0.5f, -h, w, h), false,
-                new Color(1f, 0.62f, 0.22f, (0.58f + 0.14f * edge) * flick * heatVis));
-            float h2 = h * 0.78f, w2 = w * 0.66f;
-            _ground.DrawTextureRect(_tongue, new Rect2(-w2 * 0.5f, -h2 + 1f, w2, h2), false,
-                new Color(1f, 0.92f, 0.58f, 0.50f * heatVis * flick));
-        }
-        _ground.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
-
-        // 沸腾鼓泡 + 岩浆液飞溅（与敌人脚下的龙息落点岩浆坑共用同一套绘制）
-        DragonLavaPitFx.DrawBoil(_ground, pit.At + new Vector2(0f, -4f), pit.RadiusX, t + pit.Seed * 0.57f, heatVis, pit.Seed);
-
-        // 上升火星
-        int sparks = Mathf.Clamp(Mathf.RoundToInt(pit.RadiusX / 10f), 5, 9);
-        for (int i = 0; i < sparks; i++)
-        {
-            float cycle = 1.15f + 0.85f * Noise(i * 17 + pit.Seed * 13 + 9);
-            float phase = Noise(i * 23 + pit.Seed * 7 + 4);
-            float life = Fract(t / cycle + phase);
-            float nx = (Noise(i * 31 + pit.Seed * 11 + 3) * 2f - 1f) * 0.72f;
-            Vector2 origin = pit.At + new Vector2(nx * pit.RadiusX, -4f);
-            float rise = pit.RadiusX * (0.14f + 0.62f * life + 0.16f * Noise(i * 5 + 2));
-            float drift = Mathf.Sin(t * 2.1f + phase * 9f) * (0.06f + 0.13f * life) * pit.RadiusX
-                + pit.RadiusX * 0.18f * life;
-            Vector2 pos = origin + new Vector2(drift, -rise);
-            float a = Mathf.Sin(life * Mathf.Pi) * heatVis * (0.55f + 0.45f * Mathf.Sin(t * 21f + i * 1.7f));
-            if (a <= 0.015f) continue;
-            float r = 1.6f + 1.8f * Noise(i * 19 + pit.Seed);
-            _ground.DrawTextureRect(_soft, new Rect2(pos.X - r, pos.Y - r, r * 2f, r * 2f), false,
-                new Color(1f, 0.70f, 0.28f, Mathf.Clamp(a, 0f, 1f)));
-            float cr = r * 0.45f;
-            _ground.DrawTextureRect(_soft, new Rect2(pos.X - cr, pos.Y - cr, cr * 2f, cr * 2f), false,
-                new Color(1f, 0.95f, 0.74f, Mathf.Clamp(a, 0f, 1f) * 0.9f));
-        }
     }
 
     private static float Fract(float x) => x - Mathf.Floor(x);

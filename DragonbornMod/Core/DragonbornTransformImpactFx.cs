@@ -334,14 +334,13 @@ internal sealed class DragonbornLandingDust
     }
 }
 
-/// <summary>撞地后留在地面的焦痕与余烬裂纹，冷却后仍留到战斗结束，随房间释放。</summary>
+/// <summary>冷却后的落地焦痕随房间释放；短暂裂纹由冲击波单独绘制。</summary>
 internal sealed class DragonbornScorchMark
 {
     internal const float SettleTime = 2.2f;
     private static readonly ConditionalWeakTable<NCombatRoom, DragonbornScorchMark> Active = new();
     private readonly DragonbornFxCanvas _canvas = new() { Name = "TransformScorchMark" };
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
-    private DragonbornGroundCracks? _cracks;
     private Tween? _tween;
     private Vector2 _hit;
     private float _age;
@@ -382,7 +381,6 @@ internal sealed class DragonbornScorchMark
     private void Refresh(Transform2D frame, Vector2 hit)
     {
         _hit = hit;
-        _cracks = new DragonbornGroundCracks(hit, seed: 0x2F17);
         _canvas.Transform = frame;
         _age = 0f;
         _tween?.Kill();
@@ -399,16 +397,12 @@ internal sealed class DragonbornScorchMark
 
     private void Draw()
     {
-        if (_cracks == null) return;
         float cooling = Smooth(_age / SettleTime);
         float hot = 1f - cooling;
         _canvas.DrawSoft(_soft, _hit + Vector2.Down * 1f, 62f, 20f, new Color(0.045f, 0.024f, 0.016f, 0.62f));
         _canvas.DrawSoft(_soft, _hit + new Vector2(26f, 1f), 38f, 13f, new Color(0.05f, 0.026f, 0.016f, 0.50f));
         _canvas.DrawSoft(_soft, _hit + new Vector2(-30f, -1f), 40f, 13f, new Color(0.05f, 0.026f, 0.016f, 0.50f));
         _canvas.DrawSoft(_soft, _hit, 26f, 10f, new Color(0.02f, 0.012f, 0.01f, 0.55f));
-        var rim = new Color(0.035f, 0.016f, 0.01f, 0.88f);
-        Color core = new Color(0.60f, 0.10f, 0.026f, 0.80f).Lerp(new Color(1f, 0.52f, 0.15f, 1f), hot);
-        _cracks.Draw(_canvas, 1f, rim, core, 4.8f, 2.0f + 0.8f * hot);
         float pulse = 0.78f + 0.22f * Mathf.Sin(_age * 3.1f);
         _canvas.DrawSoft(_soft, _hit, 30f, 10f, new Color(1f, 0.34f, 0.06f, 0.16f + 0.20f * hot * pulse));
     }
