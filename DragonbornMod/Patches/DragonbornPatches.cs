@@ -290,12 +290,16 @@ public static class DragonbornPatches
         }
     }
 
-    /// <summary>龙裔获得格挡时拦下原版 vfx/vfx_block 蓝盾，由 DragonbornFireShieldFx 播放火焰熔岩盾皮肤；其他角色保持原版。</summary>
+    /// <summary>
+    /// 龙裔格挡光盾分流：仅红龙（第三形态）且格挡皮肤开关开启时拦下原版蓝盾，
+    /// 由 DragonbornFireShieldFx 播放熔岩盾；初始形态、半人半龙形态及开关关闭时保留原版 vfx/vfx_block。
+    /// </summary>
     private static bool VfxCmdBlockShieldPrefix(Creature __0, string __1)
     {
         try
         {
-            if (__1 == "vfx/vfx_block" && __0?.Player?.Character is Dragonborn) return false;
+            if (__1 == VfxCmd.blockPath && __0?.Player?.Character is Dragonborn)
+                return DragonbornBlockStyle.Resolve(DragonbornRules.GetStage(__0)) != DragonbornBlockLook.Lava;
         }
         catch (Exception e)
         {

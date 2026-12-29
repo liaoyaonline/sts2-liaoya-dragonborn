@@ -3,7 +3,7 @@ using Godot;
 
 namespace DragonbornMod.Core;
 
-/// <summary>主菜单“龙裔 mod 设置”面板：两个开关（卡牌音效、台词文字特效）。</summary>
+/// <summary>主菜单“龙裔 mod 设置”面板：三个开关（卡牌音效、台词文字特效、第三形态格挡特效与格挡条皮肤）。</summary>
 public static class DragonbornSettingsPanel
 {
     public const string OverlayName = "DragonbornModSettingsOverlay";
@@ -94,6 +94,29 @@ public static class DragonbornSettingsPanel
         textFx.AddThemeFontSizeOverride("font_size", 24);
         textFx.Toggled += on => DragonbornSettings.SetTextFx(on);
         box.AddChild(textFx);
+
+        var blockSkin = new CheckBox
+        {
+            Text = "开启龙裔第三形态格挡特效与格挡条皮肤",
+            ButtonPressed = DragonbornSettings.BlockSkinEnabled,
+            FocusMode = Control.FocusModeEnum.None
+        };
+        blockSkin.AddThemeFontSizeOverride("font_size", 24);
+        blockSkin.Toggled += on =>
+        {
+            DragonbornSettings.SetBlockSkin(on);
+            DragonbornBlockBarSkin.RefreshAll();
+        };
+        box.AddChild(blockSkin);
+
+        var blockSkinHint = new Label
+        {
+            Text = "关闭后三形态格挡全部恢复原版。\n开启时仅红龙（第三形态）使用熔岩格挡特效与皮肤，初始与半人半龙形态保持原版。",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        blockSkinHint.AddThemeFontSizeOverride("font_size", 16);
+        blockSkinHint.AddThemeColorOverride("font_color", new Color("BFB8AA"));
+        box.AddChild(blockSkinHint);
 
         var footer = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         footer.AddThemeConstantOverride("separation", 12);

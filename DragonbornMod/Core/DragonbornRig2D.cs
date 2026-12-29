@@ -18,13 +18,14 @@ public enum DragonRigAction
     Claw = 6,
 }
 
-/// <summary>附加部件角色：普通、眼睑（眨眼时显示）、辉光（叠加并脉动）、口部火光（喷吐时点亮）。</summary>
+/// <summary>附加部件角色：普通、眼睑、脉动辉光、口部火光和固定亮度辉光。</summary>
 public enum RigPartRole
 {
     Normal = 0,
     Eyelid = 1,
     Glow = 2,
     MouthGlow = 3,
+    SteadyGlow = 4,
 }
 
 public sealed class RigPartDef
@@ -107,6 +108,7 @@ public sealed class RigConfig
     public float QuirkMin = 4.2f;
     public float QuirkMax = 8.6f;
     public float GlowPulse = 1f;
+    public float GlowPeriod = 0f; // 使用单峰周期；0 保留原有双波形。
     public float MouthGlowFade = 3.2f;
     public List<RigSpringDef> Springs = new();
     public List<RigIdleQuirk> IdleQuirks = new();
@@ -285,11 +287,18 @@ public partial class DragonbornRig2D : Node2D
                 Texture = tex,
                 Centered = false,
             };
-            if (def.Role == RigPartRole.Glow || def.Role == RigPartRole.MouthGlow)
+            if (def.Role is RigPartRole.Glow or RigPartRole.MouthGlow or RigPartRole.SteadyGlow)
             {
                 sprite.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-                sprite.Visible = def.Role == RigPartRole.Glow;
-                sprite.Modulate = new Color(1f, 1f, 1f, def.Role == RigPartRole.MouthGlow ? 0f : 0.85f);
+                sprite.Visible = def.Role != RigPartRole.MouthGlow;
+                // 固定翼光只在建图时设定亮度，骨骼更新不会套用胸口的脉动。
+                float opacity = def.Role switch
+                {
+                    RigPartRole.MouthGlow => 0f,
+                    RigPartRole.SteadyGlow => Mathf.Clamp(def.Opacity, 0f, 1f),
+                    _ => 0.85f,
+                };
+                sprite.Modulate = new Color(1f, 1f, 1f, opacity);
             }
             else if (def.Role == RigPartRole.Eyelid)
             {
@@ -304,7 +313,8 @@ public partial class DragonbornRig2D : Node2D
                 Base = new Transform2D(0f, new Vector2(def.PartX - defs[boneIdx].PivotX, def.PartY - defs[boneIdx].PivotY)),
                 Role = def.Role,
                 BaseOpacity = Mathf.Clamp(def.Opacity, 0f, 1.5f),
-                Phase = (float)(_rng.NextDouble() * Math.PI * 2.0),
+                // 同一形态的多块熔岩泛光保持同相位，避免躯干与四肢各自明灭。
+                Phase = def.Role is RigPartRole.Glow or RigPartRole.SteadyGlow ? 0f : (float)(_rng.NextDouble() * Math.PI * 2.0),
             });
             loaded++;
         }
@@ -692,7 +702,9 @@ public partial class DragonbornRig2D : Node2D
                 case RigPartRole.Glow:
                 {
                     rec.Sprite.Visible = true;
-                    float pulse = 0.62f + 0.26f * Mathf.Sin(_t * 2.15f + rec.Phase) + 0.12f * Mathf.Sin(_t * 5.4f + rec.Phase * 1.7f);
+                    float pulse = _cfg.GlowPeriod > 0f
+                        ? 0.62f - 0.38f * Mathf.Cos(_t * Mathf.Tau / _cfg.GlowPeriod)
+                        : 0.62f + 0.26f * Mathf.Sin(_t * 2.15f + rec.Phase) + 0.12f * Mathf.Sin(_t * 5.4f + rec.Phase * 1.7f);
                     float a = Mathf.Clamp((pulse * _cfg.GlowPulse + _glowBoost) * rec.BaseOpacity, 0.05f, 1.35f) * (_dead ? 0.5f : 1f);
                     rec.Sprite.Modulate = new Color(1f, 1f, 1f, a);
                     break;

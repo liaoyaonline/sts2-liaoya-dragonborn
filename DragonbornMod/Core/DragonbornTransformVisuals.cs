@@ -145,6 +145,20 @@ public partial class DragonbornVisuals
         ClearTransformPose();
         _stage = stage;
         ApplyStageArt(stage);
+        RefreshOwnerHealthBar();
+    }
+
+    private void RefreshOwnerHealthBar()
+    {
+        try
+        {
+            if (GetParent() is NCreature creature)
+                creature.GetNodeOrNull<NCreatureStateDisplay>("%HealthBar")?.GetNodeOrNull<NHealthBar>("%HealthBar")?.RefreshValues();
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("block bar refresh on stage change failed: " + e.Message);
+        }
     }
 
     private void PlayNextTransition()
