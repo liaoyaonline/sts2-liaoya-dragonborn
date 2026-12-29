@@ -95,7 +95,8 @@ public static class DragonbornTempHpBadge
             MouseFilter = Control.MouseFilterEnum.Ignore,
             Visible = false,
             Size = new Vector2(BadgeSize, BadgeSize),
-            ZIndex = 50
+            // 与血条同级绘制，避免过高的 ZIndex 盖在暂停菜单遮罩之上。
+            ZIndex = 0
         };
         var icon = new TextureRect
         {

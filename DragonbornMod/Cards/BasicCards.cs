@@ -84,7 +84,6 @@ public sealed class DragonbornBreath : DragonCard
         var target = cardPlay.Target ?? throw new ArgumentNullException(nameof(cardPlay.Target));
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(target)
             .WithAttackerAnim(DragonbornVisuals.BreathCardTrigger, Owner.Character.AttackAnimDelay)
-            .WithHitFx("vfx/vfx_attack_slash")
             .BeforeDamage(() =>
             {
                 DragonbornVisuals.PlayBreathCardImpact(target);
