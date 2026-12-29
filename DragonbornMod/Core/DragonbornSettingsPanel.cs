@@ -111,7 +111,7 @@ public static class DragonbornSettingsPanel
 
         var blockSkinHint = new Label
         {
-            Text = "关闭后三形态格挡全部恢复原版。\n开启时仅红龙（第三形态）使用熔岩格挡特效与皮肤，初始与半人半龙形态保持原版。",
+            Text = "关闭后三形态格挡全部恢复原版。\n开启时仅红龙（第三形态）使用熔岩格挡特效与皮肤，初始与红龙魔形态保持原版。",
             AutowrapMode = TextServer.AutowrapMode.WordSmart
         };
         blockSkinHint.AddThemeFontSizeOverride("font_size", 16);

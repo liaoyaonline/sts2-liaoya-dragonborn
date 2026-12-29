@@ -40,7 +40,7 @@ public sealed class DragonEnergyPower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
 }
 
-/// <summary>红龙形态：Amount = 当前阶段（1 半人半龙，2 红龙）。</summary>
+/// <summary>红龙形态：Amount = 当前阶段（1 红龙魔，2 红龙）。</summary>
 [BaseLib.Utils.Attributes.CustomID("DRAGON_FORM_POWER")]
 public sealed class DragonFormPower : DragonPower
 {
