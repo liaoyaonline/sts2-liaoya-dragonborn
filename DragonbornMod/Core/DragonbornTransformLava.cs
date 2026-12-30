@@ -35,6 +35,16 @@ internal sealed class DragonbornTransformLava
     private readonly Node2D _pitRoot = new() { Name = "TransformLavaPits" };
     private readonly DragonbornFxCanvas _jet = new() { Name = "TransformLavaColumn", ZIndex = 5 };
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
+    private readonly Texture2D _dropTex = DragonFireUtil.MoltenDrop();
+    private static readonly StringName PTime = "u_time";
+    private static readonly StringName POpen = "u_open";
+    private static readonly StringName PIntensity = "u_intensity";
+    private static readonly StringName PPrevOn = "u_prev_on";
+    private static readonly StringName PNextOn = "u_next_on";
+    private static readonly StringName PPrevDist = "u_prev_dist";
+    private static readonly StringName PNextDist = "u_next_dist";
+    private static readonly StringName PHalfWidth = "u_half_width";
+    private static readonly StringName PAxis = "u_axis";
     private readonly Vector2[] _column = new Vector2[(JetSteps + 1) * 2];
     private readonly Vector2[] _pitQuad = new Vector2[4];
     private readonly List<Pit> _pits = new();
@@ -70,22 +80,24 @@ internal sealed class DragonbornTransformLava
         internal static readonly FieldInfo? StartDuration = typeof(ShakeInstance).GetField("_startDuration", PrivateInstance);
     }
 
-    private DragonbornTransformLava(NCombatRoom room, DragonbornLavaSweepPath path, Func<Vector2?> mouth)
+    private DragonbornTransformLava(NCombatRoom room, DragonbornLavaSweepPath path, Func<Vector2?> mouth, bool flight)
     {
         _room = room;
         _path = path;
         _readMouth = mouth;
         // 沿飞行路径依次铺开的岩浆坑：池面用 ColorRect + 与龙息落点相同的熔岩池着色器
-        BuildPits();
+        BuildPits(flight);
     }
 
-    private void BuildPits()
+    private void BuildPits(bool flight)
     {
         float length = Mathf.Abs(_path.End.X - _path.Start.X);
         if (length < 1f) length = 1f;
-        const float baseRadius = 78f;
-        const float spacing = 112f;
-        int count = Mathf.Clamp(Mathf.CeilToInt(length / spacing) + 1, 2, 22);
+        // 掠空熔岩带：更少、更大的池面，覆盖同样的路径但降低着色器填充与地面碎岩绘制开销。
+        float baseRadius = flight ? 108f : 78f;
+        float spacing = flight ? 176f : 112f;
+        int maxCount = flight ? 12 : 22;
+        int count = Mathf.Clamp(Mathf.CeilToInt(length / spacing) + 1, 2, maxCount);
         for (int i = 0; i < count; i++)
         {
             float p = i / (float)(count - 1);
@@ -125,7 +137,7 @@ internal sealed class DragonbornTransformLava
         for (int i = 0; i < feet.Length; ++i)
             feet[i] = new DragonbornLavaSweepPath.Foot((enemies[i].Global - floor) / unit, enemies[i].Radius);
 
-        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.Build(feet), readMouth)
+        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.Build(feet), readMouth, flight: false)
         {
             _mouth = (initialMouth - floor) / unit
         };
@@ -158,12 +170,12 @@ internal sealed class DragonbornTransformLava
         if (!groundHost.IsInsideTree() || !jetHost.IsInsideTree()) return null;
         if (Mathf.Abs(groundHost.GetGlobalTransform().Determinant()) < 0.000001f ||
             Mathf.Abs(jetHost.GetGlobalTransform().Determinant()) < 0.000001f) return null;
-        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.BuildFlight(0f, endX), readMouth)
+        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.BuildFlight(0f, endX), readMouth, flight: true)
         {
             _mouth = (initialMouth - floor) / unit,
             _jetStartAge = DragonbornVisuals.FlightJetStart,
             _jetEndAge = DragonbornVisuals.FlightLeg1,
-            _drainDuration = 0.45f,
+            _drainDuration = 0.20f,
             _fadeStartAge = 1e9f,
             _fadeEndAge = 1e9f,
             _coolStartAge = 1e9f,
@@ -201,6 +213,13 @@ internal sealed class DragonbornTransformLava
     internal void SetProgress(float progress)
     {
         _progressOverride = Mathf.Clamp(progress, 0f, 1f);
+    }
+
+    /// <summary>当前进度对应的地面落点（全局坐标）；飞行喷吐段供龙头瞄准。</summary>
+    internal Vector2? ImpactGlobal(float progress)
+    {
+        if (!GodotObject.IsInstanceValid(_ground) || !_ground.IsInsideTree()) return null;
+        return _ground.GetGlobalTransform() * _path.Impact(Mathf.Clamp(progress, 0f, 1f));
     }
 
     internal void Advance(float age)
@@ -396,7 +415,7 @@ internal sealed class DragonbornTransformLava
         Vector2 hit = _path.Impact(u);
         float front = Smooth((_age - _jetStartAge) / 0.10f);
         float tail = Smooth((_age - _jetEndAge) / Mathf.Max(0.05f, _drainDuration));
-        float alpha = Smooth((_age - _jetStartAge) / 0.09f) * (1f - 0.65f * tail);
+        float alpha = Smooth((_age - _jetStartAge) / 0.09f) * (1f - tail);   // 飞行喷吐：收尾淡出，避免龙离场后留下残留光束
         if (_age >= _jetStartAge - 0.02f && front - tail > 0.008f)
         {
             JetBand(hit, tail, front, 51f, 0f, new Color(0.69f, 0.055f, 0.014f, alpha * 0.81f));
@@ -457,9 +476,9 @@ internal sealed class DragonbornTransformLava
 
     private void DrawJetVeins(Vector2 hit, float tail, float front, float alpha)
     {
-        for (int i = 0; i < 24; ++i)
+        for (int i = 0; i < 18; ++i)
         {
-            float u = Fract((i + 0.32f * Noise(i)) / 24f + _age * 1.72f);
+            float u = Fract((i + 0.32f * Noise(i)) / 18f + _age * 1.72f);
             float len = 0.018f + Noise(i + 115) * 0.049f;
             if (u < tail + len || u > front - 0.025f) continue;
             Vector2 tip = JetPoint(hit, u, out Vector2 s1);
@@ -487,12 +506,11 @@ internal sealed class DragonbornTransformLava
         float v = hop > 0f ? up * restitution : up;
         float height = Mathf.Max(0f, (v - 0.5f * Gravity * air) * air);
         Vector2 at = impact + lateral * (Mathf.Min(t, life) + hop * 0.50f) + Vector2.Up * height;
-        Vector2 velocity = lateral * (hop > 0f ? 0.50f : 1f) + Vector2.Down * (Gravity * air - v);
         float opacity = Smooth(t / 0.022f) * (1f - 0.87f * Smooth((t - life * 0.59f) / (life * 0.41f + hopTime)));
         float r = (2.2f + 4.2f * Noise(seed + 50)) * (1f - 0.43f * (t / (life + hopTime)));
-        _jet.DrawLine(at - velocity * 0.034f, at, new Color(0.98f, 0.23f, 0.027f, opacity * 0.78f), r * 1.38f, true);
-        _jet.DrawCircle(at, r * 0.71f, new Color(1f, 0.56f, 0.093f, opacity), antialiased: true);
-        _jet.DrawCircle(at + Vector2.Up * r * 0.12f, r * 0.38f, new Color(1f, 0.84f, 0.28f, opacity * 0.95f), antialiased: true);
+        float half = r * 1.72f;
+        _jet.DrawTextureRect(_dropTex, new Rect2(at.X - half, at.Y - half, half * 2f, half * 2f), false,
+            new Color(1f, 1f, 1f, Mathf.Clamp(opacity, 0f, 1f)));
     }
 
     private float GroundOpen() => Smooth((_age - _jetStartAge - 0.02f) / 0.28f);
@@ -532,9 +550,9 @@ internal sealed class DragonbornTransformLava
             if (pit.Pool.Visible != revealed) pit.Pool.Visible = revealed;
             if (!revealed) continue;
             float pulse = 0.90f + 0.10f * Mathf.Sin((_age + pit.Seed * 0.37f) * 11f);
-            pit.Mat.SetShaderParameter("u_time", _age + pit.Seed * 0.43f);
-            pit.Mat.SetShaderParameter("u_open", open);
-            pit.Mat.SetShaderParameter("u_intensity", fade * Mathf.Lerp(0.80f, 1.0f, heat) * pulse);
+            pit.Mat.SetShaderParameter(PTime, _age + pit.Seed * 0.43f);
+            pit.Mat.SetShaderParameter(POpen, open);
+            pit.Mat.SetShaderParameter(PIntensity, fade * Mathf.Lerp(0.80f, 1.0f, heat) * pulse);
             ApplyPitSeam(pit, i, progress, fade);
         }
     }
@@ -549,12 +567,12 @@ internal sealed class DragonbornTransformLava
         float axis = 1f;
         if (next != null && Mathf.Abs(next.At.X - pit.At.X) > 0.001f) axis = next.At.X < pit.At.X ? -1f : 1f;
         else if (prev != null && Mathf.Abs(pit.At.X - prev.At.X) > 0.001f) axis = prev.At.X > pit.At.X ? -1f : 1f;
-        pit.Mat.SetShaderParameter("u_prev_on", prevOn);
-        pit.Mat.SetShaderParameter("u_next_on", nextOn);
-        pit.Mat.SetShaderParameter("u_prev_dist", prev != null ? Mathf.Abs(pit.At.X - prev.At.X) : 0f);
-        pit.Mat.SetShaderParameter("u_next_dist", next != null ? Mathf.Abs(pit.At.X - next.At.X) : 0f);
-        pit.Mat.SetShaderParameter("u_half_width", pit.Pool.Size.X * 0.5f);
-        pit.Mat.SetShaderParameter("u_axis", axis);
+        pit.Mat.SetShaderParameter(PPrevOn, prevOn);
+        pit.Mat.SetShaderParameter(PNextOn, nextOn);
+        pit.Mat.SetShaderParameter(PPrevDist, prev != null ? Mathf.Abs(pit.At.X - prev.At.X) : 0f);
+        pit.Mat.SetShaderParameter(PNextDist, next != null ? Mathf.Abs(pit.At.X - next.At.X) : 0f);
+        pit.Mat.SetShaderParameter(PHalfWidth, pit.Pool.Size.X * 0.5f);
+        pit.Mat.SetShaderParameter(PAxis, axis);
     }
 
     private static float PitReveal(Pit pit, float progress, float fade)
@@ -610,7 +628,7 @@ internal sealed class DragonbornTransformLava
         float age = _age + pit.Seed * 0.31f;
         _ground.DrawSoft(_soft, pit.At + new Vector2(0f, 3f), r * 1.26f, r * 0.32f,
             new Color(0.92f, 0.18f, 0.017f, fade * hot * 0.46f));
-        const int sectors = 22;
+        const int sectors = 18;
         for (int i = 0; i < sectors; i++)
         {
             float a = i * Mathf.Tau / sectors;

@@ -82,6 +82,116 @@ public static class DragonFireUtil
         return _soft;
     }
 
+    private static Texture2D? _moltenDrop;
+    private static Texture2D? _boilBubble;
+    private static Texture2D? _emberSpark;
+
+    private static Color Over(Color bottom, Color top)
+    {
+        float a = top.A + bottom.A * (1f - top.A);
+        if (a <= 0.0001f) return Colors.Transparent;
+        float inv = 1f / a;
+        return new Color(
+            (top.R * top.A + bottom.R * bottom.A * (1f - top.A)) * inv,
+            (top.G * top.A + bottom.G * bottom.A * (1f - top.A)) * inv,
+            (top.B * top.A + bottom.B * bottom.A * (1f - top.A)) * inv, a);
+    }
+
+    /// <summary>64x64 预渲染熔岩滴：外晕 + 橙红球 + 偏左上亮黄核。替代每帧 draw_circle(antialiased) 的多边形生成。</summary>
+    public static Texture2D MoltenDrop()
+    {
+        if (_moltenDrop != null) return _moltenDrop;
+        const int size = 64;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x + 0.5f - half) / half;
+                float ny = (y + 0.5f - half) / half;
+                float d = Mathf.Sqrt(nx * nx + ny * ny);
+                float glow = Mathf.Exp(-d * d * 3.8f) * (1f - SmoothRange(0.74f, 1f, d)) * 0.70f;
+                Color c = new Color(1f, 0.21f, 0.016f, glow);
+                float body = 1f - SmoothRange(0.50f, 0.62f, d);
+                if (body > 0.001f)
+                {
+                    float hx = nx + 0.17f, hy = ny + 0.23f;
+                    float h = 1f - SmoothRange(0.10f, 0.50f, Mathf.Sqrt(hx * hx + hy * hy));
+                    Color core = new Color(1f, 0.29f, 0.03f).Lerp(new Color(1f, 0.63f, 0.12f), h);
+                    core = core.Lerp(new Color(1f, 0.88f, 0.40f), h * h);
+                    core.A = body * 0.96f;
+                    c = Over(c, core);
+                }
+                img.SetPixel(x, y, c);
+            }
+        }
+        _moltenDrop = ImageTexture.CreateFromImage(img);
+        return _moltenDrop;
+    }
+
+    /// <summary>64x64 预渲染沸腾气泡：椭圆柔晕 + 橙色鼓泡 + 高光。贴图主体半径约占半宽的 44%，绘制时按 r*2.02 放大。</summary>
+    public static Texture2D BoilBubble()
+    {
+        if (_boilBubble != null) return _boilBubble;
+        const int size = 64;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        const float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x + 0.5f - half, dy = y + 0.5f - half;
+                float gx = dx / 29f, gy = dy / 18f;
+                float gd = Mathf.Sqrt(gx * gx + gy * gy);
+                float glow = Mathf.Exp(-gd * gd * 2.8f) * (1f - SmoothRange(0.70f, 1f, gd)) * 0.60f;
+                Color c = new Color(1f, 0.33f, 0.045f, glow);
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                float body = 1f - SmoothRange(12.6f, 14.4f, d);
+                if (body > 0.001f)
+                {
+                    float ix = dx + 2.2f, iy = dy + 2.8f;
+                    float inner = 1f - SmoothRange(2.5f, 8.5f, Mathf.Sqrt(ix * ix + iy * iy));
+                    Color bc = new Color(1f, 0.46f, 0.08f).Lerp(new Color(1f, 0.82f, 0.30f), inner);
+                    float sx = dx + 4.0f, sy = dy + 4.8f;
+                    float spec = 1f - SmoothRange(1.0f, 3.0f, Mathf.Sqrt(sx * sx + sy * sy));
+                    bc = bc.Lerp(new Color(1f, 0.98f, 0.82f), spec * 0.95f);
+                    bc.A = body * 0.96f;
+                    c = Over(c, bc);
+                }
+                img.SetPixel(x, y, c);
+            }
+        }
+        _boilBubble = ImageTexture.CreateFromImage(img);
+        return _boilBubble;
+    }
+
+    /// <summary>64x64 预渲染火星：红橙柔晕 + 亮黄小核。用于变身边框火星等粒子。</summary>
+    public static Texture2D EmberSpark()
+    {
+        if (_emberSpark != null) return _emberSpark;
+        const int size = 64;
+        var img = Image.CreateEmpty(size, size, false, Image.Format.Rgba8);
+        float half = size * 0.5f;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float nx = (x + 0.5f - half) / half;
+                float ny = (y + 0.5f - half) / half;
+                float d = Mathf.Sqrt(nx * nx + ny * ny);
+                float halo = Mathf.Exp(-d * d * 4.8f) * (1f - SmoothRange(0.70f, 1f, d)) * 0.85f;
+                Color c = new Color(1f, 0.20f, 0.02f, halo);
+                float core = 1f - SmoothRange(0.07f, 0.18f, d);
+                if (core > 0.001f)
+                    c = Over(c, new Color(1f, 0.73f, 0.30f, core * 0.95f));
+                img.SetPixel(x, y, c);
+            }
+        }
+        _emberSpark = ImageTexture.CreateFromImage(img);
+        return _emberSpark;
+    }
+
     /// <summary>火焰颜色随生命周期：白黄 → 金黄 → 橙红 → 暗红。</summary>
     public static Color Ramp(float t, float alpha)
     {
@@ -346,9 +456,13 @@ public static class DragonFireUtil
         void fragment() {
             vec2 uv = UV;
             vec2 p = vec2(uv.x * 2.0 - 1.0, (uv.y * 2.0 - 1.0) / 0.42);
+            float scale = mix(0.55, 1.0, smoothstep(0.0, 1.0, u_open));
+            // 池面 ColorRect 的上下透明边占了大半面积：超出椭圆影响范围的像素直接输出透明，省掉后面的多重 fbm 采样。
+            if (length(p) > 1.26 * scale) {
+                COLOR = vec4(0.0);
+            } else {
             float ang = atan(p.y, p.x);
             float wob = 0.06 * sin(ang * 5.0 + 1.3) + 0.035 * sin(ang * 9.0 - 0.7) + 0.025 * sin(ang * 14.0 + 0.4);
-            float scale = mix(0.55, 1.0, smoothstep(0.0, 1.0, u_open));
             float r = length(p) / max(0.15, scale * (0.90 + wob));
             float edgeNoise = fbm(p * 3.0 + vec2(u_time * 0.25, -u_time * 0.18));
             float inside = 1.0 - smoothstep(0.78, 1.04, r + (edgeNoise - 0.5) * 0.34);
@@ -377,6 +491,7 @@ public static class DragonFireUtil
             float seam_w = clamp((1.0 - prev_w) * (1.0 - next_w), 0.0, 1.0);
             a *= seam_w;
             COLOR = vec4(col * (1.02 + 0.28 * molten), clamp(a, 0.0, 1.0));
+            }
         }
         """;
 
@@ -526,7 +641,8 @@ internal static class DragonLavaPitFx
     internal static void DrawBoil(CanvasItem canvas, Vector2 center, float radiusX, float time, float intensity, int seed)
     {
         if (intensity <= 0.01f || radiusX <= 1f) return;
-        Texture2D soft = DragonFireUtil.SoftDot();
+        Texture2D bubble = DragonFireUtil.BoilBubble();
+        Texture2D drop = DragonFireUtil.MoltenDrop();
         float size = Mathf.Clamp(radiusX / 85f, 0.72f, 1.35f);
         var ringPoints = new Vector2[17];
         for (int i = 0; i < 4; i++)
@@ -546,14 +662,8 @@ internal static class DragonLavaPitFx
                 float r = bubbleRadius * (0.25f + 0.95f * grow);
                 Vector2 pos = new Vector2(bx, by - r * 0.34f * grow);
                 float a = Mathf.Clamp(p / 0.14f, 0f, 1f) * intensity;
-                canvas.DrawTextureRect(soft, new Rect2(pos.X - r * 1.75f, pos.Y - r * 1.05f, r * 3.5f, r * 2.1f), false,
-                    new Color(1f, 0.34f, 0.05f, a * 0.55f));
-                canvas.DrawCircle(pos, r * 0.88f, new Color(1f, 0.46f, 0.08f, a * 0.94f), antialiased: true);
-                canvas.DrawCircle(pos + new Vector2(-r * 0.16f, -r * 0.22f), r * 0.50f,
-                    new Color(1f, 0.82f, 0.30f, a * 0.95f), antialiased: true);
-                if (r > 1.2f)
-                    canvas.DrawCircle(pos + new Vector2(-r * 0.27f, -r * 0.34f), Mathf.Max(0.6f, r * 0.16f),
-                        new Color(1f, 0.98f, 0.82f, a * 0.95f), antialiased: true);
+                canvas.DrawTextureRect(bubble, new Rect2(pos.X - r * 2.02f, pos.Y - r * 2.02f, r * 4.04f, r * 4.04f), false,
+                    new Color(1f, 1f, 1f, a));
                 continue;
             }
             float tailShare = 1f - swellShare;
@@ -588,15 +698,12 @@ internal static class DragonLavaPitFx
                 if (t >= land) continue;
                 float vx = (Noise(ds + 3) * 2f - 1f) * (26f + 24f * Noise(ds + 4)) * size + radiusX * 0.05f;
                 Vector2 at = new Vector2(bx + vx * t, by + vy * t + 0.5f * g * t * t);
-                float tt = Mathf.Max(0f, t - 0.028f);
-                Vector2 tail = new Vector2(bx + vx * tt, by + vy * tt + 0.5f * g * tt * tt);
                 float fade = (1f - Smooth((t - land * 0.68f) / (land * 0.32f))) * intensity;
                 float r = (1.65f + 1.65f * Noise(ds + 5)) * size;
                 if (fade <= 0.02f) continue;
-                canvas.DrawLine(tail, at, new Color(1f, 0.34f, 0.06f, fade * 0.80f), r * 1.55f, true);
-                canvas.DrawCircle(at, r, new Color(1f, 0.56f, 0.10f, fade), antialiased: true);
-                canvas.DrawCircle(at + new Vector2(-r * 0.12f, -r * 0.24f), r * 0.46f,
-                    new Color(1f, 0.92f, 0.45f, fade * 0.95f), antialiased: true);
+                float halfDrop = r * 1.72f;
+                canvas.DrawTextureRect(drop, new Rect2(at.X - halfDrop, at.Y - halfDrop, halfDrop * 2f, halfDrop * 2f), false,
+                    new Color(1f, 1f, 1f, fade));
             }
         }
     }

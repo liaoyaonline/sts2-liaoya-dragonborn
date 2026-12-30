@@ -189,6 +189,9 @@ public static class DragonbornPatches
             harmony.Patch(orobas, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RefinementPostfix)));
         else
             ModEntry.Logger.Error("TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
+
+        // ---- 角色专属外观：商店龙裔顾客、龙裔出牌拖尾、联机猜拳 / 拾取手型 ----
+        DragonbornExtraArtPatches.Apply(harmony);
     }
 
     private static void SafePatch(Harmony harmony, MethodInfo? target, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)

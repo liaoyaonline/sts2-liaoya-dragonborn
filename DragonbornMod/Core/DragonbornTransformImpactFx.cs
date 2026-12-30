@@ -321,7 +321,7 @@ internal sealed class DragonbornLandingDust
             Vector2 at = new(sign * (31f + t * (30f + 125f * Sample(i, 9))),
                 5f - 4f * t * (1f - t) * (13f + 50f * Sample(i, 10)));
             float alpha = Mathf.Clamp(t * 12f, 0f, 1f) * (1f - t);
-            _canvas.DrawCircle(at, 1.3f + 2.0f * Sample(i, 11), new Color(0.78f, 0.59f, 0.39f, alpha * 0.84f), antialiased: true);
+            _canvas.DrawSoft(_soft, at, 2.2f, 2.2f, new Color(0.78f, 0.59f, 0.39f, alpha * 0.84f));
         }
     }
 
