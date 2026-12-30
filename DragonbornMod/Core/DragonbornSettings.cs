@@ -23,7 +23,7 @@ public static class DragonbornSettings
     }
 
     private static bool _loaded;
-    private static bool _voiceAudio = true;
+    private static bool _voiceAudio = false;
     private static bool _textFx = true;
     private static bool _blockSkin = true;
     private static float _volume = 1f;

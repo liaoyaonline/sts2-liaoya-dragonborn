@@ -2,7 +2,9 @@ using System;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Vfx.Utilities;
 
 namespace DragonbornMod.Core;
 
@@ -27,8 +29,13 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private DragonbornRig2D? _rig0;
     private DragonbornRig2D? _rig1;
     private DragonbornRig2D? _rig2;
+    private DragonbornRig2D? _rig2g;
     private DragonbornRig2D? _activeRig;
     private bool _rigActive;
+    private bool _glideActive;
+    private float _standArtScale = 1f;
+    private float _standLift;
+    private Vector2 _standTexSize = new Vector2(800f, 600f);
     private bool _boundsReady;
     private Control? _bounds;
     private Marker2D? _intent;
@@ -38,6 +45,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private int _stage = -1;
     private long _lastVoiceMsec = -1;
     private long _lastBlockFxMsec = -1;
+
 
     public override void _Ready()
     {
@@ -94,6 +102,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         _rig0 = CreateRig(DragonbornRigConfigs.Stage0, "Stage0Rig");
         _rig1 = CreateRig(DragonbornRigConfigs.Stage1, "Stage1Rig");
         _rig2 = CreateRig(DragonbornRigConfigs.Stage2, "Stage2Rig");
+        _rig2g = CreateRig(DragonbornRigConfigs.Stage2Glide, "Stage2GlideRig");
     }
 
     private DragonbornRig2D? CreateRig(RigConfig cfg, string name)
@@ -135,6 +144,9 @@ public partial class DragonbornVisuals : NCreatureVisuals
         float artHeight = size.Y * artScale;
         _sprite.Scale = Vector2.One * artScale;
         _sprite.Position = new Vector2(0f, -artHeight / 2f - lift);
+        _standArtScale = artScale;
+        _standLift = lift;
+        _standTexSize = size;
 
         // 三形态优先使用 2D 骨骼立绘；部件缺失时回退到该形态的整张贴图
         DragonbornRig2D? rig = stage == 0 ? _rig0 : stage == 1 ? _rig1 : _rig2;
@@ -148,6 +160,12 @@ public partial class DragonbornVisuals : NCreatureVisuals
             r.Visible = on;
             r.SetProcess(on);
             if (on) r.Place(artScale, lift, size);
+        }
+        // 平飞滑翔形态只在变身飞行段由 EnterGlideRig 启用
+        if (_rig2g != null)
+        {
+            _rig2g.Visible = false;
+            _rig2g.SetProcess(false);
         }
         if (_sprite != null) _sprite.Visible = !rigActive;
         ModEntry.Logger.Info($"stage {stage} visuals: rigActive={rigActive}, rigCreated={rig != null}, partsOk={rig?.PartsOk}");
@@ -211,7 +229,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         if (_root == null) return;
         _idleTween?.Kill();
         _root.Position = Vector2.Zero;
-        if (_clipPlayer != null && _transitionTween == null && _clipPlayer.Current != DragonbornClipPlayer.Dead)
+        if (_clipPlayer != null && _transitionTween == null)
             _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
         if (_rigActive) return; // 第二形态骨骼立绘自带悬浮呼吸动画
         _idleTween = _root.CreateTween().SetLoops();
@@ -301,15 +319,14 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 }
                 case "Dead":
                 {
-                    if (_clipPlayer != null) _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Dead);
-                    else
+                    // 不提供自定义死亡动作：只收拾掉变身/格挡等特殊状态，保持当前形态待机姿态交给游戏死亡暗幕
+                    try
                     {
-                        if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Death);
-                        var tw = _root.CreateTween();
-                        tw.SetParallel(true);
-                        tw.TweenProperty(_root, "modulate:a", 0f, 0.45);
-                        tw.TweenProperty(_root, "rotation_degrees", -18f, 0.45);
+                        int deathStage = _stage;
+                        if (GetParent() is NCreature nc && nc.Entity != null) deathStage = DragonbornRules.GetStage(nc.Entity);
+                        SetStage(deathStage, false);
                     }
+                    catch { CancelTransition(); }
                     break;
                 }
                 case "Revive":
@@ -325,7 +342,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         }
     }
 
-    /// <summary>防御表现：仅红龙形态（第三形态，且格挡皮肤开关开启）播放龙裔熔岩盾与防御姿态；其余情况只按原开关播放防御台词。</summary>
+    /// <summary>防御表现：第三形态（且格挡皮肤开启）播放熔岩盾；红龙魔（第二形态）播放“合翼成盾”肉身防御动作与翼盾火光；第一形态只按原开关播放防御台词。</summary>
     public void PlayBlock()
     {
         if (_root == null) return;
@@ -345,6 +362,14 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 PlayStageBlockFx(stage);
                 if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
                 else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
+            }
+            else if (stage == 1)
+            {
+                // 红龙魔：肉身合翼成盾，不走熔岩光盾；血条与格挡条保持原版蓝色。
+                PlayStageWingGuardFx();
+                if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
+                else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
+                _activeRig?.Kick(0.30f);
             }
             PlayVoiceLine(attack: false);
         }
@@ -447,6 +472,21 @@ public partial class DragonbornVisuals : NCreatureVisuals
         DragonbornFireShieldFx.Play(_root, center, stage);
     }
 
+    /// <summary>红龙魔合翼格挡的翼盾火光：落点在双肩连线中点（胸口），随骨骼实际位置换算到立绘根坐标。</summary>
+    private void PlayStageWingGuardFx()
+    {
+        if (_root == null) return;
+        Vector2 center = _center?.Position ?? new Vector2(0f, -244f);
+        if (_activeRig != null)
+        {
+            Vector2? left = _activeRig.BoneAnchorGlobal("wing_l", new Vector2(292f, 258f));
+            Vector2? right = _activeRig.BoneAnchorGlobal("wing_r", new Vector2(410f, 300f));
+            if (left.HasValue && right.HasValue)
+                center = _root.ToLocal((left.Value + right.Value) * 0.5f) + new Vector2(0f, 42f);
+        }
+        DragonbornWingGuardFx.Play(_root, center);
+    }
+
     // ---------------- 程序化特效 ----------------
 
     /// <summary>嘴部世界坐标：按当前形态贴图尺寸/缩放把贴图上的嘴部像素换算到立绘局部坐标。</summary>
@@ -486,7 +526,9 @@ public partial class DragonbornVisuals : NCreatureVisuals
     /// <summary>当前帧嘴部的全局坐标：优先取骨骼头部锚点（随呼吸/攻击动画与前冲移动），回退到贴图换算位置。</summary>
     private Vector2 BreathMouthGlobal(int stage)
     {
-        Vector2 source = stage >= 2 ? new Vector2(528f, 122f) : new Vector2(388f, 247f);
+        Vector2 source = stage >= 2
+            ? (_glideActive ? new Vector2(GlideMouthX, GlideMouthY) : new Vector2(528f, 122f))
+            : new Vector2(388f, 247f);
         if (_activeRig != null && _activeRig.PartsOk)
         {
             if (_activeRig.BoneAnchorGlobal("head", source) is { } anchor) return anchor;

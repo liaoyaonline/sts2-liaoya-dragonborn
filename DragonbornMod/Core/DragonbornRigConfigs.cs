@@ -11,6 +11,9 @@ public static class DragonbornRigConfigs
 
     public static readonly RigConfig Stage2 = BuildStage2();
 
+    /// <summary>红龙平飞滑翔形态（变身飞行专用）：画布 2496x1664，水平躯干 + 平铺双翼 + 拖尾。</summary>
+    public static readonly RigConfig Stage2Glide = BuildStage2Glide();
+
     internal const float HybridClawFxAt = 0.120f;
     internal const float DragonClawFxAt = 0.140f;
 
@@ -112,9 +115,20 @@ public static class DragonbornRigConfigs
             {
                 new RigBoneDef { Name = "body", PivotX = 330f, PivotY = 455f },
                 new RigBoneDef { Name = "wing_l", Parent = "torso", PivotX = 292f, PivotY = 258f, Z = 0, Part = "characters/rig/lwing", PartX = 26f, PartY = 15f,
-                    ExtraParts = new() { new RigPartDef { Part = "characters/rig/lwing_glow", PartX = 26f, PartY = 15f, Z = 0, Role = RigPartRole.SteadyGlow, Opacity = 0.92f } } },
+                    ExtraParts = new()
+                    {
+                        new RigPartDef { Part = "characters/rig/lwing_glow", PartX = 26f, PartY = 15f, Z = 0, Role = RigPartRole.SteadyGlow, Opacity = 0.92f },
+                        // 格挡前景翼：Z=12 位于躯干/手臂（10）之上、头部（14）之下，合翼成盾时只露头角。
+                        new RigPartDef { Part = "characters/rig/lwing", PartX = 26f, PartY = 15f, Z = 12, FrontWing = true },
+                        new RigPartDef { Part = "characters/rig/lwing_glow", PartX = 26f, PartY = 15f, Z = 12, Role = RigPartRole.SteadyGlow, Opacity = 0.92f, FrontWing = true }
+                    } },
                 new RigBoneDef { Name = "wing_r", Parent = "torso", PivotX = 410f, PivotY = 300f, Z = 1, Part = "characters/rig/rwing", PartX = 355f, PartY = 85f,
-                    ExtraParts = new() { new RigPartDef { Part = "characters/rig/rwing_glow", PartX = 355f, PartY = 85f, Z = 1, Role = RigPartRole.SteadyGlow, Opacity = 0.92f } } },
+                    ExtraParts = new()
+                    {
+                        new RigPartDef { Part = "characters/rig/rwing_glow", PartX = 355f, PartY = 85f, Z = 1, Role = RigPartRole.SteadyGlow, Opacity = 0.92f },
+                        new RigPartDef { Part = "characters/rig/rwing", PartX = 355f, PartY = 85f, Z = 12, FrontWing = true },
+                        new RigPartDef { Part = "characters/rig/rwing_glow", PartX = 355f, PartY = 85f, Z = 12, Role = RigPartRole.SteadyGlow, Opacity = 0.92f, FrontWing = true }
+                    } },
                 new RigBoneDef { Name = "tail_0", Parent = "body", PivotX = 258f, PivotY = 462f, Z = 2, Part = "characters/rig/tail_0", PartX = 163f, PartY = 379f },
                 new RigBoneDef { Name = "tail_1", Parent = "tail_0", PivotX = 199.3f, PivotY = 568.4f, Z = 3, Part = "characters/rig/tail_1", PartX = 166f, PartY = 534f },
                 new RigBoneDef { Name = "tail_2", Parent = "tail_1", PivotX = 285.5f, PivotY = 633.4f, Z = 4, Part = "characters/rig/tail_2", PartX = 253f, PartY = 608f },
@@ -201,9 +215,10 @@ public static class DragonbornRigConfigs
                 },
                 [DragonRigAction.Block] = new RigActionDef
                 {
-                    T1 = 0.12f, T2 = 0.34f, Dur = 0.6f,
-                    A = new Dictionary<string, float> { ["torso"] = -3.0f, ["head"] = -2.0f, ["wing_l"] = 10.0f, ["wing_r"] = -10.0f, ["arm_l"] = 14.0f, ["arm_r"] = -14.0f, ["leg_l"] = 3.0f, ["leg_r"] = -2.0f },
-                    B = new Dictionary<string, float> { ["torso"] = -2.0f, ["head"] = -1.0f, ["wing_l"] = 7.0f, ["wing_r"] = -7.0f, ["arm_l"] = 10.0f, ["arm_r"] = -10.0f, ["leg_l"] = 2.0f, ["leg_r"] = -1.0f },
+                    // 回退动作（片段层不可用时）：合翼成盾定格；主要分镜在 DragonbornAnimationClips.BuildBlock。
+                    T1 = 0.235f, T2 = 0.40f, Dur = 0.64f,
+                    A = new Dictionary<string, float> { ["torso"] = 7.0f, ["head"] = 9.0f, ["wing_l"] = -55.0f, ["wing_r"] = 48.0f, ["arm_l"] = 28.0f, ["arm_r"] = -32.0f, ["leg_l"] = 4.0f, ["leg_r"] = -3.0f, ["tail_0"] = -6.0f, ["tail_1"] = -7.0f, ["tail_2"] = -7.0f, ["tail_3"] = -6.0f, ["tail_4"] = -5.0f },
+                    B = new Dictionary<string, float> { ["torso"] = 8.0f, ["head"] = 9.0f, ["wing_l"] = -54.0f, ["wing_r"] = 47.0f, ["arm_l"] = 29.0f, ["arm_r"] = -33.0f, ["leg_l"] = 4.0f, ["leg_r"] = -3.0f, ["tail_0"] = -7.0f, ["tail_1"] = -8.0f, ["tail_2"] = -8.0f, ["tail_3"] = -7.0f, ["tail_4"] = -6.0f },
                 },
                 [DragonRigAction.Death] = new RigActionDef
                 {
@@ -323,6 +338,51 @@ public static class DragonbornRigConfigs
                     B = new Dictionary<string, float> { ["torso"] = -11.0f, ["neck"] = 9.0f, ["head"] = 12.0f, ["wing_l"] = -19.0f, ["wing_r"] = 19.0f, ["hind_l"] = -9.0f, ["fore_l"] = 9.0f, ["tail_0"] = 7.0f, ["tail_1"] = 7.0f },
                 },
             },
+        };
+    }
+
+    private static RigConfig BuildStage2Glide()
+    {
+        return new RigConfig
+        {
+            BlinkMin = 9999f, BlinkMax = 9999f, QuirkMin = 9999f, QuirkMax = 9999f, GlowPulse = 0f, MouthGlowFade = 2.4f,
+            Bones = new[]
+            {
+                new RigBoneDef { Name = "body", PivotX = 1246f, PivotY = 850f, Z = 10, Part = "characters/rig2g/body", PartX = 29f, PartY = 582f },
+                new RigBoneDef { Name = "wing_l", Parent = "body", PivotX = 1335f, PivotY = 760f, Z = 1, Part = "characters/rig2g/wing_l", PartX = 632f, PartY = 526f },
+                new RigBoneDef { Name = "wing_l_tip", Parent = "wing_l", PivotX = 600f, PivotY = 670f, Z = 0, Part = "characters/rig2g/wing_l_tip", PartX = 29f, PartY = 544f },
+                new RigBoneDef { Name = "wing_r", Parent = "body", PivotX = 1770f, PivotY = 768f, Z = 3, Part = "characters/rig2g/wing_r", PartX = 1712f, PartY = 586f },
+                new RigBoneDef { Name = "wing_r_tip", Parent = "wing_r", PivotX = 2035f, PivotY = 690f, Z = 2, Part = "characters/rig2g/wing_r_tip", PartX = 2002f, PartY = 609f },
+                new RigBoneDef { Name = "tail_1", Parent = "body", PivotX = 982f, PivotY = 1055f, Z = 5, Part = "characters/rig2g/tail_mid", PartX = 817f, PartY = 930f },
+                new RigBoneDef { Name = "tail_2", Parent = "tail_1", PivotX = 820f, PivotY = 1062f, Z = 4, Part = "characters/rig2g/tail_tip", PartX = 527f, PartY = 930f },
+                // 四肢（从 body 拆出，绘制在身体上层）：枢轴分别在髋 / 肩关节
+                new RigBoneDef { Name = "hind_r", Parent = "body", PivotX = 1270f, PivotY = 1040f, Z = 11, Part = "characters/rig2g/hind_r", PartX = 1148f, PartY = 979f },
+                new RigBoneDef { Name = "hind_l", Parent = "body", PivotX = 1100f, PivotY = 1010f, Z = 12, Part = "characters/rig2g/hind_l", PartX = 934f, PartY = 964f },
+                new RigBoneDef { Name = "fore_r", Parent = "body", PivotX = 1345f, PivotY = 1075f, Z = 13, Part = "characters/rig2g/fore_r", PartX = 1282f, PartY = 1044f },
+                new RigBoneDef { Name = "fore_l", Parent = "body", PivotX = 1580f, PivotY = 1020f, Z = 14, Part = "characters/rig2g/fore_l", PartX = 1472f, PartY = 971f },
+                // 锚点骨骼（无部件）：枢轴即嘴部 / 胸口（母图像素坐标），供喷吐火流、落点瞄准与变身闪光取锚点
+                new RigBoneDef { Name = "head", Parent = "body", PivotX = 1675f, PivotY = 800f, Z = 20 },
+                new RigBoneDef { Name = "torso", Parent = "body", PivotX = 1450f, PivotY = 895f, Z = 20 },
+            },
+            ScaleBone = "", ScaleAmp = 0f, ScalePeriod = 3f,
+            BobBone = "body", BobAmp = 0f, BobPeriod = 3f,
+            RotChannels = System.Array.Empty<RigRotChannel>(),
+            // 滑翔惯性弹簧：翼根/翼尖/尾段/四肢在父骨与机身俯仰变化时产生滞后与过冲
+            Springs = new()
+            {
+                new RigSpringDef { Bone = "wing_l", Stiffness = 9f, Damping = 1.6f, Drive = 0.10f, MaxDeg = 4f },
+                new RigSpringDef { Bone = "wing_r", Stiffness = 9f, Damping = 1.6f, Drive = 0.10f, MaxDeg = 4f },
+                new RigSpringDef { Bone = "wing_l_tip", Stiffness = 7f, Damping = 1.2f, Drive = 0.18f, MaxDeg = 5f },
+                new RigSpringDef { Bone = "wing_r_tip", Stiffness = 7f, Damping = 1.2f, Drive = 0.18f, MaxDeg = 5f },
+                new RigSpringDef { Bone = "tail_1", Stiffness = 8f, Damping = 1.2f, Drive = 0.14f, MaxDeg = 5f },
+                new RigSpringDef { Bone = "tail_2", Stiffness = 7f, Damping = 1.0f, Drive = 0.22f, MaxDeg = 7f },
+                new RigSpringDef { Bone = "hind_l", Stiffness = 9f, Damping = 1.4f, Drive = 0.16f, MaxDeg = 5f },
+                new RigSpringDef { Bone = "hind_r", Stiffness = 9f, Damping = 1.4f, Drive = 0.16f, MaxDeg = 5f },
+                new RigSpringDef { Bone = "fore_l", Stiffness = 9f, Damping = 1.4f, Drive = 0.16f, MaxDeg = 4.5f },
+                new RigSpringDef { Bone = "fore_r", Stiffness = 9f, Damping = 1.4f, Drive = 0.16f, MaxDeg = 4.5f },
+            },
+            IdleQuirks = new(),
+            Actions = new Dictionary<DragonRigAction, RigActionDef>(),
         };
     }
 
