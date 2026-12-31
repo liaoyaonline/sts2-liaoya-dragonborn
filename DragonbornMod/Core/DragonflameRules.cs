@@ -111,17 +111,26 @@ public static class DragonflameRules
         return result;
     }
 
-    /// <summary>给予龙裔持续护盾/护甲：立即获得 Block，并在持续回合内每次回合结束补上 Block，被打破或到期移除。</summary>
+    /// <summary>
+    /// 给予龙裔持续护盾/护甲：立即获得 Block，并在持续回合内每次回合结束补上 Block，被打破或到期移除。
+    /// 初始格挡通过 CreatureCmd.GainBlock(ValueProp.Move) 结算，因而受敏捷等格挡修正影响；
+    /// 修正后的实际格挡值同时作为护盾层数（每回合补充的格挡值），保证持续期间每回合补盾都是修正后的数值。
+    /// </summary>
     public static async Task ApplyPersistentShieldAsync(Creature? owner, int block, int duration, CardModel? card, CardPlay? cardPlay)
     {
         if (owner == null || !owner.IsAlive || block <= 0) return;
         try
         {
-            if (cardPlay != null)
-                await CreatureCmd.GainBlock(owner, block, ValueProp.Move, cardPlay);
-            else
-                await CreatureCmd.GainBlock(owner, block, ValueProp.Unpowered, null);
-            await PowerCmd.Apply<DragonScaleShieldPower>(DragonbornRules.Ctx(), owner, block, owner, card);
+            decimal granted = cardPlay != null
+                ? await CreatureCmd.GainBlock(owner, block, ValueProp.Move, cardPlay)
+                : await CreatureCmd.GainBlock(owner, block, ValueProp.Unpowered, null);
+            int shield = (int)granted;
+            if (shield <= 0)
+            {
+                ModEntry.Logger.Warn($"ApplyPersistentShield: modified block <= 0 (base={block}), shield skipped");
+                return;
+            }
+            await PowerCmd.Apply<DragonScaleShieldPower>(DragonbornRules.Ctx(), owner, shield, owner, card);
             owner.GetPower<DragonScaleShieldPower>()?.Configure(Math.Max(1, duration));
         }
         catch (Exception e)

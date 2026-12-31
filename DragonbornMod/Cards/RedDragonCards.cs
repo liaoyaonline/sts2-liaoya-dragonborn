@@ -77,7 +77,7 @@ public sealed class DragonbornSkyDive : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>龙翼风暴：1费 变身后（红龙魔或红龙）可打出；对所有敌人造成3（4）点伤害，每有1层飞行额外造成2点。保留。[红龙血脉][飞行]</summary>
+/// <summary>龙翼风暴：1费 对所有敌人造成5（6）点伤害，每有1层飞行额外造成2点。[红龙血脉][飞行]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WING_STORM")]
 public sealed class DragonbornWingStorm : DragonCard
@@ -85,18 +85,20 @@ public sealed class DragonbornWingStorm : DragonCard
     public override string ArtFile => "wings";
     public override DragonLabel Labels => DragonLabel.RedDragonBlood | DragonLabel.Flight;
     public override string PlaceholderArt => "cascade";
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Retain };
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(3m, ValueProp.Move) };
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new DamageVar(5m, ValueProp.Move),
+        new DynamicVar("FlightDamage", 2m)
+    };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipFlight };
 
     public DragonbornWingStorm() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
 
-    protected override bool IsPlayable => IsTransformed;
-
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         int flight = DragonbornRules.GetFlight(base.Owner.Creature);
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + flight * 2).FromCard(this, cardPlay)
+        int perFlight = base.DynamicVars["FlightDamage"].IntValue;
+        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue + flight * perFlight).FromCard(this, cardPlay)
             .TargetingAllOpponents(base.CombatState!).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
     }
 

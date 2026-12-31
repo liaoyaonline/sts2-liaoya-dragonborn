@@ -153,13 +153,11 @@ public sealed class DragonFlightPower : DragonPower
     private static long _lastFlightDamageLogTick;
     private long _halvedAtTick;
     private decimal _halvedOriginal;
-    private bool _decrementedThisTurn;
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
         if (side == CombatSide.Player && participants.Contains(Owner))
         {
-            _decrementedThisTurn = false;
             // 未变身时获得的飞行（如「飞龙在天」）只在当回合有效，玩家回合开始时清除。
             if (DragonbornRules.GetStage(Owner) < 1)
             {
@@ -208,16 +206,14 @@ public sealed class DragonFlightPower : DragonPower
     {
         if (target != Owner || Amount <= 0) return;
         if (!props.IsPoweredAttack()) return;
-        bool canDecrement = !_decrementedThisTurn;
         int intended = GetDamageInt(result, "IntendedHpLoss");
         int blocked = GetDamageInt(result, "BlockedDamage");
         int unblocked = GetDamageInt(result, "UnblockedDamage");
         int total = GetDamageInt(result, "TotalDamage");
         if (total <= 0) total = blocked + unblocked;
-        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, decremented={canDecrement}");
         if (total <= 0 && intended <= 0) return;
-        if (!canDecrement) return;
-        _decrementedThisTurn = true;
+        // 每次受到攻击（含多段攻击的每一段）都消耗 1 层飞行，直到层数归 0。
+        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}");
         await PowerCmd.Decrement(this);
     }
 

@@ -79,7 +79,7 @@
   "DRAGONBORN_TAIL_SWEEP.title": "Tail Sweep",
   "DRAGONBORN_TRIAL_BREATH.description": "Gain {DragonEnergyPower:diff()} [gold]Dragon Energy[/gold].",
   "DRAGONBORN_TRIAL_BREATH.title": "Trial Breath",
-  "DRAGONBORN_WING_STORM.description": "Can only be played in [gold]Red Dragon Form[/gold].\nDeal {Damage:diff()} damage to ALL enemies, plus 1 for each [gold]Flight[/gold] you have.",
+  "DRAGONBORN_WING_STORM.description": "Deal {Damage:diff()} damage to ALL enemies, plus {FlightDamage:diff()} for each [gold]Flight[/gold] you have.",
   "DRAGONBORN_WING_STORM.title": "Wing Storm",
   "TREASURE_AEONGLASS.description": "The first time you gain Dragon Energy each turn, gain 1 additional Dragon Energy instead. At the end of your turn, if you gained Dragon Energy this turn, gain 4 Block.",
   "TREASURE_AEONGLASS.title": "Aeonglass's Tide of Sands",
@@ -370,5 +370,7 @@
   "TREASURE_KNOWLEDGE_DRAW_OPTION.title": "Draw and Exhaust",
   "TREASURE_KNOWLEDGE_DRAW_OPTION.description": "Draw 3 cards, then Exhaust 1 of them.",
   "TREASURE_KNOWLEDGE_ENERGY_OPTION.title": "Energy and Dazed",
-  "TREASURE_KNOWLEDGE_ENERGY_OPTION.description": "Gain 2 Dragon Energy, then add 1 Dazed to your discard pile."
+  "TREASURE_KNOWLEDGE_ENERGY_OPTION.description": "Gain 2 Dragon Energy, then add 1 Dazed to your discard pile.",
+  "DRAGONBORN_LAST_BREATH.title": "Last Breath",
+  "DRAGONBORN_LAST_BREATH.description": "Lose {HpLoss:diff()} HP. Deal {Damage:diff()} damage to ALL enemies.\nWhenever this kills an enemy, gain 1 [gold]Energy[/gold] and draw 1 card."
 }
