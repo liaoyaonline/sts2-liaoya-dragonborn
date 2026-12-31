@@ -50,6 +50,8 @@ public sealed class RigBoneDef
     public float PartX;
     public float PartY;
     public int Z;
+    /// <summary>骨骼基础缩放（默认 1）；只放大该骨骼自身及子骨骼的部件，不改变枢轴与挂点。</summary>
+    public float Scale = 1f;
     /// <summary>同一根骨骼上叠加的额外图层（眼睑/辉光/口部火光等）。</summary>
     public List<RigPartDef> ExtraParts = new();
 }
@@ -254,6 +256,7 @@ public partial class DragonbornRig2D : Node2D
             var d = defs[i];
             var node = _bones[d.Name];
             node.Position = _restPos[d.Name];
+            node.Scale = new Vector2(d.Scale, d.Scale);
             if (string.IsNullOrEmpty(d.Parent)) _motion.AddChild(node);
             else _bones[d.Parent].AddChild(node);
         }
@@ -628,7 +631,8 @@ public partial class DragonbornRig2D : Node2D
         {
             kv.Value.RotationDegrees = 0f;
             if (_restPos.TryGetValue(kv.Key, out var rest)) kv.Value.Position = rest;
-            kv.Value.Scale = Vector2.One;
+            float baseScale = _index.TryGetValue(kv.Key, out int defIndex) ? _cfg.Bones[defIndex].Scale : 1f;
+            kv.Value.Scale = new Vector2(baseScale, baseScale);
         }
 
         // 片段层：Clip/Root 整体位移/旋转/缩放 + Clip/Bone_* 旋转（待机权重为 0 时整层关闭）

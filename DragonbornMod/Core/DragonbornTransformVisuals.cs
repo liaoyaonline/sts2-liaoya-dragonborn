@@ -123,12 +123,15 @@ public partial class DragonbornVisuals
     {
         _transitionDead = true;
         CancelTransition();
+        StopGuardTweenKeepingForm();
     }
 
     internal void OnTransformOwnerRevive(int stage)
     {
         _transitionDead = false;
+        CancelGuardFormInstant();
         SetStage(stage, false);
+        if (stage == 2 && OwnerBlockValue() > 0 && GuardRigReady) EnterGuardForm(false);
     }
 
     private void ShowStage(int stage)
@@ -278,6 +281,11 @@ public partial class DragonbornVisuals
             r.Visible = false;
             r.SetProcess(false);
         }
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+        }
         _glideActive = true;
         _rigActive = true;
         _activeRig = _rig2g;
@@ -289,6 +297,7 @@ public partial class DragonbornVisuals
         _rig2g.SetWingFlap(0f);
         _rig2g.SetMouthGlow(0f);
         if (_sprite != null) _sprite.Visible = false;
+        ApplyGroundShadow(ShadowFormAir, 0.22f);
     }
 
     /// <summary>落地瞬间从平飞形态切回站立红龙（配落地尘土/冲击掩盖切换）。</summary>
@@ -322,6 +331,7 @@ public partial class DragonbornVisuals
             _activeRig = null;
             if (_sprite != null) _sprite.Visible = true;
         }
+        ApplyGroundShadow(ShadowFormForState(), 0.20f);
     }
 
     private void PrepareFlightMetrics()
@@ -807,6 +817,7 @@ public partial class DragonbornVisuals
         _flightActive = false;
         ShowStage(stage);
         ClearTransformPose();
+        ApplyGroundShadow(ShadowFormForState(), 0f);
         if (_landingBubble == null) ReleaseLandingVoice(); // Normal completion lets the line finish on its own.
         if (wasFlight)
         {
@@ -829,6 +840,7 @@ public partial class DragonbornVisuals
         if (_clipPlayer != null)
             _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
         PlayNextTransition();
+        if (_transitionTween == null) TryEnterGuardAfterStage();
     }
 
     private void CancelTransition()
@@ -842,6 +854,7 @@ public partial class DragonbornVisuals
         _rebirthBurst?.Stop();
         _rebirthBurst = null;
         ClearTransformPose();
+        ApplyGroundShadow(ShadowFormForState(), 0f);
     }
 
     private void ReleaseLandingVoice()
