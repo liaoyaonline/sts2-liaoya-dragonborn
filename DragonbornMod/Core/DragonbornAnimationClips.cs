@@ -37,7 +37,7 @@ internal sealed class DragonbornClipPlayer
         _rigs = rigs;
     }
 
-    internal static DragonbornClipPlayer? TryCreate(Node ownerRoot, DragonbornRig2D? r0, DragonbornRig2D? r1, DragonbornRig2D? r2)
+    internal static DragonbornClipPlayer? TryCreate(Node ownerRoot, DragonbornRig2D? r0, DragonbornRig2D? r1, DragonbornRig2D? r2, DragonbornRig2D? r2b)
     {
         try
         {
@@ -45,10 +45,11 @@ internal sealed class DragonbornClipPlayer
             ownerRoot.AddChild(player);
             player.RootNode = new NodePath("..");
 
-            string?[] bases = new string?[3];
+            string?[] bases = new string?[4];
             bases[0] = PathTo(ownerRoot, r0);
             bases[1] = PathTo(ownerRoot, r1);
             bases[2] = PathTo(ownerRoot, r2);
+            bases[3] = PathTo(ownerRoot, r2b);
 
             var lib = new AnimationLibrary();
             lib.AddAnimation(Idle, BuildIdle(bases));
@@ -64,7 +65,7 @@ internal sealed class DragonbornClipPlayer
             if (addErr != Error.Ok || !player.HasAnimation(Idle) || !player.HasAnimation(Attack))
                 throw new InvalidOperationException($"AddAnimationLibrary failed ({addErr}) or clips missing");
 
-            var clip = new DragonbornClipPlayer(player, new[] { r0, r1, r2 });
+            var clip = new DragonbornClipPlayer(player, new[] { r0, r1, r2, r2b });
             player.AnimationFinished += clip.OnAnimationFinished;
             clip.Play(Idle);
             ModEntry.Logger.Info("AnimationPlayer clips ready: " + string.Join(",", lib.GetAnimationList()));
@@ -162,7 +163,7 @@ internal sealed class DragonbornClipPlayer
 
         private string? BonePath(int stage, string bone)
         {
-            if (stage < 0 || stage > 2 || _bases[stage] == null) return null;
+            if (stage < 0 || stage > 3 || _bases[stage] == null) return null;
             return _bases[stage] + "/Bone_" + bone + ":rotation";
         }
 
@@ -177,7 +178,7 @@ internal sealed class DragonbornClipPlayer
 
         public void RootRot(int stage, params (float t, float deg)[] keys)
         {
-            if (stage < 0 || stage > 2 || _bases[stage] == null) return;
+            if (stage < 0 || stage > 3 || _bases[stage] == null) return;
             int tr = _anim.AddTrack(Animation.TrackType.Value);
             _anim.TrackSetPath(tr, _bases[stage] + "/Root:rotation");
             foreach (var k in keys) _anim.TrackInsertKey(tr, k.t, Mathf.DegToRad(k.deg));
@@ -185,7 +186,7 @@ internal sealed class DragonbornClipPlayer
 
         public void RootPos(int stage, params (float t, float x, float y)[] keys)
         {
-            if (stage < 0 || stage > 2 || _bases[stage] == null) return;
+            if (stage < 0 || stage > 3 || _bases[stage] == null) return;
             int tr = _anim.AddTrack(Animation.TrackType.Value);
             _anim.TrackSetPath(tr, _bases[stage] + "/Root:position");
             foreach (var k in keys) _anim.TrackInsertKey(tr, k.t, new Vector2(k.x, k.y));
@@ -193,7 +194,7 @@ internal sealed class DragonbornClipPlayer
 
         public void RootScale(int stage, params (float t, float x, float y)[] keys)
         {
-            if (stage < 0 || stage > 2 || _bases[stage] == null) return;
+            if (stage < 0 || stage > 3 || _bases[stage] == null) return;
             int tr = _anim.AddTrack(Animation.TrackType.Value);
             _anim.TrackSetPath(tr, _bases[stage] + "/Root:scale");
             foreach (var k in keys) _anim.TrackInsertKey(tr, k.t, new Vector2(k.x, k.y));
@@ -201,7 +202,7 @@ internal sealed class DragonbornClipPlayer
 
         public void RootAlpha(int stage, params (float t, float a)[] keys)
         {
-            if (stage < 0 || stage > 2 || _bases[stage] == null) return;
+            if (stage < 0 || stage > 3 || _bases[stage] == null) return;
             int tr = _anim.AddTrack(Animation.TrackType.Value);
             _anim.TrackSetPath(tr, _bases[stage] + "/Root:modulate");
             foreach (var k in keys) _anim.TrackInsertKey(tr, k.t, new Color(1f, 1f, 1f, k.a));
@@ -213,7 +214,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildIdle(string?[] b)
     {
         var a = new Builder(Idle, 3.2f, true, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             a.RootPos(s, (0f, 0f, 0f)); a.RootRot(s, (0f, 0f)); a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f));
         }
@@ -232,13 +233,21 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "tail_1", (0, 0f), (1.6f, 2.4f), (3.2f, 0f));
         a.Rot(1, "tail_3", (0, 0f), (1.6f, -2.4f), (3.2f, 0f));
         a.Rot(2, "torso", (0, 0f), (1.6f, 1.1f), (3.2f, 0f));
+        a.Rot(3, "torso", (0, 0f), (1.6f, 1.1f), (3.2f, 0f));
         a.Rot(2, "neck", (0, 0f), (1.6f, -2.0f), (3.2f, 0f));
+        a.Rot(3, "neck", (0, 0f), (1.6f, -2.0f), (3.2f, 0f));
         a.Rot(2, "head", (0, 0f), (1.6f, 1.8f), (3.2f, 0f));
+        a.Rot(3, "head", (0, 0f), (1.6f, 1.8f), (3.2f, 0f));
         a.Rot(2, "wing_l", (0, 0f), (1.6f, 3.4f), (3.2f, 0f));
+        a.Rot(3, "wing_l", (0, 0f), (1.6f, 3.4f), (3.2f, 0f));
         a.Rot(2, "wing_r", (0, 0f), (1.6f, -3.4f), (3.2f, 0f));
+        a.Rot(3, "wing_r", (0, 0f), (1.6f, -3.4f), (3.2f, 0f));
         a.Rot(2, "tail_0", (0, 0f), (1.6f, 2.8f), (3.2f, 0f));
+        a.Rot(3, "tail_0", (0, 0f), (1.6f, 2.8f), (3.2f, 0f));
         a.Rot(2, "tail_1", (0, 0f), (1.7f, 3.2f), (3.2f, 0f));
+        a.Rot(3, "tail_1", (0, 0f), (1.7f, 3.2f), (3.2f, 0f));
         a.Rot(2, "fore_l", (0, 0f), (1.6f, 1.4f), (3.2f, 0f));
+        a.Rot(3, "fore_l", (0, 0f), (1.6f, 1.4f), (3.2f, 0f));
         return a.Anim;
     }
 
@@ -246,7 +255,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildAttack(string?[] b)
     {
         var a = new Builder(Attack, 0.64f, false, b);
-        for (int s = 0; s < 3; s++) { a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f)); }
+        for (int s = 0; s < 4; s++) { a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f)); }
         // stage0
         a.RootPos(0, (0f, 0f, 0f), (0.15f, -14f, 4f), (0.28f, 78f, -10f), (0.42f, 54f, -2f), (0.64f, 0f, 0f));
         a.RootRot(0, (0f, 0f), (0.15f, -2.5f), (0.28f, 4.2f), (0.44f, 1.2f), (0.64f, 0f));
@@ -268,16 +277,27 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "tail_0", (0f, 0f), (0.15f, 5f), (0.31f, -7f), (0.46f, 3f), (0.64f, 0f));
         // stage2
         a.RootPos(2, (0f, 0f, 0f), (0.16f, -12f, 4f), (0.30f, 72f, -8f), (0.44f, 50f, 0f), (0.64f, 0f, 0f));
+        a.RootPos(3, (0f, 0f, 0f), (0.16f, -12f, 4f), (0.30f, 72f, -8f), (0.44f, 50f, 0f), (0.64f, 0f, 0f));
         a.RootRot(2, (0f, 0f), (0.16f, -2.2f), (0.30f, 5f), (0.45f, 1.2f), (0.64f, 0f));
+        a.RootRot(3, (0f, 0f), (0.16f, -2.2f), (0.30f, 5f), (0.45f, 1.2f), (0.64f, 0f));
         a.Rot(2, "torso", (0f, 0f), (0.16f, -5f), (0.30f, 8f), (0.45f, 3f), (0.64f, 0f));
+        a.Rot(3, "torso", (0f, 0f), (0.16f, -5f), (0.30f, 8f), (0.45f, 3f), (0.64f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.16f, 6f), (0.30f, -10f), (0.45f, -3f), (0.64f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.16f, 6f), (0.30f, -10f), (0.45f, -3f), (0.64f, 0f));
         a.Rot(2, "head", (0f, 0f), (0.16f, 5f), (0.30f, -9f), (0.45f, -2f), (0.64f, 0f));
+        a.Rot(3, "head", (0f, 0f), (0.16f, 5f), (0.30f, -9f), (0.45f, -2f), (0.64f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.16f, -10f), (0.30f, 16f), (0.45f, 6f), (0.64f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.16f, -10f), (0.30f, 16f), (0.45f, 6f), (0.64f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.16f, 10f), (0.30f, -16f), (0.45f, -6f), (0.64f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.16f, 10f), (0.30f, -16f), (0.45f, -6f), (0.64f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.16f, -10f), (0.30f, 14f), (0.45f, 5f), (0.64f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.16f, -10f), (0.30f, 14f), (0.45f, 5f), (0.64f, 0f));
         a.Rot(2, "fore_r", (0f, 0f), (0.16f, 18f), (0.30f, -55f), (0.45f, -20f), (0.64f, 0f));
+        a.Rot(3, "fore_r", (0f, 0f), (0.16f, 18f), (0.30f, -55f), (0.45f, -20f), (0.64f, 0f));
         a.Rot(2, "hind_r", (0f, 0f), (0.16f, 4f), (0.30f, -6f), (0.46f, -2f), (0.64f, 0f));
+        a.Rot(3, "hind_r", (0f, 0f), (0.16f, 4f), (0.30f, -6f), (0.46f, -2f), (0.64f, 0f));
         a.Rot(2, "tail_0", (0f, 0f), (0.16f, 5f), (0.31f, -7f), (0.46f, 3f), (0.64f, 0f));
+        a.Rot(3, "tail_0", (0f, 0f), (0.16f, 5f), (0.31f, -7f), (0.46f, 3f), (0.64f, 0f));
         return a.Anim;
     }
 
@@ -285,7 +305,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildClaw(string?[] b)
     {
         var a = new Builder(Claw, 0.52f, false, b);
-        for (int s = 0; s < 3; s++) { a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f)); }
+        for (int s = 0; s < 4; s++) { a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f)); }
         // stage0
         a.RootPos(0, (0f, 0f, 0f), (0.10f, -10f, 6f), (0.22f, 64f, -6f), (0.36f, 40f, 0f), (0.52f, 0f, 0f));
         a.RootRot(0, (0f, 0f), (0.10f, -3f), (0.22f, 4f), (0.38f, 1f), (0.52f, 0f));
@@ -306,16 +326,27 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "tail_0", (0f, 0f), (0.12f, -5f), (0.25f, 7f), (0.52f, 0f));
         // stage2
         a.RootPos(2, (0f, 0f, 0f), (0.11f, -12f, 6f), (0.24f, 76f, -6f), (0.38f, 48f, 0f), (0.52f, 0f, 0f));
+        a.RootPos(3, (0f, 0f, 0f), (0.11f, -12f, 6f), (0.24f, 76f, -6f), (0.38f, 48f, 0f), (0.52f, 0f, 0f));
         a.RootRot(2, (0f, 0f), (0.11f, -3f), (0.24f, 4.5f), (0.38f, 1f), (0.52f, 0f));
+        a.RootRot(3, (0f, 0f), (0.11f, -3f), (0.24f, 4.5f), (0.38f, 1f), (0.52f, 0f));
         a.Rot(2, "torso", (0f, 0f), (0.11f, -4f), (0.24f, 10f), (0.37f, 3f), (0.52f, 0f));
+        a.Rot(3, "torso", (0f, 0f), (0.11f, -4f), (0.24f, 10f), (0.37f, 3f), (0.52f, 0f));
         a.Rot(2, "fore_r", (0f, 0f), (0.11f, 32f), (0.23f, -78f), (0.36f, -26f), (0.52f, 0f));
+        a.Rot(3, "fore_r", (0f, 0f), (0.11f, 32f), (0.23f, -78f), (0.36f, -26f), (0.52f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.11f, -12f), (0.24f, 16f), (0.38f, 5f), (0.52f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.11f, -12f), (0.24f, 16f), (0.38f, 5f), (0.52f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.11f, 8f), (0.24f, -10f), (0.37f, -2f), (0.52f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.11f, 8f), (0.24f, -10f), (0.37f, -2f), (0.52f, 0f));
         a.Rot(2, "head", (0f, 0f), (0.11f, 5f), (0.24f, -8f), (0.38f, -1f), (0.52f, 0f));
+        a.Rot(3, "head", (0f, 0f), (0.11f, 5f), (0.24f, -8f), (0.38f, -1f), (0.52f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.11f, -8f), (0.24f, 14f), (0.38f, 4f), (0.52f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.11f, -8f), (0.24f, 14f), (0.38f, 4f), (0.52f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.11f, 12f), (0.24f, -18f), (0.38f, -5f), (0.52f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.11f, 12f), (0.24f, -18f), (0.38f, -5f), (0.52f, 0f));
         a.Rot(2, "hind_r", (0f, 0f), (0.11f, 4f), (0.24f, -5f), (0.52f, 0f));
+        a.Rot(3, "hind_r", (0f, 0f), (0.11f, 4f), (0.24f, -5f), (0.52f, 0f));
         a.Rot(2, "tail_0", (0f, 0f), (0.11f, 4f), (0.25f, -8f), (0.52f, 0f));
+        a.Rot(3, "tail_0", (0f, 0f), (0.11f, 4f), (0.25f, -8f), (0.52f, 0f));
         return a.Anim;
     }
 
@@ -323,7 +354,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildBreath(string?[] b)
     {
         var a = new Builder(Breath, 0.95f, false, b);
-        for (int s = 0; s < 3; s++) { a.RootRot(s, (0f, 0f)); a.RootAlpha(s, (0f, 1f)); }
+        for (int s = 0; s < 4; s++) { a.RootRot(s, (0f, 0f)); a.RootAlpha(s, (0f, 1f)); }
         // stage0
         a.RootPos(0, (0f, 0f, 0f), (0.26f, -14f, -2f), (0.46f, 40f, -2f), (0.78f, 22f, 0f), (0.95f, 0f, 0f));
         a.RootScale(0, (0f, 1f, 1f), (0.26f, 0.97f, 1.04f), (0.42f, 1.04f, 0.97f), (0.62f, 1f, 1f));
@@ -344,15 +375,25 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "tail_0", (0f, 0f), (0.26f, 5f), (0.46f, -6f), (0.95f, 0f));
         // stage2
         a.RootPos(2, (0f, 0f, 0f), (0.26f, -16f, 2f), (0.46f, 46f, -2f), (0.80f, 24f, 0f), (0.95f, 0f, 0f));
+        a.RootPos(3, (0f, 0f, 0f), (0.26f, -16f, 2f), (0.46f, 46f, -2f), (0.80f, 24f, 0f), (0.95f, 0f, 0f));
         a.RootScale(2, (0f, 1f, 1f), (0.26f, 0.97f, 1.04f), (0.42f, 1.04f, 0.96f), (0.64f, 1f, 1f));
+        a.RootScale(3, (0f, 1f, 1f), (0.26f, 0.97f, 1.04f), (0.42f, 1.04f, 0.96f), (0.64f, 1f, 1f));
         a.Rot(2, "torso", (0f, 0f), (0.26f, -6f), (0.44f, 8f), (0.78f, 3f), (0.95f, 0f));
+        a.Rot(3, "torso", (0f, 0f), (0.26f, -6f), (0.44f, 8f), (0.78f, 3f), (0.95f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.26f, 12f), (0.44f, -12f), (0.78f, -4f), (0.95f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.26f, 12f), (0.44f, -12f), (0.78f, -4f), (0.95f, 0f));
         a.Rot(2, "head", (0f, 0f), (0.28f, 10f), (0.44f, -10f), (0.78f, -3f), (0.95f, 0f));
+        a.Rot(3, "head", (0f, 0f), (0.28f, 10f), (0.44f, -10f), (0.78f, -3f), (0.95f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.26f, -14f), (0.42f, 20f), (0.74f, 8f), (0.95f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.26f, -14f), (0.42f, 20f), (0.74f, 8f), (0.95f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.26f, 14f), (0.42f, -20f), (0.74f, -8f), (0.95f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.26f, 14f), (0.42f, -20f), (0.74f, -8f), (0.95f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.26f, -10f), (0.44f, 10f), (0.95f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.26f, -10f), (0.44f, 10f), (0.95f, 0f));
         a.Rot(2, "fore_r", (0f, 0f), (0.26f, -10f), (0.44f, 10f), (0.95f, 0f));
+        a.Rot(3, "fore_r", (0f, 0f), (0.26f, -10f), (0.44f, 10f), (0.95f, 0f));
         a.Rot(2, "tail_0", (0f, 0f), (0.26f, 6f), (0.46f, -8f), (0.95f, 0f));
+        a.Rot(3, "tail_0", (0f, 0f), (0.26f, 6f), (0.46f, -8f), (0.95f, 0f));
         return a.Anim;
     }
 
@@ -360,7 +401,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildCast(string?[] b)
     {
         var a = new Builder(Cast, 0.6f, false, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             a.RootPos(s, (0f, 0f, 0f), (0.20f, 0f, -4f), (0.33f, 0f, -10f), (0.55f, 0f, 0f));
             a.RootScale(s, (0f, 1f, 1f), (0.20f, 0.95f, 0.96f), (0.33f, 1.07f, 1.08f), (0.55f, 1f, 1f));
@@ -376,17 +417,22 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "wing_l", (0f, 0f), (0.20f, -15f), (0.34f, 22f), (0.60f, 0f));
         a.Rot(1, "wing_r", (0f, 0f), (0.20f, 15f), (0.34f, -22f), (0.60f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.20f, -12f), (0.34f, 14f), (0.60f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.20f, -12f), (0.34f, 14f), (0.60f, 0f));
         a.Rot(2, "fore_r", (0f, 0f), (0.20f, 12f), (0.34f, -14f), (0.60f, 0f));
+        a.Rot(3, "fore_r", (0f, 0f), (0.20f, 12f), (0.34f, -14f), (0.60f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.20f, -14f), (0.34f, 20f), (0.60f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.20f, -14f), (0.34f, 20f), (0.60f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.20f, 14f), (0.34f, -20f), (0.60f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.20f, 14f), (0.34f, -20f), (0.60f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.20f, 4f), (0.34f, -6f), (0.60f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.20f, 4f), (0.34f, -6f), (0.60f, 0f));
         return a.Anim;
     }
 
     private static Animation BuildPowerUp(string?[] b)
     {
         var a = new Builder(PowerUp, 0.6f, false, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             a.RootPos(s, (0f, 0f, 0f), (0.16f, 0f, 4f), (0.34f, 0f, -12f), (0.58f, 0f, 0f));
             a.RootScale(s, (0f, 1f, 1f), (0.16f, 1.04f, 0.94f), (0.34f, 1.06f, 1.05f), (0.58f, 1f, 1f));
@@ -399,9 +445,13 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "wing_l", (0f, 0f), (0.16f, 12f), (0.34f, -18f), (0.60f, 0f));
         a.Rot(1, "wing_r", (0f, 0f), (0.16f, -12f), (0.34f, 18f), (0.60f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.16f, 12f), (0.34f, -18f), (0.60f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.16f, 12f), (0.34f, -18f), (0.60f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.16f, -12f), (0.34f, 18f), (0.60f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.16f, -12f), (0.34f, 18f), (0.60f, 0f));
         a.Rot(2, "hind_l", (0f, 0f), (0.16f, -5f), (0.34f, 5f), (0.60f, 0f));
+        a.Rot(3, "hind_l", (0f, 0f), (0.16f, -5f), (0.34f, 5f), (0.60f, 0f));
         a.Rot(2, "hind_r", (0f, 0f), (0.16f, 5f), (0.34f, -5f), (0.60f, 0f));
+        a.Rot(3, "hind_r", (0f, 0f), (0.16f, 5f), (0.34f, -5f), (0.60f, 0f));
         return a.Anim;
     }
 
@@ -409,7 +459,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildHit(string?[] b)
     {
         var a = new Builder(Hit, 0.42f, false, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             a.RootPos(s, (0f, 0f, 0f), (0.08f, -22f, 2f), (0.18f, -10f, 0f), (0.42f, 0f, 0f));
             a.RootScale(s, (0f, 1f, 1f)); a.RootAlpha(s, (0f, 1f));
@@ -424,9 +474,13 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "wing_l", (0f, 0f), (0.08f, 10f), (0.22f, -5f), (0.42f, 0f));
         a.Rot(1, "wing_r", (0f, 0f), (0.08f, -10f), (0.22f, 5f), (0.42f, 0f));
         a.Rot(2, "wing_l", (0f, 0f), (0.08f, 9f), (0.22f, -4f), (0.42f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.08f, 9f), (0.22f, -4f), (0.42f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.08f, -9f), (0.22f, 4f), (0.42f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.08f, -9f), (0.22f, 4f), (0.42f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.08f, 7f), (0.22f, -3f), (0.42f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.08f, 7f), (0.22f, -3f), (0.42f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.08f, -6f), (0.22f, 4f), (0.42f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.08f, -6f), (0.22f, 4f), (0.42f, 0f));
         return a.Anim;
     }
 
@@ -434,7 +488,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildBlock(string?[] b)
     {
         var a = new Builder(Block, 0.66f, false, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             if (s == 1) continue; // 红龙魔使用下方专属“合翼成盾”分镜
             a.RootPos(s, (0f, 0f, 0f), (0.14f, -6f, 3f), (0.34f, 4f, 0f), (0.65f, 0f, 0f));
@@ -471,10 +525,15 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "tail_4", (0f, 0f), (0.235f, -5f), (0.30f, -7f), (0.40f, -6f), (0.56f, 0f));
 
         a.Rot(2, "wing_l", (0f, 0f), (0.18f, 15f), (0.45f, 10f), (0.65f, 0f));
+        a.Rot(3, "wing_l", (0f, 0f), (0.18f, 15f), (0.45f, 10f), (0.65f, 0f));
         a.Rot(2, "wing_r", (0f, 0f), (0.18f, -15f), (0.45f, -10f), (0.65f, 0f));
+        a.Rot(3, "wing_r", (0f, 0f), (0.18f, -15f), (0.45f, -10f), (0.65f, 0f));
         a.Rot(2, "fore_l", (0f, 0f), (0.18f, 8f), (0.45f, 5f), (0.65f, 0f));
+        a.Rot(3, "fore_l", (0f, 0f), (0.18f, 8f), (0.45f, 5f), (0.65f, 0f));
         a.Rot(2, "fore_r", (0f, 0f), (0.18f, -8f), (0.45f, -5f), (0.65f, 0f));
+        a.Rot(3, "fore_r", (0f, 0f), (0.18f, -8f), (0.45f, -5f), (0.65f, 0f));
         a.Rot(2, "neck", (0f, 0f), (0.18f, 4f), (0.45f, 2f), (0.65f, 0f));
+        a.Rot(3, "neck", (0f, 0f), (0.18f, 4f), (0.45f, 2f), (0.65f, 0f));
         return a.Anim;
     }
 
@@ -482,7 +541,7 @@ internal sealed class DragonbornClipPlayer
     private static Animation BuildRevive(string?[] b)
     {
         var a = new Builder(Revive, 0.8f, false, b);
-        for (int s = 0; s < 3; s++)
+        for (int s = 0; s < 4; s++)
         {
             a.RootPos(s, (0f, 0f, 46f), (0.42f, 0f, -8f), (0.62f, 0f, 0f), (0.8f, 0f, 0f));
             a.RootRot(s, (0f, -14f), (0.42f, 2f), (0.62f, 0f), (0.8f, 0f));
@@ -497,8 +556,11 @@ internal sealed class DragonbornClipPlayer
         a.Rot(1, "wing_l", (0f, 18f), (0.42f, -10f), (0.8f, 0f));
         a.Rot(1, "wing_r", (0f, -18f), (0.42f, 10f), (0.8f, 0f));
         a.Rot(2, "wing_l", (0f, 18f), (0.42f, -10f), (0.8f, 0f));
+        a.Rot(3, "wing_l", (0f, 18f), (0.42f, -10f), (0.8f, 0f));
         a.Rot(2, "wing_r", (0f, -18f), (0.42f, 10f), (0.8f, 0f));
+        a.Rot(3, "wing_r", (0f, -18f), (0.42f, 10f), (0.8f, 0f));
         a.Rot(2, "neck", (0f, 14f), (0.42f, -5f), (0.8f, 0f));
+        a.Rot(3, "neck", (0f, 14f), (0.42f, -5f), (0.8f, 0f));
         return a.Anim;
     }
 }
