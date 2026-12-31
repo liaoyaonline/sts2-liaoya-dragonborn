@@ -65,6 +65,19 @@ public sealed class DragonFormPower : DragonPower
             Flash();
             await DragonbornRules.RestoreFlightForTurnAsync(Owner);
         }
+        // 第三形态格挡形态：玩家回合刚开始无条件恢复站立形态
+        if (Amount >= 2 && Owner.IsAlive)
+        {
+            try
+            {
+                if (MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.GetCreatureNode(Owner)?.Visuals is DragonbornVisuals guardVisuals)
+                    guardVisuals.OnPlayerTurnStartResetGuard();
+            }
+            catch (Exception e)
+            {
+                ModEntry.Logger.Warn("guard form turn reset failed: " + e.Message);
+            }
+        }
     }
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)

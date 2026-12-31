@@ -11,11 +11,12 @@ internal sealed class DragonbornTransformBorder
     private const float Duration = 5f;
     internal const float PulseRise = 0.08f;
     internal const float PulseSpan = 0.66f;
-    private const int Segments = 52;
+    private const int Segments = 40;
     private static readonly ConditionalWeakTable<NCombatRoom, DragonbornTransformBorder> Active = new();
     private readonly CanvasLayer _layer = new() { Name = "DragonbornTransformBorder", Layer = 1 };
     private readonly DragonbornFxCanvas _canvas = new() { Name = "FlameAndDrips" };
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
+    private readonly Texture2D _spark = DragonFireUtil.EmberSpark();
     private readonly Vector2[] _strip = new Vector2[(Segments + 1) * 2];
     private readonly Color[] _colors = new Color[(Segments + 1) * 2];
     private readonly Vector2[] _drop = new Vector2[7];
@@ -159,8 +160,9 @@ internal sealed class DragonbornTransformBorder
             var at = new Vector2(i % 2 == 0 ? x : size.X - x, y);
             float a = _strength * (1f + 0.60f * _pulse) * Mathf.Sin(u * Mathf.Pi) * (0.42f + 0.40f * Noise(i + 101));
             float r = scale * (0.0015f + 0.0017f * Noise(i + 73));
-            _canvas.DrawSoft(_soft, at, r * 2.6f, r * 3.8f, new Color(1f, 0.19f, 0.016f, a));
-            _canvas.DrawCircle(at, r * 0.60f, new Color(1f, 0.67f, 0.27f, a), antialiased: true);
+            float half = r * 3.75f;
+            _canvas.DrawTextureRect(_spark, new Rect2(at.X - half, at.Y - half * 1.15f, half * 2f, half * 2.3f), false,
+                new Color(1f, 1f, 1f, a));
         }
     }
 

@@ -130,6 +130,7 @@ internal sealed class DragonbornRebirthBurst
     private readonly List<Drop> _drops = new(144);
     private readonly RandomNumberGenerator _rng = new();
     private readonly Texture2D _soft = DragonFireUtil.SoftDot();
+    private readonly Texture2D _dropTex = DragonFireUtil.MoltenDrop();
     private readonly bool _heavy;
     private float _age, _heat, _heatUpdatedAt;
     private int _anchorCount;
@@ -219,17 +220,14 @@ internal sealed class DragonbornRebirthBurst
                         new Color(1f, 0.38f, 0.07f, a * (1f - after / 0.12f)));
                 continue;
             }
-            Vector2 tail = PositionAt(d, Mathf.Max(0f, t - (d.Drip ? 0.085f : 0.031f) - 0.026f * d.Seed));
             if (d.Drip)
             {
-                _canvas.DrawLine(tail, p, new Color(0.73f, 0.12f, 0.021f, a * 0.85f), r * 1.85f, true);
-                _canvas.DrawLine(tail.Lerp(p, 0.24f), p, new Color(1f, 0.53f, 0.1f, a * 0.72f), r * 0.72f, true);
+                Vector2 tail = PositionAt(d, Mathf.Max(0f, t - 0.085f - 0.026f * d.Seed));
+                _canvas.DrawLine(tail, p, new Color(0.80f, 0.13f, 0.021f, a * 0.82f), r * 1.65f, true);
             }
-            else
-                _canvas.DrawLine(tail, p, new Color(0.87f, 0.16f, 0.025f, a * 0.77f), Mathf.Max(1f, r * 1.20f), true);
-            _canvas.DrawSoft(_soft, p, r * 3.1f, r * 3.1f, new Color(1f, 0.30f, 0.025f, 0.70f * a));
-            _canvas.DrawCircle(p, r, new Color(0.91f, 0.20f, 0.026f, a), antialiased: true);
-            _canvas.DrawCircle(p + Vector2.Up * r * 0.25f, r * 0.59f, new Color(1f, 0.77f, 0.32f, a), antialiased: true);
+            float halfSize = r * 1.72f;
+            _canvas.DrawTextureRect(_dropTex, new Rect2(p.X - halfSize, p.Y - halfSize, halfSize * 2f, halfSize * 2f), false,
+                new Color(1f, 1f, 1f, Mathf.Clamp(a, 0f, 1f)));
         }
     }
 

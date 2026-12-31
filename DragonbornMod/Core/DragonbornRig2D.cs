@@ -36,6 +36,8 @@ public sealed class RigPartDef
     public int Z;
     public RigPartRole Role = RigPartRole.Normal;
     public float Opacity = 1f;
+    /// <summary>叠在身体前方的格挡前景翼：只有双翼深折成盾时才显示，用来遮住躯干前侧。</summary>
+    public bool FrontWing;
 }
 
 public sealed class RigBoneDef
@@ -48,6 +50,8 @@ public sealed class RigBoneDef
     public float PartX;
     public float PartY;
     public int Z;
+    /// <summary>骨骼基础缩放（默认 1）；只放大该骨骼自身及子骨骼的部件，不改变枢轴与挂点。</summary>
+    public float Scale = 1f;
     /// <summary>同一根骨骼上叠加的额外图层（眼睑/辉光/口部火光等）。</summary>
     public List<RigPartDef> ExtraParts = new();
 }
@@ -114,6 +118,25 @@ public sealed class RigConfig
     public List<RigIdleQuirk> IdleQuirks = new();
 }
 
+/// <summary>飞行姿势层的单根骨骼附加变换：旋转（度）、骨骼局部像素位移、等比缩放。</summary>
+internal readonly struct RigBoneOffset
+{
+    public readonly string? Bone;
+    public readonly float Rot;
+    public readonly float Dx;
+    public readonly float Dy;
+    public readonly float Scale;
+
+    public RigBoneOffset(string bone, float rot = 0f, float dx = 0f, float dy = 0f, float scale = 1f)
+    {
+        Bone = bone;
+        Rot = rot;
+        Dx = dx;
+        Dy = dy;
+        Scale = scale;
+    }
+}
+
 /// <summary>
 /// 通用 2D 骨骼立绘 v2：
 /// 1) 程序化底层：呼吸、惯性通道、弹簧二级动力学、眨眼、随机待机微动作、辉光脉动；
@@ -135,6 +158,7 @@ public partial class DragonbornRig2D : Node2D
         public RigPartRole Role;
         public float BaseOpacity = 1f;
         public float Phase;
+        public bool FrontWing;
     }
 
     private struct SpringState
@@ -167,6 +191,10 @@ public partial class DragonbornRig2D : Node2D
     private (string Bone, float Degrees)[]? _transitionPose;
     private float _transitionWeight;
     private float _wingFlap;
+    private float _guardAlpha;
+    private RigBoneOffset[]? _flightPose;
+    private int _flightPoseCount;
+    private float _idleWeight = 1f;
     private float _mouthGlow;
     private float _mouthGlowTarget;
     private float _mouthGlowHold;
@@ -228,6 +256,7 @@ public partial class DragonbornRig2D : Node2D
             var d = defs[i];
             var node = _bones[d.Name];
             node.Position = _restPos[d.Name];
+            node.Scale = new Vector2(d.Scale, d.Scale);
             if (string.IsNullOrEmpty(d.Parent)) _motion.AddChild(node);
             else _bones[d.Parent].AddChild(node);
         }
@@ -277,7 +306,7 @@ public partial class DragonbornRig2D : Node2D
             catch (Exception e) { ModEntry.Logger.Warn("rig part load failed: " + def.Part + " " + e.Message); }
             if (tex == null)
             {
-                if (def.Role == RigPartRole.Normal) ok = false;
+                if (def.Role == RigPartRole.Normal && !def.FrontWing) ok = false;
                 continue;
             }
             var bone = _bones[item.Bone];
@@ -290,7 +319,7 @@ public partial class DragonbornRig2D : Node2D
             if (def.Role is RigPartRole.Glow or RigPartRole.MouthGlow or RigPartRole.SteadyGlow)
             {
                 sprite.Material = new CanvasItemMaterial { BlendMode = CanvasItemMaterial.BlendModeEnum.Add };
-                sprite.Visible = def.Role != RigPartRole.MouthGlow;
+                sprite.Visible = def.Role != RigPartRole.MouthGlow && !def.FrontWing;
                 // 固定翼光只在建图时设定亮度，骨骼更新不会套用胸口的脉动。
                 float opacity = def.Role switch
                 {
@@ -304,6 +333,10 @@ public partial class DragonbornRig2D : Node2D
             {
                 sprite.Visible = false;
             }
+            else if (def.FrontWing)
+            {
+                sprite.Visible = false;
+            }
             _partsLayer.AddChild(sprite);
             int boneIdx = _index[item.Bone];
             _parts.Add(new PartRec
@@ -313,6 +346,7 @@ public partial class DragonbornRig2D : Node2D
                 Base = new Transform2D(0f, new Vector2(def.PartX - defs[boneIdx].PivotX, def.PartY - defs[boneIdx].PivotY)),
                 Role = def.Role,
                 BaseOpacity = Mathf.Clamp(def.Opacity, 0f, 1.5f),
+                FrontWing = def.FrontWing,
                 // 同一形态的多块熔岩泛光保持同相位，避免躯干与四肢各自明灭。
                 Phase = def.Role is RigPartRole.Glow or RigPartRole.SteadyGlow ? 0f : (float)(_rng.NextDouble() * Math.PI * 2.0),
             });
@@ -365,6 +399,9 @@ public partial class DragonbornRig2D : Node2D
         _transitionPose = null;
         _transitionWeight = 0f;
         _wingFlap = 0f;
+        _flightPose = null;
+        _flightPoseCount = 0;
+        _idleWeight = 1f;
     }
 
     /// <summary>变身/受击时的整体闪光。</summary>
@@ -393,6 +430,25 @@ public partial class DragonbornRig2D : Node2D
     internal void SetWingFlap(float degrees)
     {
         _wingFlap = degrees;
+    }
+
+    /// <summary>飞行专属姿势层：每帧叠加 pose[0..count) 的旋转/位移/缩放；传 null 或 count=0 清空。</summary>
+    internal void SetFlightPose(RigBoneOffset[]? pose, int count)
+    {
+        _flightPose = pose;
+        _flightPoseCount = pose == null ? 0 : Mathf.Clamp(count, 0, pose.Length);
+    }
+
+    /// <summary>待机自动层权重：1 = 片段/摆动/呼吸/起伏/随机小动作全开；0 = 仅保留飞行姿势层与弹簧。</summary>
+    internal void SetIdleWeight(float weight)
+    {
+        _idleWeight = Mathf.Clamp(weight, 0f, 1f);
+    }
+
+    /// <summary>死亡演出用：切换死亡外观（眼睑常闭），不走动作层。</summary>
+    internal void SetDeadLook(bool dead)
+    {
+        _dead = dead;
     }
 
     /// <summary>口部火光强度（喷吐时点亮）。</summary>
@@ -526,7 +582,7 @@ public partial class DragonbornRig2D : Node2D
             }
             return;
         }
-        if (_action != DragonRigAction.None || _dead || _cfg.IdleQuirks == null || _cfg.IdleQuirks.Count == 0) return;
+        if (_idleWeight < 0.5f || _action != DragonRigAction.None || _dead || _cfg.IdleQuirks == null || _cfg.IdleQuirks.Count == 0) return;
         _quirkTimer -= dt;
         if (_quirkTimer <= 0f)
         {
@@ -568,18 +624,25 @@ public partial class DragonbornRig2D : Node2D
     private void ApplyPose()
     {
         float amp = _dead ? 0.25f : 1f;
+        float idle = _idleWeight;
 
-        // 每帧先清零所有骨骼旋转，再按通道/片段/动作/程序化层叠加
-        foreach (var kv in _bones) kv.Value.RotationDegrees = 0f;
+        // 每帧先清空所有骨骼的旋转/位移/缩放，再按片段/通道/动作/变身/飞行/弹簧各层叠加
+        foreach (var kv in _bones)
+        {
+            kv.Value.RotationDegrees = 0f;
+            if (_restPos.TryGetValue(kv.Key, out var rest)) kv.Value.Position = rest;
+            float baseScale = _index.TryGetValue(kv.Key, out int defIndex) ? _cfg.Bones[defIndex].Scale : 1f;
+            kv.Value.Scale = new Vector2(baseScale, baseScale);
+        }
 
-        // 片段层：Clip/Root 整体位移/旋转/缩放 + Clip/Bone_* 旋转
+        // 片段层：Clip/Root 整体位移/旋转/缩放 + Clip/Bone_* 旋转（待机权重为 0 时整层关闭）
         if (_motion != null)
         {
-            if (_clipRoot != null)
+            if (_clipRoot != null && idle > 0.001f)
             {
-                _motion.Position = _clipRoot.Position;
-                _motion.Rotation = _clipRoot.Rotation;
-                _motion.Scale = _clipRoot.Scale;
+                _motion.Position = _clipRoot.Position * idle;
+                _motion.Rotation = _clipRoot.Rotation * idle;
+                _motion.Scale = Vector2.One.Lerp(_clipRoot.Scale, idle);
                 _motion.Modulate = _clipRoot.Modulate;
             }
             else
@@ -590,10 +653,13 @@ public partial class DragonbornRig2D : Node2D
                 _motion.Modulate = Colors.White;
             }
         }
-        foreach (var kv in _clipBones)
+        if (idle > 0.001f)
         {
-            if (Mathf.Abs(kv.Value.Rotation) > 0.00001f)
-                AddRot(kv.Key, Mathf.RadToDeg(kv.Value.Rotation));
+            foreach (var kv in _clipBones)
+            {
+                if (Mathf.Abs(kv.Value.Rotation) > 0.00001f)
+                    AddRot(kv.Key, Mathf.RadToDeg(kv.Value.Rotation) * idle);
+            }
         }
 
         // 程序化惯性通道
@@ -601,7 +667,7 @@ public partial class DragonbornRig2D : Node2D
         for (int i = 0; i < channels.Length; i++)
         {
             var ch = channels[i];
-            float ang = ch.Amp * amp * Mathf.Sin(_t * Mathf.Tau / Mathf.Max(0.01f, ch.Period) + ch.Phase + _seedPhase * 0.12f);
+            float ang = ch.Amp * amp * idle * Mathf.Sin(_t * Mathf.Tau / Mathf.Max(0.01f, ch.Period) + ch.Phase + _seedPhase * 0.12f);
             AddRot(ch.Bone, ang);
         }
 
@@ -610,16 +676,16 @@ public partial class DragonbornRig2D : Node2D
         {
             float phase = _t * Mathf.Tau / Mathf.Max(0.01f, _cfg.ScalePeriod) + _seedPhase * 0.15f;
             float breath = 0.72f * Mathf.Sin(phase) + 0.28f * Mathf.Sin(phase * 2f + 0.8f);
-            float sx = 1f - 0.30f * _cfg.ScaleAmp * breath * amp;
-            float sy = 1f + _cfg.ScaleAmp * breath * amp;
+            float sx = 1f - 0.30f * _cfg.ScaleAmp * breath * amp * idle;
+            float sy = 1f + _cfg.ScaleAmp * breath * amp * idle;
             scaleNode.Scale = new Vector2(sx, sy);
         }
         if (_bones.TryGetValue(_cfg.BobBone, out var bobNode) && _restPos.TryGetValue(_cfg.BobBone, out var bobRest))
         {
             float phase = _t * Mathf.Tau / Mathf.Max(0.01f, _cfg.BobPeriod);
             float b = Mathf.Sin(phase) * 0.85f + Mathf.Sin(phase * 2f + 0.6f) * 0.15f;
-            float sway = Mathf.Sin(phase * 0.5f + 0.9f) * 0.35f * Mathf.Abs(_cfg.BobAmp);
-            bobNode.Position = bobRest + new Vector2(sway, _cfg.BobAmp * b * amp);
+            float sway = Mathf.Sin(phase * 0.5f + 0.9f) * 0.35f * Mathf.Abs(_cfg.BobAmp) * idle;
+            bobNode.Position = bobRest + new Vector2(sway, _cfg.BobAmp * b * amp * idle);
         }
         // 火苗独立抖动
         if (_cfg.HasFlame && _bones.TryGetValue(_cfg.FlameBone, out var flame) && _restPos.TryGetValue(_cfg.FlameBone, out var flameRest))
@@ -668,12 +734,25 @@ public partial class DragonbornRig2D : Node2D
             AddRot("wing_r", -_wingFlap);
         }
 
+        // 飞行姿势层：逐骨骼旋转 + 位移 + 缩放（右翼镜像由调用方给角度符号）
+        if (_flightPose != null && _flightPoseCount > 0)
+        {
+            for (int i = 0; i < _flightPoseCount; i++)
+            {
+                ref readonly var p = ref _flightPose[i];
+                if (string.IsNullOrEmpty(p.Bone) || !_bones.TryGetValue(p.Bone!, out var node)) continue;
+                if (Mathf.Abs(p.Rot) > 0.0001f) node.RotationDegrees += p.Rot;
+                if (p.Dx != 0f || p.Dy != 0f) node.Position += new Vector2(p.Dx, p.Dy);
+                if (Mathf.Abs(p.Scale - 1f) > 0.0001f) node.Scale *= p.Scale;
+            }
+        }
+
         // 待机随机小动作
-        if (_quirk != null && _action == DragonRigAction.None && !_dead)
+        if (_quirk != null && _action == DragonRigAction.None && !_dead && idle > 0.001f)
         {
             float dur = Mathf.Max(0.05f, _quirk.Duration);
             float p = 1f - _quirkLeft / dur;
-            float env = Mathf.Sin(Mathf.Clamp(p, 0f, 1f) * Mathf.Pi);
+            float env = Mathf.Sin(Mathf.Clamp(p, 0f, 1f) * Mathf.Pi) * idle;
             foreach (var kv in _quirk.Bones) AddRot(kv.Key, kv.Value * env);
         }
 
@@ -684,6 +763,11 @@ public partial class DragonbornRig2D : Node2D
             if (Mathf.Abs(s.Angle) > 0.001f) AddRot(s.Def.Bone, s.Angle);
         }
 
+        // 格挡前景翼：双翼向内深折时（仅红龙魔格挡片段会超过约 20°）把前景翼淡入盖住躯干；头在更高层仍露出。
+        float guardFold = 0f;
+        if (_bones.TryGetValue("wing_l", out var guardL) && _bones.TryGetValue("wing_r", out var guardR))
+            guardFold = Mathf.Min(-guardL.RotationDegrees, guardR.RotationDegrees);
+        _guardAlpha = Smooth((guardFold - 14f) / 12f);
         UpdatePartTransforms();
     }
 
@@ -694,7 +778,15 @@ public partial class DragonbornRig2D : Node2D
         for (int i = 0; i < _parts.Count; i++)
         {
             var rec = _parts[i];
-            switch (rec.Role)
+            if (rec.FrontWing)
+            {
+                bool guardShow = _guardAlpha > 0.012f && !_dead;
+                rec.Sprite.Visible = guardShow;
+                if (!guardShow) continue;
+                float guardBase = rec.Role is RigPartRole.Glow or RigPartRole.SteadyGlow ? rec.BaseOpacity : 1f;
+                rec.Sprite.Modulate = new Color(1f, 1f, 1f, Mathf.Clamp(guardBase * _guardAlpha, 0f, 1.4f));
+            }
+            else switch (rec.Role)
             {
                 case RigPartRole.Eyelid:
                     rec.Sprite.Visible = blink;

@@ -1,5 +1,5 @@
 {
-  "voice_audio": true,
+  "voice_audio": false,
   "text_fx": true,
   "subtitles": true,
   "block_skin": true,

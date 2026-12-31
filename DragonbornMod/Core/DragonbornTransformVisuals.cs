@@ -18,17 +18,28 @@ public partial class DragonbornVisuals
     private const string LandingLine = "虫子们，你们的末日。。。。来临了！！！";
     private const float RiseDuration = 1.17f;
 
-    // ---- 1→2 飞龙变身时间线：空中揭示并滞空，再进入掠飞段 ----
-    private const float FlightRevealHold = 1.00f;
-    internal const float FlightJetStart = 0.08f;
-    internal const float FlightLeg1 = 1.55f;      // 第一趟：家位置 → 屏幕右缘外（边飞边喷）
-    private const float FlightLeg2 = 1.20f;      // 第二趟：左缘外 → 家位置上方（只飞不喷）
-    private const float FlightHover = 0.14f;     // 悬停收势
-    private const float FlightDrop = 0.50f;      // 俯冲落地
-    private const float FlightSettle = 0.26f;    // 落地回弹收势
+    // ---- 1→2 飞龙变身时间线：平铺双翼滑翔（全程不扇翅）----
+    private const float FlightRevealHold = 0.50f;  // 空中亮相：直接在巡航高度滞空亮相，衔接飞行
+    internal const float FlightJetStart = 0.10f;
+    internal const float FlightLeg1 = 1.60f;      // 第一趟：家位置 → 屏幕右缘外（边飞边喷）
+    private const float FlightLeg2 = 1.20f;      // 第二趟：左缘外 → 家位置上方（只飞不喷，末段仰翼刹车）
+    private const float FlightHover = 0.42f;     // 悬停蓄势：展翼滞空轻浮 + 下沉蓄力
+    private const float FlightDrop = 0.50f;      // 俯冲：收翼后掠 → 展翼制动落地
+    private const float FlightSettle = 0.46f;    // 落地回弹收势（切回站立红龙）
     private const float FlightTotal = FlightRevealHold + FlightLeg1 + FlightLeg2 + FlightHover + FlightDrop + FlightSettle;
     private const float FlightCooldownHold = 1.65f;
     private const float FlightCooldownFade = 1.15f;
+    private const int FlightPoseCapacity = 16;
+
+    // 平飞滑翔形态（rig2g）画布尺寸与龙体内容边界（母图像素，见 glide_art/build_glide_parts.py）
+    private const float GlideCanvasW = 2496f;
+    private const float GlideCanvasH = 1664f;
+    private const float GlideCenterY = 860f;
+    private const float GlideHalfSpan = 1220f;
+    private const float GlideContentTop = 526f;
+    private const float GlideContentBottom = 1283f;
+    private const float GlideMouthX = 1675f;
+    private const float GlideMouthY = 800f;
 
     private static readonly Color HotRim = new(1.30f, 1.12f, 0.86f);
 
@@ -39,43 +50,14 @@ public partial class DragonbornVisuals
     private static readonly (string, float)[] Sweep =
         { ("neck", 32f), ("head", 21f), ("wing_l", 10f), ("wing_r", -13f), ("fore_l", -8f), ("fore_r", 8f) };
 
-    // ---- 红龙(Stage2)飞行专用姿势 ----
-    private const float FlightRevealPitch = 6f;
-    private const float FlightStartPitch = 16f;
+    // ---- 平飞滑翔姿态角（度） ----
+    private const float FlightRevealPitch = 4f;   // 亮相
+    private const float FlightStartPitch = 10f;   // 起飞
+    private const float FlightSprayPitch = 22f;   // 喷吐时俯角
+    private const float FlightReturnPitch = 10f;  // 回飞入画
     private const float FlightLaunchHeat = 0.26f;
-    private const float FlightSprayPitch = 31f;
-    private const float FlightReturnPitch = 26f;
 
-    private static readonly (string, float)[] RevealHoverPose =
-    {
-        ("torso", 3f), ("neck", -6f), ("head", -3f), ("wing_l", 22f), ("wing_r", -29f),
-        ("fore_l", 9f), ("fore_r", 6f), ("hind_l", 13f), ("hind_r", 16f),
-        ("tail_0", -2f), ("tail_1", 2f), ("tail_2", 4f), ("tail_3", 3f)
-    };
-    private static readonly (string, float)[] FlightPose =
-    {
-        ("torso", 11f), ("neck", 10f), ("head", 6f), ("wing_l", 11f), ("wing_r", -23f),
-        ("fore_l", 26f), ("fore_r", 21f), ("hind_l", 25f), ("hind_r", 29f),
-        ("tail_0", 0f), ("tail_1", 5f), ("tail_2", 8f), ("tail_3", 7f)
-    };
-    private static readonly (string, float)[] ReturnFlightPose =
-    {
-        ("torso", 13f), ("neck", -8f), ("head", -10f), ("wing_l", 9f), ("wing_r", -20f),
-        ("fore_l", 27f), ("fore_r", 22f), ("hind_l", 23f), ("hind_r", 28f),
-        ("tail_0", 0f), ("tail_1", 4f), ("tail_2", 7f), ("tail_3", 6f)
-    };
-    private static readonly (string, float)[] FlarePose =
-    {
-        ("torso", -5f), ("neck", -10f), ("head", -4f), ("wing_l", 34f), ("wing_r", -38f),
-        ("fore_l", -15f), ("fore_r", 14f), ("hind_l", -12f), ("hind_r", 12f),
-        ("tail_0", 8f), ("tail_1", 6f), ("tail_2", 4f), ("tail_3", 2f)
-    };
-    private static readonly (string, float)[] DivePose =
-    {
-        ("torso", 12f), ("neck", 12f), ("head", 8f), ("wing_l", 8f), ("wing_r", -10f),
-        ("fore_l", -16f), ("fore_r", 16f), ("hind_l", -14f), ("hind_r", 13f),
-        ("tail_0", 10f), ("tail_1", 7f), ("tail_2", 5f), ("tail_3", 3f)
-    };
+    // 站立红龙(rig2)落地姿势
     private static readonly (string, float)[] LandPose =
     {
         ("torso", 4f), ("neck", -6f), ("head", -4f), ("wing_l", 18f), ("wing_r", -20f),
@@ -109,6 +91,17 @@ public partial class DragonbornVisuals
     private float _landingLavaProgress;
     private readonly (string, float)[] _poseBlend = new (string, float)[24];
 
+    // 平飞滑翔几何（PrepareFlightMetrics 用视口范围换算）
+    private float _glideScale = 0.46f;
+    private float _glideCenterUp = 375f;
+    private float _glideExtUp = 145f;
+    private float _glideExtDown = 145f;
+    private float _flightLandY = 230f;
+
+    // 飞行附加姿势缓冲（平飞段写 rig2g 骨骼，落地段写站立 rig2 骨骼）
+    private readonly RigBoneOffset[] _flightBones = new RigBoneOffset[FlightPoseCapacity];
+    private int _flightBoneCount;
+
     public void SetStage(int stage, bool animate)
     {
         stage = Math.Clamp(stage, 0, 2);
@@ -130,13 +123,15 @@ public partial class DragonbornVisuals
     {
         _transitionDead = true;
         CancelTransition();
+        StopGuardTweenKeepingForm();
     }
 
     internal void OnTransformOwnerRevive(int stage)
     {
-        if (!_transitionDead) return;
         _transitionDead = false;
+        CancelGuardFormInstant();
         SetStage(stage, false);
+        if (stage == 2 && OwnerBlockValue() > 0 && GuardRigReady) EnterGuardForm(false);
     }
 
     private void ShowStage(int stage)
@@ -253,6 +248,7 @@ public partial class DragonbornVisuals
         _flightActive = true;
         _flightLanded = false;
         _landingLavaProgress = 0f;
+        _flightBoneCount = 0;
         ShowStage(2);
         try
         {
@@ -262,24 +258,84 @@ public partial class DragonbornVisuals
         {
             ModEntry.Logger.Warn("flight metrics fallback: " + e.Message);
         }
-        ApplyTransformPose(RevealHoverPose, 1f, _flightStartY, FlightRevealPitch, Vector2.One, 0.92f);
+        EnterGlideRig();
+        ApplyTransformPose(LandPose, 0f, _flightStartY, FlightRevealPitch, Vector2.One, 0.92f);
         _transitionPivot!.Position = FlightPivotPosition(0f, _flightStartY, FlightRevealPitch);
-        _activeRig?.SetWingFlap(0f);
         _activeRig?.PulseMouthGlow(0.55f);
-        _activeRig?.Kick(1.1f);
         // 揭示闪光和龙吼仍在空中变身时播放；台词只在触地时播放。
         PlayLandingReveal();
         AdvanceRebirth(LandReveal, LandReveal, 0.92f, heavy: true);
     }
 
+    /// <summary>切到平飞滑翔形态（rig2g）：隐藏站立 rig，平铺双翼悬空。</summary>
+    private void EnterGlideRig()
+    {
+        if (_rig2g == null || !_rig2g.PartsOk)
+        {
+            _glideActive = false;
+            return;
+        }
+        foreach (var r in new[] { _rig0, _rig1, _rig2 })
+        {
+            if (r == null) continue;
+            r.Visible = false;
+            r.SetProcess(false);
+        }
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+        }
+        _glideActive = true;
+        _rigActive = true;
+        _activeRig = _rig2g;
+        _rig2g.Visible = true;
+        _rig2g.SetProcess(true);
+        _rig2g.Place(_glideScale, 0f, new Vector2(GlideCanvasW, GlideCanvasH));
+        _rig2g.SetIdleWeight(0f);
+        _rig2g.SetFlightPose(null, 0);
+        _rig2g.SetWingFlap(0f);
+        _rig2g.SetMouthGlow(0f);
+        if (_sprite != null) _sprite.Visible = false;
+        ApplyGroundShadow(ShadowFormAir, 0.22f);
+    }
+
+    /// <summary>落地瞬间从平飞形态切回站立红龙（配落地尘土/冲击掩盖切换）。</summary>
+    private void LeaveGlideRig()
+    {
+        if (!_glideActive) return;
+        _glideActive = false;
+        if (_rig2g != null)
+        {
+            _rig2g.Visible = false;
+            _rig2g.SetProcess(false);
+            _rig2g.SetFlightPose(null, 0);
+            _rig2g.SetIdleWeight(1f);
+            _rig2g.SetMouthGlow(0f);
+        }
+        if (_rig2 != null && _rig2.PartsOk)
+        {
+            _rig2.Visible = true;
+            _rig2.SetProcess(true);
+            _rig2.Place(_standArtScale, _standLift, _standTexSize);
+            _rig2.SetIdleWeight(0f);
+            _rig2.SetFlightPose(null, 0);
+            _rig2.SetMouthGlow(0f);
+            _rigActive = true;
+            _activeRig = _rig2;
+            if (_sprite != null) _sprite.Visible = false;
+        }
+        else
+        {
+            _rigActive = false;
+            _activeRig = null;
+            if (_sprite != null) _sprite.Visible = true;
+        }
+        ApplyGroundShadow(ShadowFormForState(), 0.20f);
+    }
+
     private void PrepareFlightMetrics()
     {
-        float artScale = 1f;
-        Vector2 texSize = _sprite?.Texture?.GetSize() ?? new Vector2(800f, 600f);
-        if (_sprite != null && _sprite.Scale.X > 0.001f) artScale = _sprite.Scale.X;
-        _flightArtH = Mathf.Max(120f, texSize.Y * artScale);
-        _flightHalfW = Mathf.Max(80f, texSize.X * artScale * 0.5f);
-
         // 回退常量（可视区域按 1920x1080 近似）
         float left = -900f, right = 900f, top = -760f, bottom = 80f;
         try
@@ -310,22 +366,32 @@ public partial class DragonbornVisuals
             ModEntry.Logger.Warn("flight viewport bounds unavailable: " + e.Message);
         }
 
+        float screenW = Mathf.Max(240f, right - left);
+        float screenH = Mathf.Max(180f, bottom - top);
+        // 平飞形态缩放：翼展约占屏宽 62%，龙体内容中心即旋转中心
+        float scale = Mathf.Clamp(0.62f * screenW / (GlideHalfSpan * 2f), 0.24f, 0.62f);
+        _glideScale = scale;
+        _glideCenterUp = (GlideCanvasH - GlideCenterY) * scale;
+        _glideExtUp = (GlideCenterY - GlideContentTop) * scale;
+        _glideExtDown = (GlideContentBottom - GlideCenterY) * scale;
+        _flightHalfW = GlideHalfSpan * scale;
+        _flightArtH = 2f * _glideCenterUp;            // FlightPivotPosition 绕内容中心旋转
         _flightFloorRight = right;
-        // Pitch can extend the silhouette horizontally; still leave the screen completely.
-        float exitMargin = _flightHalfW * 1.08f + 36f + 0.15f * _flightArtH;
+        float exitMargin = _flightHalfW * 1.05f + 24f;
         _flightExitX = right + exitMargin;
         _flightEnterX = left - exitMargin;
 
-        float screenH = Mathf.Max(120f, bottom - top);
-        float desiredTop = top + 0.27f * screenH; // 上半部中段：顶部留约 27% 屏高
-        float desiredPivotY = desiredTop + _flightArtH;
-        _flightStartY = -Mathf.Max(72f, 0.10f * _flightArtH);
-        float cruise = Mathf.Min(desiredPivotY, _flightStartY - 64f);
-        float topBound = top + 0.06f * screenH + _flightArtH; // 勿让龙顶越过屏幕上缘
-        if (cruise < topBound) cruise = topBound;
-        if (cruise > -24f) cruise = -24f;
-        _flightCruiseY = cruise;
-        _flightHoverY = cruise - 10f;
+        // 巡航高度：龙体顶边在屏高 12% 处（高空滑翔，尽量远离地面战场）；兜底不低于屏高 70%
+        float desiredTop = top + 0.12f * screenH;
+        float cruiseCenterY = desiredTop + _glideExtUp;
+        float lowestCenterY = bottom - 0.30f * screenH - _glideExtDown;
+        if (cruiseCenterY > lowestCenterY) cruiseCenterY = lowestCenterY;
+        _flightCruiseY = cruiseCenterY + _glideCenterUp;
+        _flightHoverY = _flightCruiseY - 10f;
+        // 第二形态红龙魔本就在空中：变身直接以巡航高度出场，不再有从地面升起的过程
+        _flightStartY = _flightCruiseY;
+        // 落地：龙体底边刚好贴地
+        _flightLandY = _glideCenterUp - _glideExtDown;
     }
 
     private void AdvanceFlight(float elapsed)
@@ -333,100 +399,279 @@ public partial class DragonbornVisuals
         if (_transitionDead || _transitionPivot == null) return;
         try
         {
-            if (elapsed < FlightRevealHold)
-            {
-                AdvanceRevealHover(elapsed);
-                return;
-            }
-            // The lava subsystem uses time relative to the start of forward flight, not the reveal.
-            float t = elapsed - FlightRevealHold;
-            float x = 0f, y = 0f, rot = 0f;
-            Vector2 scale = Vector2.One;
-            float heat = 0f;
-            (string, float)[] pose = FlightPose;
-            float poseWeight = 1f;
-            float wingFlap = 0f;
-            float progress = 1f;
-
             const float T1 = FlightLeg1;
             const float T2 = FlightLeg1 + FlightLeg2;
             const float T3 = T2 + FlightHover;
             const float T4 = T3 + FlightDrop;
 
-            if (t < T1)
+            // The lava subsystem uses time relative to the start of forward flight, not the reveal.
+            float t = elapsed - FlightRevealHold;
+            float x = 0f, y = 0f, rot = 0f, heat = 0f;
+            Vector2 scale = Vector2.One;
+            (string, float)[] pose = LandPose;
+            float poseWeight = 0f;
+            float progress = 1f;
+            float mouthGlow = 0f;
+            Vector2? aimWorld = null;
+            float aimWeight = 0f;
+
+            // 平飞形态（rig2g）附加姿势：平铺翼面弹性 / 翼尖滞后 / 尾巴拖曳 / 四肢轻摆
+            float gWingL = 0f, gWingR = 0f, gTipL = 0f, gTipR = 0f, gTail1 = 0f, gTail2 = 0f;
+            float gDxWingL = 0f, gDxWingR = 0f, gDyWingL = 0f, gDyWingR = 0f, gSWingL = 1f, gSWingR = 1f;
+            // 四肢（正角=向后摆/朝尾部方向，负角=向前摆）
+            float gHindL = 0f, gHindR = 0f, gForeL = 0f, gForeR = 0f;
+            // 落地段（站立 rig2）附加姿势
+            float sWingL = 0f, sWingR = 0f, sWingScale = 1f, sNeck = 0f, sHead = 0f;
+            float sTail0 = 0f, sTail1 = 0f, sTail2 = 0f, sTail3 = 0f;
+
+            // 滑翔呼吸公共相位：翼面缓慢起伏带动身体上下浮动与轻微滚转，尾/四肢按各自相位滞后跟随
+            float phW = elapsed * 2.15f;
+            float phT = elapsed * 2.35f;
+            float dih = 3.4f * Mathf.Sin(phW);                 // 翼根起伏
+            float tipWave = 5.6f * Mathf.Sin(phW - 0.9f);      // 翼尖滞后
+            float bodyBob = 9.0f * Mathf.Sin(phW - 0.55f);     // 身体随翼面浮沉
+            float rollWave = 1.4f * Mathf.Sin(phW - 0.35f);    // 轻微滚转
+            float wingScaleWave = 1f - 0.022f * Mathf.Sin(phW);
+            float tailWave1 = 5.2f * Mathf.Sin(phT);
+            float tailWave2 = 7.8f * Mathf.Sin(phT - 0.75f);
+            float legWaveHL = 3.0f * Mathf.Sin(phW - 1.05f);
+            float legWaveHR = 3.0f * Mathf.Sin(phW - 1.35f);
+            float legWaveFL = 2.6f * Mathf.Sin(phW - 1.25f);
+            float legWaveFR = 2.6f * Mathf.Sin(phW - 1.55f);
+
+            if (elapsed < FlightRevealHold)
             {
-                // 第一趟：加速向右、持续喷吐
+                // ---- 空中变身亮相：直接在高空平铺双翼滞空 0.5 秒（不从地面升空），随后衔接掠飞 ----
+                float p = Clamp01(elapsed / FlightRevealHold);
+                float fadeOut = 1f - Ease(0.72f, 1f, p);                  // 末段收势，保证与下一段衔接平滑
+                float floatY = 4f * Mathf.Sin(elapsed * 5.2f) * fadeOut;
+                x = 0f;
+                y = _flightCruiseY + floatY;
+                rot = Mathf.Lerp(FlightRevealPitch, FlightStartPitch, Ease(0.2f, 1f, p))
+                      + 1.2f * Mathf.Sin(elapsed * 2.5f) * fadeOut;
+                heat = Mathf.Lerp(0.92f, FlightLaunchHeat, Ease(0f, 0.8f, p));
+                mouthGlow = Mathf.Lerp(0.45f, 1f, Ease(0.1f, 0.9f, p));
+                aimWorld = _root?.ToGlobal(new Vector2(10f, 0f));
+                aimWeight = 0.25f;
+                float settle = 1f - Ease(0.05f, 0.85f, p);                 // 亮相初段翼面略抬，随后压平
+                float env = Ease(0.2f, 1f, p);                             // 滑翔弹性随展翼逐渐出现
+                gWingL += 8f * settle + dih * env;
+                gWingR -= 8f * settle + dih * env;
+                gTipL += 5f * settle + tipWave * env;
+                gTipR -= 5f * settle + tipWave * env;
+                gTail1 += tailWave1 * env;
+                gTail2 += tailWave2 * env;
+                float legEnv = Ease(0.15f, 1f, p);
+                gHindL += (1.5f + legWaveHL) * legEnv;
+                gHindR += (1.5f + legWaveHR) * legEnv;
+                gForeL += (-1.0f + legWaveFL) * legEnv;
+                gForeR += (-1.0f + legWaveFR) * legEnv;
+            }
+            else if (t < T1)
+            {
+                // ---- 第一趟：平铺滑翔加速掠飞——先微抬拉高，再俯冲下压贴近落点喷吐岩浆 ----
                 float u = Clamp01(t / FlightLeg1);
-                float p = AccelProgress(u, 0.16f);
-                x = Mathf.Lerp(0f, _flightExitX, p);
-                float climb = Ease(0f, 0.52f, t);
-                y = Mathf.Lerp(_flightStartY, _flightCruiseY, climb) + Mathf.Sin(t * 7.4f + 0.5f) * 5f * climb;
-                rot = Mathf.Lerp(FlightStartPitch, FlightSprayPitch, Ease(0f, 0.38f, t)) + Mathf.Sin(t * 6.2f) * 2f * climb;
-                wingFlap = Mathf.Sin(t * 21.5f) * 23f * Ease(0f, 0.12f, t);
-                pose = FlightPose;
-                poseWeight = 1f;
+                float pe = AccelProgress(u, 0.16f);
+                x = Mathf.Lerp(0f, _flightExitX, pe);
+                float launchLift = -14f * Mathf.Sin(Clamp01(t / 0.36f) * Mathf.Pi);   // 起飞微抬
+                float glideDown = 48f * Ease(0.05f, 0.62f, t);                         // 俯冲下压贴近岩浆落点
+                float bobEnv = Ease(0f, 0.28f, t);
+                y = _flightCruiseY + launchLift + glideDown + bodyBob * bobEnv + 3.0f * Mathf.Sin(t * 7.4f) * bobEnv;
+                float spray = Ease(0.22f, 0.6f, t);
+                rot = Mathf.Lerp(FlightStartPitch, FlightSprayPitch + 6f, Ease(0f, 0.46f, t))
+                      + Mathf.Sin(t * 2.1f) * 1.8f
+                      + rollWave
+                      - 4f * Ease(0.82f, 1f, t)                                        // 离场前微微拉平
+                      + Mathf.Sin(t * 29f) * 0.6f * spray;                             // 喷吐反冲微颤
                 heat = FlightLaunchHeat * (1f - Ease(0f, 0.55f, t));
+                mouthGlow = 1f;
                 progress = Clamp01(x / Mathf.Max(60f, _flightFloorRight));
+                aimWorld = _landingLava?.ImpactGlobal(progress)
+                           ?? _root?.ToGlobal(new Vector2(progress * _flightFloorRight, 0f));
+                aimWeight = 1f;
+                float speed = Ease(0f, 0.7f, u);
+                float buffet = 0.9f * spray * Mathf.Sin(t * 37f);                      // 喷吐气流微颤
+                gWingL += -4.5f * speed + dih * 1.15f + buffet;
+                gWingR += 4.5f * speed - dih * 1.15f - buffet;
+                gTipL += -2.4f * speed + tipWave * 1.15f + buffet * 1.6f;
+                gTipR += 2.4f * speed - tipWave * 1.15f - buffet * 1.6f;
+                gSWingL *= wingScaleWave;
+                gSWingR *= wingScaleWave;
+                gTail1 += tailWave1 + 3.5f * speed;
+                gTail2 += tailWave2 + 2.8f * speed;
+                gHindL += 5.5f * speed + legWaveHL + buffet * 0.5f;
+                gHindR += 5.5f * speed + legWaveHR + buffet * 0.5f;
+                gForeL += 4.5f * speed + legWaveFL + buffet * 0.9f;
+                gForeR += 4.5f * speed + legWaveFR + buffet * 0.9f;
                 if (t >= FlightJetStart && _landingLava == null) SpawnFlightLava();
             }
             else if (t < T2)
             {
-                // 第二趟：左缘外回到原位上方（只飞不喷）
+                // ---- 第二趟：左缘滑翔入画 → 爬升回原位上方（只飞不喷），末段仰翼刹车 ----
                 float u = Clamp01((t - T1) / FlightLeg2);
                 float e = 1f - Mathf.Pow(1f - u, 1.75f);
                 x = Mathf.Lerp(_flightEnterX, 0f, e);
-                float flare = Ease(0.72f, 1f, u);
-                y = _flightCruiseY - flare * 12f + Mathf.Sin(t * 6.5f) * 4f * (1f - 0.5f * u);
-                rot = Mathf.Lerp(FlightReturnPitch + Mathf.Sin(t * 6.5f) * 2f, -9.5f, flare);
-                wingFlap = Mathf.Sin(t * 19.5f) * 21f * (1f - 0.75f * Ease(0.78f, 1f, u));
-                pose = flare > 0.001f ? BlendPose(ReturnFlightPose, FlarePose, flare) : ReturnFlightPose;
-                poseWeight = 1f;
+                float flare = Ease(0.62f, 1f, u);
+                float entryY = _flightCruiseY + 44f;
+                y = Mathf.Lerp(entryY, _flightCruiseY, Ease(0f, 0.55f, u))
+                    - flare * 10f + bodyBob * (1f - 0.6f * flare);
+                rot = Mathf.Lerp(FlightReturnPitch + Mathf.Sin(t * 2.0f) * 1.6f, -8f, flare)
+                      - 5f * Mathf.Sin(flare * Mathf.Pi) * (1f - flare)                // 刹车仰头过头再回落
+                      + rollWave * (1f - 0.5f * flare);
+                mouthGlow = 0.15f;
+                aimWorld = _root?.ToGlobal(new Vector2(0f, 0f));
+                aimWeight = 0.5f;
+                float speed = 1f - Ease(0.15f, 0.85f, u);
+                float waveEnv = 1f - 0.55f * flare;
+                gWingL += -4.5f * speed + dih * waveEnv + 14f * flare;
+                gWingR += 4.5f * speed - dih * waveEnv - 14f * flare;
+                gTipL += -2.4f * speed + tipWave * (1f - 0.5f * flare) + 10f * flare;
+                gTipR += 2.4f * speed - tipWave * (1f - 0.5f * flare) - 10f * flare;
+                gSWingL *= 1f + (wingScaleWave - 1f) * (1f - 0.5f * flare);
+                gSWingR *= 1f + (wingScaleWave - 1f) * (1f - 0.5f * flare);
+                float tailEnv = 1f - 0.4f * flare;
+                gTail1 += (tailWave1 + 3.5f * speed) * tailEnv - 5f * flare;
+                gTail2 += (tailWave2 + 2.8f * speed) * tailEnv - 3f * flare;
+                float legEnv = 1f - 0.35f * flare;
+                gHindL += 5.5f * speed + legWaveHL * legEnv - 1.5f * flare;
+                gHindR += 5.5f * speed + legWaveHR * legEnv - 1.5f * flare;
+                gForeL += 4.5f * speed + legWaveFL * legEnv - 4.0f * flare;
+                gForeR += 4.5f * speed + legWaveFR * legEnv - 4.0f * flare;
             }
             else if (t < T3)
             {
-                // 悬停收势
+                // ---- 悬停蓄势：平铺展翼滞空轻浮、锁定落点，末段下沉昂首蓄力 ----
                 float u = Clamp01((t - T2) / FlightHover);
+                float sink = Ease(0.72f, 1f, u);
                 x = 0f;
-                y = _flightHoverY + Mathf.Sin(t * 15f) * 3f;
-                rot = -9.5f - 2f * Mathf.Sin(u * Mathf.Pi);
-                pose = FlarePose;
-                poseWeight = 1f;
-                wingFlap = Mathf.Sin(t * 26f) * 8f;
+                y = _flightHoverY + bodyBob * 0.6f * (1f - 0.5f * sink)
+                    + 4.5f * Mathf.Sin((t - T2) * 6.2f) * (1f - sink) - 6f * sink;
+                rot = -8f - 2.5f * Mathf.Sin(u * Mathf.Pi) - 5f * sink + rollWave;
+                mouthGlow = Mathf.Lerp(0.6f, 1f, u);
+                aimWorld = _root?.ToGlobal(new Vector2(0f, 0f));
+                aimWeight = 1f;
+                gWingL += 14f + dih * 1.2f;
+                gWingR -= 14f + dih * 1.2f;
+                gTipL += 10f + tipWave * 1.2f;
+                gTipR -= 10f + tipWave * 1.2f;
+                gSWingL *= wingScaleWave;
+                gSWingR *= wingScaleWave;
+                gTail1 += -3f + tailWave1;
+                gTail2 += -2f + tailWave2;
+                gHindL += 1.5f + legWaveHL;
+                gHindR += 1.5f + legWaveHR;
+                gForeL += -3.0f + legWaveFL;
+                gForeR += -3.0f + legWaveFR;
             }
             else if (t < T4)
             {
-                // 俯冲落地
+                // ---- 俯冲：收翼后掠俯冲 → 末段骤然展翼制动，落地瞬间切回站立红龙 ----
                 float u = Clamp01((t - T3) / FlightDrop);
                 float d = u * u;
                 x = 0f;
-                y = Mathf.Lerp(_flightHoverY, 0f, d);
-                float brace = Ease(0.50f, 1f, u);
-                rot = Mathf.Lerp(-9.5f, 18f, Ease(0f, 0.36f, u)) * (1f - brace);
-                pose = u < 0.50f
-                    ? BlendPose(FlarePose, DivePose, Ease(0f, 0.35f, u))
-                    : BlendPose(DivePose, LandPose, brace);
-                wingFlap = Mathf.Sin(t * 24f) * 10f * (1f - u);
+                y = Mathf.Lerp(_flightHoverY - 6f, _flightLandY, d);
+                float brace = Ease(0.66f, 1f, u);
+                float tuck = Ease(0f, 0.30f, u) * (1f - brace);
+                rot = Mathf.Lerp(-15f, 25f, Ease(0f, 0.42f, u)) * (1f - brace) + rollWave * 0.5f * (1f - brace);
+                mouthGlow = 0.55f;
+                aimWorld = _root?.ToGlobal(new Vector2(0f, 0f));
+                aimWeight = 0.7f;
                 float stretch = d * (1f - brace);
-                scale = new Vector2(1f + 0.05f * stretch, 1f - 0.03f * stretch);
+                scale = new Vector2(1f + 0.07f * stretch, 1f - 0.045f * stretch);
+                float release = 1f - Ease(0f, 0.30f, u);                 // 衔接悬停时的抬翼/垂尾姿态
+                float env = 1f - brace;
+                float hoverLift = 14f * release;
+                float tipLift = 10f * release;
+                gWingL += hoverLift + dih * 1.2f * env - 26f * tuck + 20f * brace;
+                gWingR += -hoverLift - dih * 1.2f * env + 26f * tuck - 20f * brace;
+                gTipL += tipLift + tipWave * 1.2f * env - 18f * tuck + 12f * brace;
+                gTipR += -tipLift - tipWave * 1.2f * env + 18f * tuck - 12f * brace;
+                gDxWingL += 10f * tuck;
+                gDxWingR += -10f * tuck;
+                gDyWingL += 6f * tuck;
+                gDyWingR += 6f * tuck;
+                float ws = 1f - 0.07f * tuck + 0.04f * brace;
+                gSWingL *= ws;
+                gSWingR *= ws;
+                gTail1 += -3.5f * release + tailWave1 * env + 10f * tuck;
+                gTail2 += -2.5f * release + tailWave2 * env + 8f * tuck;
+                // 四肢：收翼俯冲时向后上方收拢，制动时前摆
+                gHindL += 1.5f * release + legWaveHL * env + 8f * tuck - 2f * brace;
+                gHindR += 1.5f * release + legWaveHR * env + 8f * tuck - 2f * brace;
+                gForeL += -3.0f * release + legWaveFL * env + 7f * tuck - 5f * brace;
+                gForeR += -3.0f * release + legWaveFR * env + 7f * tuck - 5f * brace;
             }
             else
             {
-                // 落地回弹收势
+                // ---- 落地回弹收势：切回站立红龙，强挤压 → 拉伸回弹 → 二次回弹衰减 ----
+                if (_glideActive) LeaveGlideRig();
                 float u = Clamp01((t - T4) / FlightSettle);
-                float wobble = Mathf.Sin(u * Mathf.Pi * 2.4f) * (1f - u);
-                float squash = Mathf.Sin(Mathf.Min(1f, u * 1.15f) * Mathf.Pi) * (1f - 0.4f * u);
+                float sq = Mathf.Exp(-4.2f * u) * Mathf.Cos(u * Mathf.Pi * 3f);
+                float wob = Mathf.Sin(u * Mathf.Pi * 2.4f) * (1f - u);
                 x = 0f;
-                y = 0f;
-                rot = -1.8f * wobble;
-                scale = new Vector2(1f + 0.075f * squash, 1f - 0.085f * squash);
+                y = -7f * Mathf.Exp(-4.5f * u) * Mathf.Sin(u * Mathf.Pi * 2.2f);
+                rot = -3.2f * wob;
+                scale = new Vector2(1f + 0.115f * sq, 1f - 0.125f * sq);
                 pose = LandPose;
-                poseWeight = 1f - Ease(0.12f, 1f, u);
+                poseWeight = 1f - Ease(0.35f, 1f, u);
+                mouthGlow = 0.25f * (1f - u);
+                // 落地双翼张开拍打 2 次并衰减回稳（站立形态的落地缓冲）
+                float wingBeat = 22f * Mathf.Exp(-2.9f * u) * Mathf.Cos(u * Mathf.Pi * 2f);
+                sWingL += wingBeat;
+                sWingR -= wingBeat;
+                sWingScale = 1f + 0.06f * Mathf.Exp(-2.9f * u);
+                // 头颈惯性滞后回弹
+                float nod = 9f * Mathf.Exp(-4.2f * u) * Mathf.Sin(u * Mathf.Pi * 3f) * (1f - u);
+                sNeck += nod * 0.6f;
+                sHead += nod;
+                // 尾巴甩动余波（各节相位递减，落地瞬间从 0 起甩）
+                float whip = 15f * Mathf.Exp(-2.6f * u) * Clamp01(u * 10f);
+                sTail0 += whip * 0.55f * Mathf.Sin(u * Mathf.Pi * 2.6f);
+                sTail1 += whip * 0.75f * Mathf.Sin(u * Mathf.Pi * 2.6f - 0.45f);
+                sTail2 += whip * 0.95f * Mathf.Sin(u * Mathf.Pi * 2.6f - 0.9f);
+                sTail3 += whip * 1.15f * Mathf.Sin(u * Mathf.Pi * 2.6f - 1.35f);
             }
 
-            _landingLavaProgress = progress;
+            // ---- 头部追向岩浆/落地目标：落点越陡地在下方，机身越往下压一点 ----
+            if (t < T4 && aimWeight > 0f && aimWorld != null)
+            {
+                float look = ComputeAimLook(aimWorld);
+                rot += (look - 0.5f) * 3.6f * aimWeight;
+            }
+
+            // ---- 写入枢轴变换 + 基础姿势 + 附加姿势 ----
             ApplyTransformPose(pose, Clamp01(poseWeight), y, rot, scale, heat);
             _transitionPivot.Position = t < T4 ? FlightPivotPosition(x, y, rot) : new Vector2(x, y);
-            _activeRig?.SetWingFlap(wingFlap);
+
+            _flightBoneCount = 0;
+            if (t < T4)
+            {
+                AddFlightBone("wing_l", gWingL, gDxWingL, gDyWingL, gSWingL);
+                AddFlightBone("wing_r", gWingR, gDxWingR, gDyWingR, gSWingR);
+                AddFlightBone("wing_l_tip", gTipL);
+                AddFlightBone("wing_r_tip", gTipR);
+                AddFlightBone("tail_1", gTail1);
+                AddFlightBone("tail_2", gTail2);
+                AddFlightBone("hind_l", gHindL);
+                AddFlightBone("hind_r", gHindR);
+                AddFlightBone("fore_l", gForeL);
+                AddFlightBone("fore_r", gForeR);
+            }
+            else
+            {
+                AddFlightBone("wing_l", sWingL, 0f, 0f, sWingScale);
+                AddFlightBone("wing_r", sWingR, 0f, 0f, sWingScale);
+                AddFlightBone("neck", sNeck);
+                AddFlightBone("head", sHead);
+                AddFlightBone("tail_0", sTail0);
+                AddFlightBone("tail_1", sTail1);
+                AddFlightBone("tail_2", sTail2);
+                AddFlightBone("tail_3", sTail3);
+            }
+            _activeRig?.SetFlightPose(_flightBones, _flightBoneCount);
+            _activeRig?.SetMouthGlow(mouthGlow);
+
+            _landingLavaProgress = progress;
             // Commit the touchdown pose/location first, even when a frame skips the last bit of the dive.
             if (!_flightLanded && t >= T4)
             {
@@ -446,20 +691,22 @@ public partial class DragonbornVisuals
         }
     }
 
-    private void AdvanceRevealHover(float elapsed)
+    private void AddFlightBone(string bone, float rot = 0f, float dx = 0f, float dy = 0f, float scale = 1f)
     {
-        float p = Clamp01(elapsed / FlightRevealHold);
-        float launch = Ease(0.58f, 1f, p);
-        float bob = -11f * Mathf.Sin(p * Mathf.Pi);
-        float height = _flightStartY + bob;
-        float pitch = Mathf.Lerp(FlightRevealPitch, FlightStartPitch, launch);
-        float heat = Mathf.Lerp(0.92f, FlightLaunchHeat, Ease(0f, 0.76f, p));
-        var pose = BlendPose(RevealHoverPose, FlightPose, launch);
-        ApplyTransformPose(pose, 1f, height, pitch, Vector2.One, heat);
-        _transitionPivot!.Position = FlightPivotPosition(0f, height, pitch);
-        _activeRig?.SetWingFlap(Mathf.Sin(p * 3f * Mathf.Tau) * 17f);
-        if (elapsed < 0.58f)
-            AdvanceRebirth(LandReveal + elapsed, LandReveal, heat, heavy: true);
+        if (_flightBoneCount >= _flightBones.Length) return;
+        _flightBones[_flightBoneCount++] = new RigBoneOffset(bone, rot, dx, dy, scale);
+    }
+
+    /// <summary>龙头瞄准系数 0..1：按目标点相对嘴部在骨骼坐标系里的方向计算（越陡地在下方越接近 1）。</summary>
+    private float ComputeAimLook(Vector2? worldPoint)
+    {
+        if (_activeRig == null || worldPoint == null) return 0.5f;
+        Vector2 mouth = _glideActive ? new Vector2(GlideMouthX, GlideMouthY) : new Vector2(528f, 122f);
+        Vector2 targetRig = _activeRig.ToLocal(worldPoint.Value);
+        Vector2 d = targetRig - mouth;
+        if (d.LengthSquared() < 4f) return 1f;
+        float ang = Mathf.RadToDeg(Mathf.Atan2(d.Y, d.X));
+        return _glideActive ? Mathf.Clamp((ang - 5f) / 50f, 0f, 1f) : Mathf.Clamp((ang - 4f) / 46f, 0f, 1f);
     }
 
     private Vector2 FlightPivotPosition(float x, float y, float degrees)
@@ -543,7 +790,7 @@ public partial class DragonbornVisuals
         try
         {
             if (NCombatRoom.Instance is not { } room || !room.IsInsideTree()) return;
-            if (AnchorGlobal("torso", new Vector2(455f, 347f)) is not { } chest) return;
+            if (AnchorGlobal("torso", _glideActive ? new Vector2(1450f, 895f) : new Vector2(455f, 347f)) is not { } chest) return;
             DragonbornRevealFlash.Play(room, chest);
         }
         catch (Exception e)
@@ -570,6 +817,7 @@ public partial class DragonbornVisuals
         _flightActive = false;
         ShowStage(stage);
         ClearTransformPose();
+        ApplyGroundShadow(ShadowFormForState(), 0f);
         if (_landingBubble == null) ReleaseLandingVoice(); // Normal completion lets the line finish on its own.
         if (wasFlight)
         {
@@ -589,9 +837,10 @@ public partial class DragonbornVisuals
         }
         _rebirthBurst = null; // Its short ballistic tails finish independently.
         _activeRig?.Kick(0.9f);
-        if (_clipPlayer != null && _clipPlayer.Current != DragonbornClipPlayer.Dead)
+        if (_clipPlayer != null)
             _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
         PlayNextTransition();
+        if (_transitionTween == null) TryEnterGuardAfterStage();
     }
 
     private void CancelTransition()
@@ -605,6 +854,7 @@ public partial class DragonbornVisuals
         _rebirthBurst?.Stop();
         _rebirthBurst = null;
         ClearTransformPose();
+        ApplyGroundShadow(ShadowFormForState(), 0f);
     }
 
     private void ReleaseLandingVoice()
@@ -626,9 +876,19 @@ public partial class DragonbornVisuals
 
     private void ClearTransformPose()
     {
+        if (_glideActive) LeaveGlideRig();
         _activeRig?.SetTransitionPose(null);
         _activeRig?.SetWingFlap(0f);
+        _activeRig?.SetFlightPose(null, 0);
+        _activeRig?.SetIdleWeight(1f);
         _activeRig?.SetMouthGlow(0f);
+        if (_rig2g != null)
+        {
+            _rig2g.SetFlightPose(null, 0);
+            _rig2g.SetIdleWeight(1f);
+            _rig2g.SetMouthGlow(0f);
+        }
+        _flightBoneCount = 0;
         ApplyRebirthMaterial(0f);
         if (_transitionPivot == null) return;
         _transitionPivot.Position = Vector2.Zero;
@@ -653,7 +913,7 @@ public partial class DragonbornVisuals
     private Vector2? LandingMouth()
     {
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || _transitionDead || _stage != 2) return null;
-        return AnchorGlobal("head", new Vector2(528f, 122f));
+        return AnchorGlobal("head", _glideActive ? new Vector2(GlideMouthX, GlideMouthY) : new Vector2(528f, 122f));
     }
 
     private void SpawnRisePool()
