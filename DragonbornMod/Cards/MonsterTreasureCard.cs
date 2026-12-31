@@ -78,9 +78,12 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
     /// <summary>宝库能力（龙之宝库等）提供的数值加成。</summary>
     protected int Bonus => base.Owner?.Creature is Creature c ? DragonbornRules.GetTreasureBonus(c) : 0;
 
+    /// <summary>该财宝卡的升级由效果代码自行处理（升级不减费，数值在 PlayRedesignedAsync 里按 IsUpgraded 取）。</summary>
+    protected bool SelfUpgraded => Design.IsRedesign && TreasureDesign.HasSelfUpgrade(MonsterEntry);
+
     /// <summary>0 费重设计财宝卡的升级强化值（+1）；有费用的牌升级改为费用 -1。</summary>
     protected int UpgradeEffectBonus =>
-        IsUpgraded && Design.Cost <= 0 ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
+        IsUpgraded && !SelfUpgraded && Design.Cost <= 0 ? TreasureFlowConfig.TreasureCardUpgradeBonus : 0;
 
     protected bool TryGetMe(out Creature me)
     {
@@ -238,11 +241,39 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
             {
                 if (Design.UsesBurn) tips.Add(TipBurn);
                 if (Design.UsesEnergy) tips.Add(TipEnergy);
-                return tips;
             }
-            if (UsesBurn(Theme)) tips.Add(TipBurn);
-            if (UsesEnergy(Theme)) tips.Add(TipEnergy);
-            return tips;
+            else
+            {
+                if (UsesBurn(Theme)) tips.Add(TipBurn);
+                if (UsesEnergy(Theme)) tips.Add(TipEnergy);
+            }
+            // 衍生卡预览（悬停时展示会生成的衍生牌，同原版「精准」展示小刀）
+            try
+            {
+                switch (MonsterEntry)
+                {
+                    case "ENTOMANCER":
+                        tips.Add(HoverTipFactory.FromCard<TreasureHiveSting>(IsUpgraded));
+                        break;
+                    case "AEONGLASS":
+                        tips.Add(HoverTipFactory.FromCard<TreasureRebirthCard>());
+                        break;
+                    case "CEREMONIAL_BEAST":
+                        tips.Add(HoverTipFactory.FromCard<TreasureCeremonialCharge>());
+                        break;
+                    case "SOUL_FYSH":
+                        tips.Add(HoverTipFactory.FromCard<TreasureSoulCall>());
+                        break;
+                    case "PHROG_PARASITE":
+                        tips.Add(HoverTipFactory.FromCard<TreasureWriggler>());
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                ModEntry.Logger.Warn("treasure derived card tip failed (" + MonsterEntry + "): " + e.Message);
+            }
+            return DragonHoverTips.FromDescription(DragonHoverTips.RawDescription(this), tips);
         }
     }
 
@@ -256,6 +287,7 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
     /// </summary>
     protected override void OnUpgrade()
     {
+        if (SelfUpgraded) return;
         if (Design.Cost > 0)
         {
             base.EnergyCost.UpgradeBy(-1);

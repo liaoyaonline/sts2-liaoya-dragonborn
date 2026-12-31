@@ -1,7 +1,7 @@
 {
-  "DRAGON_ASCENSION_RITE.description": "成神仪式会消耗财宝堆中的全部财宝卡（不影响藏宝库），并根据当前形态提供持续本场战斗的效果。",
+  "DRAGON_ASCENSION_RITE.description": "成神仪式会消耗财宝堆中的全部财宝卡（不影响藏宝库），并获得「成神仪式印记」（本场战斗保留，可叠加）。\n印记随角色当前及后续达到的阶段依次解锁并保留加成：龙裔阶段 → 红龙魔阶段 → 红龙阶段。",
   "DRAGON_ASCENSION_RITE.title": "成神仪式",
-  "DRAGON_BURN.description": "玩家回合结束时，立即受到等同层数的伤害（无视格挡）。不会自行衰减，没有层数上限。\n敌人身上的焚烧/爆裂/穿透会强化灼烧的结算。",
+  "DRAGON_BURN.description": "玩家回合结束时，立即受到等同层数的伤害（无视格挡）。不会自行衰减，没有层数上限。\n龙裔可通过能力卡强化灼烧，例如[gold]焚烧[/gold]/[gold]爆裂[/gold]/[gold]穿透[/gold]。",
   "DRAGON_BURN.title": "灼烧",
   "DRAGON_ENERGY.description": "通过带标签的牌积攒。累计达到8点变身红龙魔，达到20点变身红龙。\n红龙形态后溢出的龙裔能量全部转化为格挡。",
   "DRAGON_ENERGY.title": "龙裔能量",
@@ -15,12 +15,12 @@
   "DRAGON_HEAP_SHORT.title": "财宝堆不足",
   "DRAGON_MIGHT.description": "战斗中从财宝堆抽取或随机获得财宝卡。财宝卡不进入卡组，多带保留与消耗。\n战斗结束后可用财宝能量购买本场怪物的专属财宝卡。",
   "DRAGON_MIGHT.title": "财宝",
+  "DRAGON_NO_MONSTER_TREASURE.description": "该敌人没有对应的财宝卡。",
+  "DRAGON_NO_MONSTER_TREASURE.title": "无对应财宝",
   "DRAGON_TREASURE.description": "战斗中从财宝堆抽取或随机获得财宝卡。财宝卡不进入卡组，多带保留与消耗。\n战斗结束后在搜刮环节拾取财宝卡：花3点财宝能量存入藏宝库。",
   "DRAGON_TREASURE.title": "财宝",
   "DRAGON_TREASURE_ENERGY.description": "龙裔跨关卡累积的资源，初始5点。\n战斗结束后的搜刮环节获得：普通战斗+1，精英与首领+2。\n在搜刮环节拾取怪物财宝卡时花费3点，存入藏宝库。",
   "DRAGON_TREASURE_ENERGY.title": "财宝能量",
   "DRAGON_VAULT.description": "存放龙裔所有财宝卡的宝库，财宝卡不会进入卡组。\n战斗中部分卡牌会从财宝堆抽取或随机获得财宝卡（财宝堆在每场战斗开始时从藏宝库复制）。\n点击顶部藏宝库图标可查看已收藏的财宝卡。",
-  "DRAGON_VAULT.title": "藏宝库",
-  "DRAGON_NO_MONSTER_TREASURE.title": "无对应财宝",
-  "DRAGON_NO_MONSTER_TREASURE.description": "该敌人没有对应的财宝卡。"
+  "DRAGON_VAULT.title": "藏宝库"
 }

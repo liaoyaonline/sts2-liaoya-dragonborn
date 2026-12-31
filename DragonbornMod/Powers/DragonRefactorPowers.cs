@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
+using DragonbornMod.Cards;
 using DragonbornMod.Core;
 
 namespace DragonbornMod.Powers;
@@ -81,7 +82,7 @@ public sealed class DragonNextTurnEnergyPower : DragonPower
     }
 }
 
-/// <summary>龙息专精·焚烧：玩家回合开始时，所有带有灼烧的敌人各获得 Amount 层灼烧（"敌方所有的灼烧层数每回合+1"）。</summary>
+/// <summary>龙息专精·焚烧：当你攻击带有灼烧的敌人时，随机给予某个敌人 Amount 层灼烧。</summary>
 [BaseLib.Utils.Attributes.CustomID("BURN_OVERGROWTH_POWER")]
 public sealed class BurnOvergrowthPower : DragonPower
 {
@@ -89,17 +90,19 @@ public sealed class BurnOvergrowthPower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "flame_barrier_power";
 
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
     {
-        if (side != CombatSide.Player || !participants.Contains(Owner) || Amount <= 0 || !Owner.IsAlive) return;
+        if (Amount <= 0 || !Owner.IsAlive) return;
+        if (dealer != Owner || target == Owner || !target.IsEnemy) return;
+        if (!props.IsPoweredAttack() || result.TotalDamage <= 0) return;
+        if (!target.HasPower<DragonBurnPower>()) return;
         var state = Owner.CombatState;
         if (state == null) return;
+        var enemies = state.HittableEnemies.Where(e => e.IsAlive).ToList();
+        if (enemies.Count == 0) return;
+        var picked = enemies[DragonbornTreasure.RandomIndex(enemies.Count, Owner.Player)];
         Flash();
-        foreach (var enemy in state.HittableEnemies.ToList())
-        {
-            if (!enemy.IsAlive || DragonbornRules.GetBurn(enemy) <= 0) continue;
-            await DragonbornRules.ApplyBurnAsync(enemy, Amount, Owner, fromTaggedCard: false, null, allowPierce: false);
-        }
+        await DragonbornRules.ApplyBurnAsync(picked, Amount, Owner, fromTaggedCard: false, cardSource, allowPierce: false);
     }
 }
 
@@ -128,13 +131,29 @@ public sealed class BurnBurstMasteryPower : DragonPower
     }
 }
 
-/// <summary>龙息专精·穿透：当你对某敌人施加灼烧时，其后方（下一槽位）的敌人额外获得等同于本 Power 层数的灼烧（1 层，升级后 2 层）。逻辑在 ApplyBurnAsync 中读取本 Power。</summary>
+/// <summary>龙息专精·穿透：当你攻击带有灼烧的敌人时，对所有其他敌人造成 Amount 点伤害（群体伤害）。</summary>
 [BaseLib.Utils.Attributes.CustomID("BURN_PIERCE_MASTERY_POWER")]
 public sealed class BurnPierceMasteryPower : DragonPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "cascade";
+
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        if (Amount <= 0 || !Owner.IsAlive) return;
+        if (dealer != Owner || target == Owner || !target.IsEnemy) return;
+        if (!props.IsPoweredAttack() || result.TotalDamage <= 0) return;
+        if (!target.HasPower<DragonBurnPower>()) return;
+        var state = Owner.CombatState;
+        if (state == null) return;
+        Flash();
+        foreach (var enemy in state.HittableEnemies.ToList())
+        {
+            if (enemy == target || !enemy.IsAlive) continue;
+            await CreatureCmd.Damage(choiceContext, enemy, Amount, ValueProp.Unpowered, Owner, cardSource, null);
+        }
+    }
 }
 
 /// <summary>灼烧印记：你施加的灼烧层数额外 +Amount。</summary>
@@ -145,30 +164,6 @@ public sealed class BurnSigilPower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "flame_barrier_power";
 }
-
-/// <summary>灼热血脉：每当你打出一张攻击牌，对随机敌人施加 Amount 层灼烧。</summary>
-[BaseLib.Utils.Attributes.CustomID("BURNING_BLOODLINE_POWER")]
-public sealed class BurningBloodlinePower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "flame_barrier_power";
-
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        if (Amount <= 0 || !Owner.IsAlive) return;
-        if (cardPlay.Player?.Creature != Owner) return;
-        if (cardPlay.Card == null || cardPlay.Card.Type != CardType.Attack) return;
-        var state = Owner.CombatState;
-        if (state == null) return;
-        var enemies = state.HittableEnemies.Where(e => e.IsAlive).ToList();
-        if (enemies.Count == 0) return;
-        var target = enemies[DragonbornTreasure.RandomIndex(enemies.Count, Owner.Player)];
-        Flash();
-        await DragonbornRules.ApplyBurnAsync(target, Amount, Owner, fromTaggedCard: false, cardPlay.Card, allowPierce: false);
-    }
-}
-
 /// <summary>余烬收集：每当你攻击带有灼烧的敌人时，获得 Amount 点格挡。</summary>
 [BaseLib.Utils.Attributes.CustomID("EMBER_HARVEST_POWER")]
 public sealed class EmberHarvestPower : DragonPower
@@ -188,34 +183,6 @@ public sealed class EmberHarvestPower : DragonPower
         await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
 }
-
-/// <summary>寻宝直觉：每回合第一次从财宝堆取出财宝卡时，抽 Amount 张牌。</summary>
-[BaseLib.Utils.Attributes.CustomID("TREASURE_INTUITION_POWER")]
-public sealed class TreasureIntuitionPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "crimson_mantle";
-
-    private bool _triggeredThisTurn;
-
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (player == Owner.Player) _triggeredThisTurn = false;
-        return Task.CompletedTask;
-    }
-
-    public async Task OnTreasureTakenAsync(PlayerChoiceContext ctx)
-    {
-        if (_triggeredThisTurn || Amount <= 0 || !Owner.IsAlive) return;
-        var player = Owner.Player;
-        if (player == null) return;
-        _triggeredThisTurn = true;
-        Flash();
-        await CardPileCmd.Draw(ctx, Amount, player);
-    }
-}
-
 /// <summary>财宝嗅觉：每回合开始时，若财宝堆中有财宝卡，抽 Amount 张牌。</summary>
 [BaseLib.Utils.Attributes.CustomID("TREASURE_SCENT_POWER")]
 public sealed class TreasureScentPower : DragonPower
@@ -259,7 +226,7 @@ public sealed class UndyingDragonBodyPower : DragonPower
     }
 }
 
-/// <summary>藏宝堆嗅探：每回合第一次将财宝卡存入财宝堆时，获得 Amount 点龙裔能量。</summary>
+/// <summary>藏宝堆嗅探：每回合第一次打出财宝卡时，获得 Amount 点龙裔能量。</summary>
 [BaseLib.Utils.Attributes.CustomID("HOARD_SNIFF_POWER")]
 public sealed class HoardSniffPower : DragonPower
 {
@@ -275,42 +242,16 @@ public sealed class HoardSniffPower : DragonPower
         return Task.CompletedTask;
     }
 
-    public async Task OnHoardStoredAsync()
+    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (_triggeredThisTurn || Amount <= 0 || !Owner.IsAlive) return;
+        if (cardPlay.Player?.Creature != Owner) return;
+        if (cardPlay.Card is not MonsterTreasureCard) return;
         _triggeredThisTurn = true;
         Flash();
-        await DragonbornRules.GainEnergyAsync(Owner, Amount, Owner, null);
+        await DragonbornRules.GainEnergyAsync(Owner, Amount, Owner, cardPlay.Card);
     }
 }
-
-/// <summary>灼烧之魂：当一个敌人因灼烧死亡时，对所有其他敌人施加等同于其死亡时灼烧层数的灼烧（每层本 Power 结算一次）。</summary>
-[BaseLib.Utils.Attributes.CustomID("BURN_SOUL_POWER")]
-public sealed class BurnSoulPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "poison_power";
-
-    // 由于 v0.111.1 与 v0.115.x 的 AfterDeath 签名不同，不直接 override，
-    // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.AfterDeath 后调用本方法。
-    public async Task HandleDeathAsync(PlayerChoiceContext choiceContext, Creature creature, bool wasRemovalPrevented)
-    {
-        if (wasRemovalPrevented || Amount <= 0 || !Owner.IsAlive) return;
-        if (creature == Owner || !creature.IsEnemy) return;
-        int layers = DragonbornRules.GetPendingBurnDeath(creature);
-        if (layers <= 0) return;
-        var state = Owner.CombatState;
-        if (state == null) return;
-        Flash();
-        foreach (var other in state.HittableEnemies.ToList())
-        {
-            if (other == creature || !other.IsAlive) continue;
-            await DragonbornRules.ApplyBurnAsync(other, layers * Amount, Owner, fromTaggedCard: false, null, allowPierce: false);
-        }
-    }
-}
-
 /// <summary>焚烬回生：每当一个敌人因灼烧死亡时，回复等同于层数的生命。</summary>
 [BaseLib.Utils.Attributes.CustomID("EMBER_REBIRTH_POWER")]
 public sealed class EmberRebirthPower : DragonPower

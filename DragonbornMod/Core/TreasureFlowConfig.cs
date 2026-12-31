@@ -23,13 +23,13 @@ public static class TreasureFlowConfig
     private const int DefaultRecoveryUpgradeCopies = 1;
     private const int DefaultBountyCost = 1;
     private const int DefaultBountyDrawCount = 1;
-    private const int DefaultBountyUpgradedCopies = 2;
-    private const int DefaultBountyUpgradeCostReduction = 1;
+    private const int DefaultBountyUpgradedCopies = 1;
+    private const int DefaultBountyUpgradeCopies = 1;
     private const int DefaultOfferingCost = 1;
     private const int DefaultOfferingStrength = 1;
     private const int DefaultOfferingDexterity = 1;
     private const int DefaultOfferingUpgradeStatBonus = 1;
-    private const int DefaultResonanceCost = 2;
+    private const int DefaultResonanceCost = 3;
     private const int DefaultResonanceCardsPerTurn = 1;
     private const int DefaultResonancePowerStacks = 1;
     private const int DefaultResonanceUpgradeCostReduction = 1;
@@ -44,7 +44,7 @@ public static class TreasureFlowConfig
     public static int BountyCost => NonNegative("bounty_cost", DefaultBountyCost);
     public static int BountyDrawCount => Math.Max(1, GetInt("bounty_draw_count", DefaultBountyDrawCount));
     public static int BountyUpgradedCopies => Math.Max(0, GetInt("bounty_upgraded_copies", DefaultBountyUpgradedCopies));
-    public static int BountyUpgradeCostReduction => Math.Max(0, GetInt("bounty_upgrade_cost_reduction", DefaultBountyUpgradeCostReduction));
+    public static int BountyUpgradeCopies => Math.Max(0, GetInt("bounty_upgrade_copies", DefaultBountyUpgradeCopies));
     public static int OfferingCost => NonNegative("offering_cost", DefaultOfferingCost);
     public static int OfferingStrength => Math.Max(0, GetInt("offering_strength", DefaultOfferingStrength));
     public static int OfferingDexterity => Math.Max(0, GetInt("offering_dexterity", DefaultOfferingDexterity));

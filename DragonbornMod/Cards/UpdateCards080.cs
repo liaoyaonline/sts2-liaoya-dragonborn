@@ -28,8 +28,7 @@ public sealed class DragonbornFlameBulwark : DragonCard
     {
         new DynamicVar("Multiplier", 2m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
     public DragonbornFlameBulwark() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -53,7 +52,7 @@ public sealed class DragonbornFlameBulwark : DragonCard
     protected override void OnUpgrade() => base.DynamicVars["Multiplier"].UpgradeValueBy(1m);
 }
 
-/// <summary>焚烬回生：能力牌，1费 罕见；每当一个敌人因灼烧死亡时，回复3（5）点生命。[灼烧]</summary>
+/// <summary>焚烬回生：能力牌，2费 罕见；获得6（8）点临时生命；每当一个敌人因灼烧死亡时，回复3（5）点生命。[灼烧]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_EMBER_REBIRTH")]
 public sealed class DragonbornEmberRebirth : DragonCard
@@ -63,21 +62,26 @@ public sealed class DragonbornEmberRebirth : DragonCard
     public override string PlaceholderArt => "demon_form";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
+        new DynamicVar("TempHp", 6m),
         new PowerVar<EmberRebirthPower>(3m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
-    public DragonbornEmberRebirth() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn, TipTempHp });
+    public DragonbornEmberRebirth() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await GainTempHpAsync(base.DynamicVars["TempHp"].IntValue);
         await PowerCmd.Apply<EmberRebirthPower>(choiceContext, base.Owner.Creature, base.DynamicVars["EmberRebirthPower"].IntValue, base.Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => base.DynamicVars["EmberRebirthPower"].UpgradeValueBy(2m);
+    protected override void OnUpgrade()
+    {
+        base.DynamicVars["TempHp"].UpgradeValueBy(2m);
+        base.DynamicVars["EmberRebirthPower"].UpgradeValueBy(2m);
+    }
 }
 
-/// <summary>龙焰洗礼：能力牌，2费 罕见；解除自身所有负面效果，获得3（5）层龙裔能量与6（8）点临时血量。[龙焰][蓄能]</summary>
+/// <summary>龙焰洗礼：技能牌，2费 稀有；解除自身所有负面效果，获得3（5）点龙裔能量与6（8）点临时生命。[龙焰][蓄能]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGONFLAME_BAPTISM")]
 public sealed class DragonbornDragonflameBaptism : DragonCard
@@ -90,9 +94,8 @@ public sealed class DragonbornDragonflameBaptism : DragonCard
         new PowerVar<DragonEnergyPower>(3m),
         new DynamicVar("TempHp", 6m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy, TipTempHp };
-
-    public DragonbornDragonflameBaptism() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipEnergy, TipTempHp });
+    public DragonbornDragonflameBaptism() : base(2, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -125,8 +128,7 @@ public sealed class DragonbornScaleMaintenance : DragonCard
     {
         new DynamicVar("TempHp", 3m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTempHp };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTempHp });
     public DragonbornScaleMaintenance() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

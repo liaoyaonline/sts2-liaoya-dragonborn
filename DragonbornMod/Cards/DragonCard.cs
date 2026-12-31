@@ -33,6 +33,12 @@ public abstract class DragonCard : CustomCardModel
     public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/" + PlaceholderArt + ".tres");
     public override string BetaPortraitPath => PortraitPath;
 
+    /// <summary>把卡牌自己声明的提示与描述里染色关键词（[gold]…[/gold]）对应的提示合并。</summary>
+    protected IEnumerable<IHoverTip> WithAutoTips(IEnumerable<IHoverTip> declared)
+        => DragonHoverTips.FromDescription(DragonHoverTips.RawDescription(this), declared);
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(Array.Empty<IHoverTip>());
+
     protected bool IsRedDragonForm => base.Owner?.Creature is Creature c && DragonbornRules.GetStage(c) >= 2;
 
     /// <summary>已变身（红龙魔或红龙，阶段 ≥ 1）。</summary>
@@ -80,7 +86,6 @@ public abstract class DragonCard : CustomCardModel
     protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
     protected static IHoverTip TipFlight => new HoverTip(new LocString("card_keywords", "DRAGON_FLIGHT.title"), new LocString("card_keywords", "DRAGON_FLIGHT.description"));
     protected static IHoverTip TipTreasure => new HoverTip(new LocString("card_keywords", "DRAGON_TREASURE.title"), new LocString("card_keywords", "DRAGON_TREASURE.description"));
-    protected static IHoverTip TipDragonBlaze => new HoverTip(new LocString("powers", "DRAGON_BLAZE_POWER.title"), new LocString("powers", "DRAGON_BLAZE_POWER.description"));
     protected static IHoverTip TipScorch => new HoverTip(new LocString("powers", "DRAGON_SCORCH_POWER.title"), new LocString("powers", "DRAGON_SCORCH_POWER.description"));
     protected static IHoverTip TipBurst => new HoverTip(new LocString("powers", "DRAGON_BURST_POWER.title"), new LocString("powers", "DRAGON_BURST_POWER.description"));
     protected static IHoverTip TipPierce => new HoverTip(new LocString("powers", "DRAGON_PIERCE_POWER.title"), new LocString("powers", "DRAGON_PIERCE_POWER.description"));

@@ -12,30 +12,6 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>吞食火焰：0费 获得2（3）点龙裔能量；若已变身，额外获得3点临时血量。消耗。[蓄能]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
-[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_CONSUME_FLAME")]
-public sealed class DragonbornConsumeFlame : DragonCard
-{
-    public override string ArtFile => "energy";
-    public override DragonLabel Labels => DragonLabel.Charge;
-    public override string PlaceholderArt => "brand";
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonEnergyPower>(2m) };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy };
-
-    public DragonbornConsumeFlame() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        await AddDragonEnergyAsync(base.DynamicVars["DragonEnergyPower"].IntValue);
-        if (IsTransformed)
-            await GainTempHpAsync(3);
-    }
-
-    protected override void OnUpgrade() => base.DynamicVars["DragonEnergyPower"].UpgradeValueBy(1m);
-}
-
 /// <summary>火舌：1费 7（9）伤；若目标有灼烧，抽1张牌。[龙焰]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_FIRE_TONGUE")]
@@ -89,7 +65,7 @@ public sealed class DragonbornTailSweep : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(1m);
 }
 
-/// <summary>鳞甲硬化：1费 7（9）格挡；若已变身，额外获得2点格挡。</summary>
+/// <summary>鳞甲硬化：1费 7 格挡；若已变身，额外获得 2（升级 4）点格挡。</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_HARDENING")]
 public sealed class DragonbornScaleHardening : DragonCard
@@ -97,7 +73,11 @@ public sealed class DragonbornScaleHardening : DragonCard
     public override string ArtFile => "scales";
     public override string PlaceholderArt => "armaments";
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new BlockVar(7m, ValueProp.Move) };
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
+    {
+        new BlockVar(7m, ValueProp.Move),
+        new DynamicVar("TransformedBlock", 2m)
+    };
 
     public DragonbornScaleHardening() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
@@ -105,8 +85,8 @@ public sealed class DragonbornScaleHardening : DragonCard
     {
         await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars.Block, cardPlay);
         if (IsTransformed)
-            await CreatureCmd.GainBlock(base.Owner.Creature, 2m, ValueProp.Move, cardPlay);
+            await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars["TransformedBlock"].IntValue, ValueProp.Move, cardPlay);
     }
 
-    protected override void OnUpgrade() => base.DynamicVars.Block.UpgradeValueBy(2m);
+    protected override void OnUpgrade() => base.DynamicVars["TransformedBlock"].UpgradeValueBy(2m);
 }

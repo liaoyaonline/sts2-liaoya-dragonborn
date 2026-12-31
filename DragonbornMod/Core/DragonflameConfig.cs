@@ -46,7 +46,7 @@ public static class DragonflameConfig
     private const int DefaultDragonNestCost = 2;
     private const int DefaultDragonNestStacks = 1;
     private const int DefaultDragonNestUpgradeStacks = 1;
-    private const int DefaultFireMonarchCost = 2;
+    private const int DefaultFireMonarchCost = 3;
     private const int DefaultFireMonarchDiscount = 1;
     private const int DefaultFireMonarchUpgradeCostReduction = 1;
     private const int DefaultAscensionRitualCost = 3;
@@ -66,11 +66,9 @@ public static class DragonflameConfig
     private const int DefaultFireSnakeHitsScorch = 2;
     private const int DefaultFireSnakeUpgradeDamage = 2;
     private const int DefaultFlameGiantCost = 2;
-    private const int DefaultFlameGiantDamage = 10;
-    private const int DefaultFlameGiantArmor = 6;
-    private const int DefaultFlameGiantArmorDuration = 2;
+    private const int DefaultFlameGiantDamage = 12;
+    private const int DefaultFlameGiantBurn = 5;
     private const int DefaultFlameGiantUpgradeDamage = 3;
-    private const int DefaultFlameGiantUpgradeArmor = 2;
 
     // ---- 龙炎机制 ----
     public static int DamagePerStack => GetInt("dragonflame", "damage_per_stack", DefaultDamagePerStack);
@@ -142,10 +140,8 @@ public static class DragonflameConfig
     public static int FireSnakeUpgradeDamage => Math.Max(0, GetInt("cards", "fire_snake_upgrade_damage", DefaultFireSnakeUpgradeDamage));
     public static int FlameGiantCost => NonNegative("cards", "flame_giant_cost", DefaultFlameGiantCost);
     public static int FlameGiantDamage => Math.Max(0, GetInt("cards", "flame_giant_damage", DefaultFlameGiantDamage));
-    public static int FlameGiantArmor => Math.Max(0, GetInt("cards", "flame_giant_armor", DefaultFlameGiantArmor));
-    public static int FlameGiantArmorDuration => Math.Max(1, GetInt("cards", "flame_giant_armor_duration", DefaultFlameGiantArmorDuration));
+    public static int FlameGiantBurn => Math.Max(0, GetInt("cards", "flame_giant_burn", DefaultFlameGiantBurn));
     public static int FlameGiantUpgradeDamage => Math.Max(0, GetInt("cards", "flame_giant_upgrade_damage", DefaultFlameGiantUpgradeDamage));
-    public static int FlameGiantUpgradeArmor => Math.Max(0, GetInt("cards", "flame_giant_upgrade_armor", DefaultFlameGiantUpgradeArmor));
 
     private static void EnsureLoaded()
     {

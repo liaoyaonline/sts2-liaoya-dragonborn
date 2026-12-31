@@ -28,8 +28,7 @@ public sealed class DragonbornHiveEffect : DragonCard
     public override DragonLabel Labels => DragonLabel.Treasure;
     public override string PlaceholderArt => "demon_form";
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
     public DragonbornHiveEffect()
         : base(TreasureFlowConfig.TemperingCost, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
@@ -47,8 +46,8 @@ public sealed class DragonbornHiveEffect : DragonCard
 }
 
 /// <summary>
-/// 搜刮战场：技能牌；选择消耗堆中的一张财宝卡，将其移入手牌，并复制配置数量（默认 2，升级后 3）放入财宝堆。
-/// 复制品保留原卡升级状态。若消耗堆中没有财宝卡，此牌不可使用。不消耗，可重复使用。
+/// 搜刮战场：技能牌；从消耗堆中最多 3 张财宝卡中选择 1 张加入手牌，并将其 2 份复制放入财宝堆。
+/// 消耗堆没有财宝卡时不可使用；只有 1 张时直接获取；只有 2 张时只显示 2 张。复制品保留原卡升级状态。
 /// </summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCOUR_BATTLEFIELD")]
@@ -61,8 +60,7 @@ public sealed class DragonbornScourBattlefield : DragonCard
     {
         new DynamicVar("Copies", TreasureFlowConfig.RecoveryCopies)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
     protected override bool IsPlayable =>
         base.Owner != null && PileType.Exhaust.GetPile(base.Owner).Cards.Any(c => c is MonsterTreasureCard);
 
@@ -73,22 +71,33 @@ public sealed class DragonbornScourBattlefield : DragonCard
     {
         if (!TryGetMe(out var me)) return;
         var exhaustPile = PileType.Exhaust.GetPile(base.Owner);
-        if (!exhaustPile.Cards.Any(c => c is MonsterTreasureCard))
+        var candidates = exhaustPile.Cards.Where(c => c is MonsterTreasureCard).ToList();
+        if (candidates.Count == 0)
         {
             ModEntry.Logger.Info("scour battlefield: no treasure card in exhaust pile");
             return;
         }
-        var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_SCOUR_BATTLEFIELD.selection"), 1)
+        CardModel? selected;
+        if (candidates.Count == 1)
         {
-            Cancelable = true
-        };
-        var selected = (await CardSelectCmd.FromCombatPile(
-            choiceContext,
-            exhaustPile,
-            base.Owner,
-            prefs,
-            c => c is MonsterTreasureCard)).FirstOrDefault();
-        if (selected == null) return;
+            selected = candidates[0];
+        }
+        else
+        {
+            var allowed = candidates.Take(3).ToList();
+            var allowedSet = new HashSet<CardModel>(allowed);
+            var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_SCOUR_BATTLEFIELD.selection"), 1)
+            {
+                Cancelable = true
+            };
+            selected = (await CardSelectCmd.FromCombatPile(
+                choiceContext,
+                exhaustPile,
+                base.Owner,
+                prefs,
+                c => allowedSet.Contains(c))).FirstOrDefault();
+            if (selected == null) return;
+        }
 
         bool upgraded = selected.IsUpgraded;
         string cardEntry = selected.Id.Entry;
@@ -97,7 +106,6 @@ public sealed class DragonbornScourBattlefield : DragonCard
         int copies = Math.Max(1, base.DynamicVars["Copies"].IntValue);
         for (int i = 0; i < copies; i++)
             DragonbornTreasure.For(base.Owner).AddHeapEntry(cardEntry, upgraded);
-        await DragonbornRules.NotifyHoardStoredAsync(me, copies);
         ModEntry.Logger.Info($"scour battlefield returned {cardEntry} (upgraded={upgraded}) and copied {copies} to heap");
     }
 
@@ -106,8 +114,8 @@ public sealed class DragonbornScourBattlefield : DragonCard
 }
 
 /// <summary>
-/// 财宝馈赠：技能牌，1 费；从财宝堆随机抽取财宝卡，并复制升级版本置入手牌；原卡从财宝堆移除。
-/// 升级后费用降低（占位配置）。不消耗，可重复使用。
+/// 财宝馈赠：技能牌，1 费；从财宝堆抽取 1 张财宝卡放入手牌，并获得其升级版 1 张；
+/// 升级后改为获得升级版 2 张。原卡从财宝堆移除。
 /// </summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TREASURE_BOUNTY")]
@@ -130,8 +138,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
             };
         }
     }
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
     protected override bool IsPlayable
     {
         get
@@ -152,7 +159,7 @@ public sealed class DragonbornTreasureBounty : DragonCard
             return;
         }
         int draw = Math.Max(1, TreasureFlowConfig.BountyDrawCount);
-        int copies = Math.Max(0, TreasureFlowConfig.BountyUpgradedCopies);
+        int copies = Math.Max(0, base.DynamicVars["UpgradedCopies"].IntValue);
         var cards = new List<CardModel>();
         for (int d = 0; d < draw; d++)
         {
@@ -176,97 +183,11 @@ public sealed class DragonbornTreasureBounty : DragonCard
             return;
         }
         await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, base.Owner);
-        await DragonbornRules.NotifyTreasureTakenAsync(me, choiceContext);
+        await DragonbornRules.NotifyTreasureTakenAsync(me, choiceContext, cards.Count);
     }
 
     protected override void OnUpgrade()
-        => base.EnergyCost.UpgradeBy(-TreasureFlowConfig.BountyUpgradeCostReduction);
-}
-
-/// <summary>
-/// 献宝淬身：技能牌；选择消耗财宝堆中的一张财宝卡（移入本场消耗堆），龙裔获得力量与敏捷。
-/// 升级后力量与敏捷提高。不消耗，可重复使用。
-/// </summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
-[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_OFFERING_OF_POWER")]
-public sealed class DragonbornOfferingOfPower : DragonCard
-{
-    public override string ArtFile => "scales";
-    public override DragonLabel Labels => DragonLabel.Treasure;
-    public override string PlaceholderArt => "bloodletting";
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new PowerVar<StrengthPower>(TreasureFlowConfig.OfferingStrength),
-        new PowerVar<DexterityPower>(TreasureFlowConfig.OfferingDexterity)
-    };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
-    protected override bool IsPlayable
-    {
-        get
-        {
-            return base.Owner != null && DragonbornTreasure.For(base.Owner).Heap.Count > 0;
-        }
-    }
-
-    public DragonbornOfferingOfPower()
-        : base(TreasureFlowConfig.OfferingCost, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        if (!TryGetMe(out var me)) return;
-        var snapshot = DragonbornTreasure.For(base.Owner).Heap.ToList();
-        if (snapshot.Count == 0)
-        {
-            DragonbornTreasure.NotifyHeapEmpty(me);
-            return;
-        }
-
-        var display = new List<CardModel>();
-        var map = new List<int>();
-        for (int i = 0; i < snapshot.Count; i++)
-        {
-            var model = DragonbornTreasure.GetDisplayModel(snapshot[i], base.Owner);
-            if (model == null) continue;
-            display.Add(model);
-            map.Add(i);
-        }
-        if (display.Count == 0)
-        {
-            DragonbornTreasure.NotifyHeapEmpty(me);
-            return;
-        }
-
-        var prefs = new CardSelectorPrefs(new LocString("cards", "DRAGONBORN_OFFERING_OF_POWER.selection"), 1)
-        {
-            Cancelable = true
-        };
-        var selected = (await CardSelectCmd.FromSimpleGrid(choiceContext, display, base.Owner, prefs)).FirstOrDefault();
-        if (selected == null) return;
-        int displayIndex = display.IndexOf(selected);
-        if (displayIndex < 0 || displayIndex >= map.Count) return;
-        int heapIndex = map[displayIndex];
-        if (heapIndex < 0 || heapIndex >= snapshot.Count) return;
-
-        var chosenEntry = snapshot[heapIndex];
-        if (!DragonbornTreasure.For(base.Owner).RemoveHeapEntryAt(heapIndex)) return;
-
-        var consumed = DragonbornTreasure.CreateTreasureCard(base.Owner, chosenEntry.CardEntry, chosenEntry.Upgraded);
-        if (consumed != null)
-        {
-            try { await CardCmd.Exhaust(choiceContext, consumed); }
-            catch (Exception e) { ModEntry.Logger.Warn("offering exhaust failed: " + e.Message); }
-        }
-
-        await PowerCmd.Apply<StrengthPower>(choiceContext, me, base.DynamicVars["StrengthPower"].IntValue, me, this);
-        await PowerCmd.Apply<DexterityPower>(choiceContext, me, base.DynamicVars["DexterityPower"].IntValue, me, this);
-    }
-
-    protected override void OnUpgrade()
-    {
-        base.DynamicVars["StrengthPower"].UpgradeValueBy(TreasureFlowConfig.OfferingUpgradeStatBonus);
-        base.DynamicVars["DexterityPower"].UpgradeValueBy(TreasureFlowConfig.OfferingUpgradeStatBonus);
-    }
+        => base.DynamicVars["UpgradedCopies"].UpgradeValueBy(TreasureFlowConfig.BountyUpgradeCopies);
 }
 
 /// <summary>
@@ -284,8 +205,7 @@ public sealed class DragonbornTreasureResonance : DragonCard
     {
         new DynamicVar("CardsPerTurn", TreasureFlowConfig.ResonanceCardsPerTurn)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
     public DragonbornTreasureResonance()
         : base(TreasureFlowConfig.ResonanceCost, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 

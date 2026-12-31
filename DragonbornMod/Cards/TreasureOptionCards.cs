@@ -1,4 +1,8 @@
-﻿using BaseLib.Abstracts;
+﻿using System;
+using System.Collections.Generic;
+using BaseLib.Abstracts;
+using MegaCrit.Sts2.Core.HoverTips;
+using DragonbornMod.Core;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
@@ -15,6 +19,9 @@ public sealed class TreasureKnowledgeDrawOption : CustomCardModel
     {
     }
 
+    protected override IEnumerable<IHoverTip> ExtraHoverTips
+        => DragonHoverTips.FromDescription(DragonHoverTips.RawDescription(this), Array.Empty<IHoverTip>());
+
     public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();
     public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
@@ -29,6 +36,9 @@ public sealed class TreasureKnowledgeEnergyOption : CustomCardModel
         : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
     {
     }
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips
+        => DragonHoverTips.FromDescription(DragonHoverTips.RawDescription(this), Array.Empty<IHoverTip>());
 
     public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
     public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();

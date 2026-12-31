@@ -75,8 +75,7 @@ public sealed class DragonbornBreath : DragonCard
         new DamageVar(5m, ValueProp.Move),
         new PowerVar<DragonBurnPower>(2m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
     public DragonbornBreath() : base(1, CardType.Attack, CardRarity.Basic, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -110,8 +109,7 @@ public sealed class DragonbornGatherEnergy : DragonCard
     public override DragonLabel Labels => DragonLabel.Charge;
     public override string PlaceholderArt => "bloodletting";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonEnergyPower>(3m) };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipEnergy };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipEnergy });
     public DragonbornGatherEnergy() : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)

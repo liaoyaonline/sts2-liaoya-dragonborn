@@ -90,6 +90,11 @@ public sealed class TreasureCombatPower : DragonPower
     public bool DrewCardThisTurn { get; private set; }
     public bool EnemyDiedThisTurn { get; private set; }
     public bool BurnAppliedThisTurn { get; private set; }
+
+    /// <summary>本场战斗中是否打出过「火箭·火箭爪击」/「碾碎爪·碾碎适应」（二者互相触发）。</summary>
+    public bool UsedRocketThisCombat { get; set; }
+
+    public bool UsedCrusherThisCombat { get; set; }
     private int _burnLayersAppliedThisTurn;
 
     // 跨牌延迟效果

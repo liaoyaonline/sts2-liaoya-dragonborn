@@ -26,8 +26,7 @@ public sealed class DragonbornAncestralBreath : DragonCard
         new PowerVar<DragonBurnPower>(3m),
         new PowerVar<DragonEnergyPower>(3m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn, TipEnergy };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn, TipEnergy });
     public DragonbornAncestralBreath() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
