@@ -149,7 +149,7 @@ public sealed class DragonbornDragonFangBite : DragonCard
     }
 }
 
-/// <summary>最后的龙息：1费 消耗3点血量，对所有敌人造成9（11）点伤害。[灼烧]（设计文档未写关键词，按“灼烧”查漏补缺）</summary>
+/// <summary>最后的龙息：1费 消耗3点血量，对所有敌人造成9（11）点伤害；每击杀一个敌人获得1点能量并抽1张牌。[灼烧]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_LAST_BREATH")]
 public sealed class DragonbornLastBreath : DragonCard
@@ -170,8 +170,14 @@ public sealed class DragonbornLastBreath : DragonCard
         var me = base.Owner.Creature;
         await CreatureCmd.Damage(choiceContext, me, base.DynamicVars.HpLoss.BaseValue,
             ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, this, cardPlay);
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
+        var attack = await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .TargetingAllOpponents(base.CombatState!).WithHitFx("vfx/vfx_attack_blunt").Execute(choiceContext);
+        int kills = attack.Results.SelectMany(r => r).Count(r => r.WasTargetKilled);
+        for (int i = 0; i < kills; i++)
+        {
+            await PlayerCmd.GainEnergy(1, base.Owner);
+            await CardPileCmd.Draw(choiceContext, 1, base.Owner);
+        }
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);

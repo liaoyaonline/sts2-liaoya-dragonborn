@@ -196,14 +196,29 @@ public static class DragonbornRules
         }
     }
 
-    /// <summary>回合开始时把飞行恢复至当前形态基础层数（不累加）；风羽披风在恢复后额外+1。</summary>
+    /// <summary>红龙魔（阶段1）每回合恢复的飞行层数。</summary>
+    public const int Stage1FlightRestorePerTurn = 1;
+    /// <summary>红龙（阶段2）每回合恢复的飞行层数。</summary>
+    public const int Stage2FlightRestorePerTurn = 2;
+
+    /// <summary>
+    /// 回合开始时恢复飞行：红龙魔每回合 +1 层、红龙每回合 +2 层，直到达到当前形态的飞行上限（基础 2 / 3 层，受苍穹之翼等加成影响）。
+    /// 已达上限或额外获得层数时不会削减飞行层数；风羽披风在恢复后额外 +1 层。
+    /// </summary>
     public static async Task RestoreFlightForTurnAsync(Creature owner)
     {
         if (owner == null || !owner.IsAlive) return;
-        if (GetStage(owner) < 1) return;
-        await SetFlightAsync(owner, GetBaseFlight(owner), null);
-        if (owner.Player?.GetRelic<DragonbornWindFeatherCloak>() is { } cloak)
-            await GainFlightAsync(owner, cloak.DynamicVars["DragonFlightPower"].IntValue, null);
+        int stage = GetStage(owner);
+        if (stage < 1) return;
+        int cap = GetBaseFlight(owner);
+        int restore = stage >= 2 ? Stage2FlightRestorePerTurn : Stage1FlightRestorePerTurn;
+        int cur = GetFlight(owner);
+        int target = Math.Min(cap, cur + restore);
+        int cloakBonus = owner.Player?.GetRelic<DragonbornWindFeatherCloak>()?.DynamicVars["DragonFlightPower"].IntValue ?? 0;
+        if (cloakBonus > 0)
+            target = Math.Min(cap + cloakBonus, target + cloakBonus);
+        if (target > cur)
+            await GainFlightAsync(owner, target - cur, null);
     }
 
     // ---------------- 灼烧（无层数上限、不衰减、角色回合结束时生效；焚烧/爆裂/穿透为灼烧强化） ----------------
