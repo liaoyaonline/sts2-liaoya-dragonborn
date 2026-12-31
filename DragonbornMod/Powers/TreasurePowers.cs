@@ -36,14 +36,3 @@ public sealed class DragonVaultPower : DragonPower
     public override PowerStackType StackType => PowerStackType.Counter;
     public override string PlaceholderIcon => "dark_embrace";
 }
-
-/// <summary>红龙宝库：每当你从宝库获得财宝卡时，额外随机获得 1 张。</summary>
-[BaseLib.Utils.Attributes.CustomID("LEGION_OVERLORD_POWER")]
-public sealed class LegionOverlordPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "demon_form";
-
-    public override int DisplayAmount => Amount;
-}

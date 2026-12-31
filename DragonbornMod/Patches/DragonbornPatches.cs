@@ -440,9 +440,9 @@ public static class DragonbornPatches
             }
             art = tc.ArtFile;
         }
-        if (__instance is DragonCard && !string.IsNullOrEmpty(__instance.Id?.Entry))
+        if (!string.IsNullOrEmpty(__instance.Id?.Entry) && DragonArt.Exists("cards_v2/" + __instance.Id.Entry))
         {
-            // 重构后的逐卡专属卡图：art/cards_v2/<卡牌ID>.png 优先
+            // 逐卡专属卡图：art/cards_v2/<卡牌ID>.png 优先（龙裔卡、财宝衍生牌等）
             var own = DragonArt.Load("cards_v2/" + __instance.Id.Entry);
             if (own != null)
             {
@@ -1154,7 +1154,7 @@ public static class DragonbornPatches
 
     private static bool AbstractModelAfterDeathPrefix(AbstractModel __instance, object[] __args, ref Task __result)
     {
-        if (__instance is not BurnSoulPower && __instance is not EmberRebirthPower) return true;
+        if (__instance is not EmberRebirthPower) return true;
         PlayerChoiceContext? ctx = null;
         Creature? creature = null;
         bool prevented = false;
@@ -1168,11 +1168,6 @@ public static class DragonbornPatches
             }
         }
         if (ctx == null || creature == null) return true;
-        if (__instance is BurnSoulPower burnSoul)
-        {
-            __result = burnSoul.HandleDeathAsync(ctx, creature, prevented);
-            return false;
-        }
         if (__instance is EmberRebirthPower emberRebirth)
         {
             __result = emberRebirth.HandleDeathAsync(ctx, creature, prevented);

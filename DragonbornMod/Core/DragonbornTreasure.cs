@@ -502,7 +502,7 @@ public sealed class DragonbornTreasure
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
             return 0;
         }
-        int wanted = count + me.GetPowerAmount<LegionOverlordPower>();
+        int wanted = count;
         var picks = new List<TreasureHeapEntry>();
         for (int i = 0; i < wanted && HeapEntries.Count > 0; i++)
         {
@@ -529,7 +529,7 @@ public sealed class DragonbornTreasure
             NotifyHeapFailure(me, "DRAGON_HEAP_EMPTY");
             return 0;
         }
-        int wanted = count + me.GetPowerAmount<LegionOverlordPower>();
+        int wanted = count;
         var picks = new List<TreasureHeapEntry>();
         for (int i = 0; i < wanted && HeapEntries.Count > 0; i++)
         {
@@ -603,7 +603,7 @@ public sealed class DragonbornTreasure
         var card = CreateTreasureCard(player, entry.CardEntry, entry.Upgraded);
         if (card == null) return 0;
         await CardPileCmd.AddGeneratedCardsToCombat(new[] { card }, PileType.Hand, player);
-        await DragonbornRules.NotifyTreasureTakenAsync(me, ctx);
+        await DragonbornRules.NotifyTreasureTakenAsync(me, ctx, 1);
         return 1;
     }
 
@@ -619,7 +619,16 @@ public sealed class DragonbornTreasure
         return 1;
     }
 
-    /// <summary>宝库异能：将消耗堆中的所有财宝卡移出战斗并存入财宝堆；返回存入数量。</summary>
+    /// <summary>统计消耗堆中的财宝卡数量。</summary>
+    public static int CountExhaustTreasure(Creature? me)
+    {
+        var player = me?.Player;
+        if (me == null || player == null || !me.IsAlive) return 0;
+        var exhaustPile = PileType.Exhaust.GetPile(player);
+        return exhaustPile.Cards.Count(c => c is MonsterTreasureCard);
+    }
+
+    /// <summary>宝库召回：将消耗堆中的所有财宝卡移出战斗并存入财宝堆；返回存入数量。</summary>
     public async Task<int> StoreExhaustTreasureToHeapAsync(Creature me)
     {
         var player = me?.Player;
@@ -675,7 +684,7 @@ public sealed class DragonbornTreasure
         }
         if (cards.Count == 0) return 0;
         await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, player);
-        await DragonbornRules.NotifyTreasureTakenAsync(me, ctx);
+        await DragonbornRules.NotifyTreasureTakenAsync(me, ctx, cards.Count);
         return cards.Count;
     }
 }

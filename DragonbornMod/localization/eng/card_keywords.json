@@ -1,7 +1,7 @@
 {
-  "DRAGON_ASCENSION_RITE.description": "Ascension Rite consumes all Treasure cards in your Treasure Heap (never the Vault) and grants a combat-long effect based on your current form.",
+  "DRAGON_ASCENSION_RITE.description": "Ascension Rite consumes all Treasure cards in your Treasure Heap (the Vault is unaffected) and grants the Ascension Rite Mark (kept for this combat; stacks).\nThe mark unlocks and keeps the bonuses of your current form and of any form you reach later: Dragonborn -> Red Dragon Fiend -> Red Dragon.",
   "DRAGON_ASCENSION_RITE.title": "Ascension Rite",
-  "DRAGON_BURN.description": "At the end of the player’s turn, immediately takes damage equal to its stacks (ignores Block). Does not decay and has no stack limit.",
+  "DRAGON_BURN.description": "At the end of the player’s turn, immediately takes damage equal to its stacks (ignores Block). Does not decay and has no stack limit.\nThe Dragonborn can enhance Burn with Power cards such as [gold]Scorch[/gold]/[gold]Burst[/gold]/[gold]Pierce[/gold].",
   "DRAGON_BURN.title": "Burn",
   "DRAGON_ENERGY.description": "Gathered by tagged cards. At 8 you become a Red Dragon Fiend; at 20 you become a Red Dragon.\nIn Red Dragon Form, all overflow Dragon Energy becomes Block.",
   "DRAGON_ENERGY.title": "Dragon Energy",
@@ -15,12 +15,12 @@
   "DRAGON_HEAP_SHORT.title": "Treasure Heap Too Small",
   "DRAGON_MIGHT.description": "Draw or randomly gain Treasure cards from your Treasure Heap in combat. They never enter your deck and mostly have Retain and Exhaust.\nAfter combat, spend Treasure Energy to buy the Treasure cards of monsters you fought.",
   "DRAGON_MIGHT.title": "Treasure",
+  "DRAGON_NO_MONSTER_TREASURE.description": "This enemy has no corresponding Treasure card.",
+  "DRAGON_NO_MONSTER_TREASURE.title": "No Matching Treasure",
   "DRAGON_TREASURE.description": "Draw or randomly gain Treasure cards from your Treasure Heap in combat. They never enter your deck and mostly have Retain and Exhaust.\nAfter combat, take Treasure cards in the loot screen and spend 3 Treasure Energy to store them in your Vault.",
   "DRAGON_TREASURE.title": "Treasure",
   "DRAGON_TREASURE_ENERGY.description": "A cross-stage resource for the Dragonborn, starting at 5.\nGained in the post-combat loot screen: +1 from normal combats, +2 from elites and bosses.\nSpend 3 to take a monster’s Treasure card from the loot screen into your Vault.",
   "DRAGON_TREASURE_ENERGY.title": "Treasure Energy",
   "DRAGON_VAULT.description": "Stores all of the Dragonborn’s Treasure cards. Treasure cards never enter your deck.\nSome cards draw or randomly gain Treasure cards from the Treasure Heap in combat (the Heap is copied from the Vault at the start of each combat).\nClick the Vault icon in the top bar to view your collection.",
-  "DRAGON_VAULT.title": "Vault",
-  "DRAGON_NO_MONSTER_TREASURE.title": "No Matching Treasure",
-  "DRAGON_NO_MONSTER_TREASURE.description": "This enemy has no corresponding Treasure card."
+  "DRAGON_VAULT.title": "Vault"
 }

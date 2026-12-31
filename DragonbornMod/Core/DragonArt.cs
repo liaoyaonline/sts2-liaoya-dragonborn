@@ -42,6 +42,21 @@ public static class DragonArt
         }
     }
 
+    /// <summary>静默检查 art/ 下是否存在对应 PNG（不写日志、不缓存）。</summary>
+    public static bool Exists(string relative)
+    {
+        try
+        {
+            string? root = ArtRoot;
+            if (root == null) return false;
+            return File.Exists(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar) + ".png"));
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public static Texture2D? Load(string relative)
     {
         if (Cache.TryGetValue(relative, out var cached)) return cached;

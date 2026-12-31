@@ -47,8 +47,6 @@ public static class DragonbornRules
     public static int GetStage1Threshold(Creature c)
     {
         int t = BaseStage1Threshold;
-        int bloodPact = c.GetPowerAmount<BloodPactPower>();
-        if (bloodPact > 0) t -= 2 * bloodPact;
         var p = c.Player;
         if (p != null)
         {
@@ -61,8 +59,6 @@ public static class DragonbornRules
     public static int GetStage2Threshold(Creature c)
     {
         int t = BaseStage2Threshold;
-        int bloodPact = c.GetPowerAmount<BloodPactPower>();
-        if (bloodPact > 0) t -= 2 * bloodPact;
         var p = c.Player;
         if (p != null)
         {
@@ -231,14 +227,6 @@ public static class DragonbornRules
         return card is DragonCard dc && (dc.Labels & (DragonLabel.Burn | DragonLabel.DragonBlaze)) != 0;
     }
 
-    /// <summary>目标是否被视为“带有焚烧”：身上带焚烧属性，或施放者拥有龙息专精·焚烧。</summary>
-    public static bool HasScorchEnhancement(Creature? target, Creature? applier)
-    {
-        if (target == null || applier == null) return false;
-        if (target.HasPower<DragonScorchPower>()) return true;
-        return applier.GetPowerAmount<BurnOvergrowthPower>() > 0;
-    }
-
     /// <summary>按 HittableEnemies（槽位顺序，前 → 后）返回目标后方的存活敌人。</summary>
     public static Creature? GetEnemyBehind(Creature? target)
     {
@@ -282,21 +270,6 @@ public static class DragonbornRules
         await PowerCmd.Apply<DragonBurnPower>(ctx, target, add, applier, card);
         await NotifyTreasureBurnAppliedAsync(applier, target, add, card);
 
-        // 龙息专精·穿透：前方的敌人增加灼烧时，其后方敌人额外获得等同于 Power 层数的灼烧（基础 1 层，升级后 2 层）
-        if (allowPierce && applier != null)
-        {
-            int pierceLayers = applier.GetPowerAmount<BurnPierceMasteryPower>();
-            if (pierceLayers > 0)
-            {
-                var behind = GetEnemyBehind(target);
-                if (behind != null)
-                {
-                    await PowerCmd.Apply<DragonBurnPower>(ctx, behind, pierceLayers, applier, card, silent: true);
-                    await NotifyTreasureBurnAppliedAsync(applier, behind, pierceLayers, card);
-                }
-            }
-        }
-
         if (!fromTaggedCard || applier == null || GetStage(applier) < 2) return;
 
         // 红龙形态「余烬」：带[灼烧]标签的牌使其他敌人获得较低层数
@@ -315,11 +288,11 @@ public static class DragonbornRules
         }
     }
 
-    /// <summary>火势蔓延：将目标一半灼烧层数（向下取整，无上限）施加给其他所有敌人。</summary>
+    /// <summary>火势蔓延：将目标当前的全部灼烧层数施加给其他所有敌人。</summary>
     public static async Task SpreadBurnAsync(Creature source, Creature? applier, CardModel? card)
     {
         if (source == null || !source.IsAlive) return;
-        int amount = GetBurn(source) / 2;
+        int amount = GetBurn(source);
         if (amount <= 0) return;
         var state = source.CombatState;
         if (state == null) return;
@@ -402,19 +375,11 @@ public static class DragonbornRules
 
     // ---------------- 跨系统通知（财宝堆 / 藏宝堆） ----------------
 
-    public static async Task NotifyTreasureTakenAsync(Creature? me, PlayerChoiceContext ctx)
+    public static async Task NotifyTreasureTakenAsync(Creature? me, PlayerChoiceContext ctx, int count = 1)
     {
         if (me == null || !me.IsAlive) return;
-        var power = me.GetPower<TreasureIntuitionPower>();
+        var power = me.GetPower<TreasureInsightTurnPower>();
         if (power == null) return;
-        await power.OnTreasureTakenAsync(ctx);
-    }
-
-    public static async Task NotifyHoardStoredAsync(Creature? me, int count = 1)
-    {
-        if (me == null || !me.IsAlive || count <= 0) return;
-        var power = me.GetPower<HoardSniffPower>();
-        if (power == null) return;
-        await power.OnHoardStoredAsync();
+        await power.OnTreasureTakenAsync(ctx, count);
     }
 }

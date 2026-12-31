@@ -15,8 +15,6 @@ public static class DragonPowerIcons
         {
             DragonNextTurnEnergyPower => "energy_next_turn_power",
             DragonScaleShieldPower => "blur_power",
-            DragonNestPower => "noxious_fumes_power",
-            BurningBloodlinePower => "envenom_power",
             EmberHarvestPower => "rage_power",
             TreasureScentPower => "machine_learning_power",
             DragonTempHpPower => "buffer_power",

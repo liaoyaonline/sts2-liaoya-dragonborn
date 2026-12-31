@@ -13,7 +13,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>龙之财宝：1费 4（6）伤，藏宝堆中每有1张财宝卡额外造成3（4）点伤害。[财宝]</summary>
+/// <summary>龙之财宝：0费 稀有；消耗堆中每有1张财宝卡，对随机敌人造成6（8）点伤害。[财宝]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_TREASURE")]
 public sealed class DragonbornDragonTreasure : DragonCard
@@ -23,28 +23,32 @@ public sealed class DragonbornDragonTreasure : DragonCard
     public override string PlaceholderArt => "dominate";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(4m, ValueProp.Move),
-        new DynamicVar("PerTreasure", 3m)
+        new DamageVar(6m, ValueProp.Move)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
-    public DragonbornDragonTreasure() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
+    public DragonbornDragonTreasure() : base(0, CardType.Attack, CardRarity.Rare, TargetType.RandomEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int heap = DragonbornTreasure.For(base.Owner).Heap.Count;
-        decimal total = base.DynamicVars.Damage.BaseValue + heap * base.DynamicVars["PerTreasure"].BaseValue;
-        await DamageCmd.Attack(total).FromCard(this, cardPlay).Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
-        await ApplyStageBurnOnHitAsync(cardPlay.Target);
+        var me = base.Owner.Creature;
+        int count = DragonbornTreasure.CountExhaustTreasure(me);
+        if (count <= 0)
+        {
+            ModEntry.Logger.Info("dragon treasure: no treasure card in exhaust pile");
+            return;
+        }
+        var state = base.CombatState!;
+        for (int i = 0; i < count; i++)
+        {
+            var enemies = state.HittableEnemies.Where(e => e.IsAlive).ToList();
+            if (enemies.Count == 0) break;
+            var target = enemies[DragonbornTreasure.RandomIndex(enemies.Count, base.Owner)];
+            await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(target)
+                .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
+        }
     }
 
-    protected override void OnUpgrade()
-    {
-        base.DynamicVars.Damage.UpgradeValueBy(2m);
-        base.DynamicVars["PerTreasure"].UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
 /// <summary>索取财宝：0费 造成6（8）点伤害，将敌方对应的财宝卡放入手牌（升级后放入升级状态）。[财宝]</summary>
@@ -56,9 +60,8 @@ public sealed class DragonbornPlunderStrike : DragonCard
     public override DragonLabel Labels => DragonLabel.Treasure;
     public override string PlaceholderArt => "ashen_strike";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new DamageVar(6m, ValueProp.Move) };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipTreasure };
-
-    public DragonbornPlunderStrike() : base(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipTreasure });
+    public DragonbornPlunderStrike() : base(0, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -95,8 +98,7 @@ public sealed class DragonbornEmberSlash : DragonCard
         new DamageVar(7m, ValueProp.Move),
         new PowerVar<DragonBurnPower>(3m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
     public DragonbornEmberSlash() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -114,7 +116,7 @@ public sealed class DragonbornEmberSlash : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>龙牙撕咬：0费 3（5）伤；若龙裔处于二阶段或三阶段（已变身），施加1（2）层灼烧。[灼烧]</summary>
+/// <summary>龙牙撕咬：0费 造成3（5）点伤害，施加1（2）层灼烧。[灼烧]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_FANG_BITE")]
 public sealed class DragonbornDragonFangBite : DragonCard
@@ -127,8 +129,7 @@ public sealed class DragonbornDragonFangBite : DragonCard
         new DamageVar(3m, ValueProp.Move),
         new PowerVar<DragonBurnPower>(1m)
     };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
     public DragonbornDragonFangBite() : base(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -136,9 +137,9 @@ public sealed class DragonbornDragonFangBite : DragonCard
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target)
             .WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
-        await ApplyStageBurnOnHitAsync(cardPlay.Target);
-        if (IsTransformed && cardPlay.Target.IsAlive)
+        if (cardPlay.Target.IsAlive)
             await ApplyBurnFromCardAsync(cardPlay.Target, base.DynamicVars["DragonBurnPower"].IntValue);
+        await ApplyStageBurnOnHitAsync(cardPlay.Target);
         await MarkBurnCardPlayedAsync();
     }
 
@@ -181,41 +182,4 @@ public sealed class DragonbornLastBreath : DragonCard
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
-}
-
-/// <summary>焚世：3费 对所有敌人造成14（19）点伤害，并施加3层灼烧（已变身则为5层）。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
-[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_WORLD_BURN")]
-public sealed class DragonbornWorldBurn : DragonCard
-{
-    public override string ArtFile => "breath";
-    public override DragonLabel Labels => DragonLabel.Burn;
-    public override string PlaceholderArt => "conflagration";
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new DamageVar(14m, ValueProp.Move),
-        new DynamicVar("NormalBurn", 3m),
-        new DynamicVar("StageBurn", 5m)
-    };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => new IHoverTip[] { TipBurn };
-
-    public DragonbornWorldBurn() : base(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
-            .TargetingAllOpponents(base.CombatState!).WithHitFx("vfx/vfx_attack_blunt").Execute(choiceContext);
-        int layers = IsTransformed
-            ? base.DynamicVars["StageBurn"].IntValue
-            : base.DynamicVars["NormalBurn"].IntValue;
-        var me = base.Owner.Creature;
-        foreach (var e in base.CombatState!.HittableEnemies.ToList())
-        {
-            if (!e.IsAlive) continue;
-            await DragonbornRules.ApplyBurnAsync(e, layers, me, fromTaggedCard: false, this);
-        }
-        await MarkBurnCardPlayedAsync();
-    }
-
-    protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(5m);
 }

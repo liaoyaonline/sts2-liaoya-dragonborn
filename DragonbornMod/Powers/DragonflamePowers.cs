@@ -163,30 +163,6 @@ public sealed class DragonScaleShieldPower : DragonPower
             await PowerCmd.Remove(this);
     }
 }
-
-/// <summary>龙巢：每回合开始时对所有敌人施加 Amount 层灼烧，持续本场战斗。</summary>
-[BaseLib.Utils.Attributes.CustomID("DRAGON_NEST_POWER")]
-public sealed class DragonNestPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "crimson_mantle";
-
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side != CombatSide.Player || !participants.Contains(Owner)) return;
-        if (Amount <= 0 || !Owner.IsAlive) return;
-        var state = Owner.CombatState;
-        if (state == null) return;
-        Flash();
-        foreach (var enemy in state.HittableEnemies.ToList())
-        {
-            if (!enemy.IsAlive) continue;
-            await DragonbornRules.ApplyBurnAsync(enemy, Amount, Owner, fromTaggedCard: false, null, allowPierce: false);
-        }
-    }
-}
-
 /// <summary>火之君王：所有具有灼烧（Burn）构筑标签的卡牌费用 -Amount，最低为 0；本场战斗可叠加。</summary>
 [BaseLib.Utils.Attributes.CustomID("FIRE_MONARCH_POWER")]
 public sealed class FireMonarchPower : DragonPower
@@ -205,67 +181,4 @@ public sealed class FireMonarchPower : DragonPower
         modifiedCost = Math.Max(0m, originalCost - Amount);
         return modifiedCost != originalCost;
     }
-}
-
-/// <summary>成神仪式·龙裔状态：每回合开始时获得 Amount 点能量。</summary>
-[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_ZERO_POWER")]
-public sealed class AscensionRiteStageZeroPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "dark_embrace";
-
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (player != Owner.Player || Amount <= 0 || !Owner.IsAlive) return;
-        Flash();
-        await PlayerCmd.GainEnergy(Amount, player);
-    }
-}
-
-/// <summary>成神仪式·第一阶段：每回合多抽牌、灼烧词条牌费用再减；可叠加。</summary>
-[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_ONE_POWER")]
-public sealed class AscensionRiteStageOnePower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "demon_form";
-
-    public override LocString Description
-    {
-        get
-        {
-            LocString loc = base.Description;
-            int stacks = Math.Max(1, Amount);
-            loc.Add("Draw", DragonflameConfig.AscensionStage1Draw * stacks);
-            loc.Add("Discount", DragonflameConfig.AscensionStage1Discount * stacks);
-            return loc;
-        }
-    }
-
-    public override decimal ModifyHandDraw(Player player, decimal count)
-    {
-        if (player != Owner.Player || Amount <= 0) return count;
-        return count + DragonflameConfig.AscensionStage1Draw * Amount;
-    }
-
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
-    {
-        modifiedCost = originalCost;
-        if (Amount <= 0 || originalCost <= 0m) return false;
-        if (card.Owner != Owner.Player) return false;
-        if (card.EnergyCost.CostsX) return false;
-        if (card is not DragonCard dc || (dc.Labels & DragonLabel.Burn) == 0) return false;
-        modifiedCost = Math.Max(0m, originalCost - DragonflameConfig.AscensionStage1Discount * Amount);
-        return modifiedCost != originalCost;
-    }
-}
-
-/// <summary>成神仪式·第二阶段：形态标记（按设计文档，第二阶段不再提供费用减免；生成牌效果在卡牌打出时结算）。</summary>
-[BaseLib.Utils.Attributes.CustomID("ASCENSION_RITE_STAGE_TWO_POWER")]
-public sealed class AscensionRiteStageTwoPower : DragonPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override string PlaceholderIcon => "demon_form";
 }
