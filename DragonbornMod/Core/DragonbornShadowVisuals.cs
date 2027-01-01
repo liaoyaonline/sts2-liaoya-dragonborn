@@ -29,9 +29,9 @@ public partial class DragonbornVisuals
     {
         0 => new(new(230f, 43f, 1f, -3f, 0.39f), new(91f, 24f, -54f, -1f, 0.32f), new(88f, 23f, 59f, -16f, 0.22f)),
         1 => new(new(304f, 49f, -5f, 3f, 0.30f), new(94f, 25f, -53f, -3f, 0f), new(91f, 25f, 59f, -12f, 0f)),
-        2 => new(new(337f, 54f, -4f, -4f, 0.44f), new(118f, 27f, -66f, -2f, 0.32f), new(109f, 25f, 63f, -14f, 0.26f)),
-        ShadowFormGuard => new(new(510f, 66f, 18f, -6f, 0.47f), new(172f, 30f, -118f, -9f, 0.30f), new(202f, 33f, 117f, -7f, 0.34f)),
-        ShadowFormGuardRaised => new(new(430f, 59f, -9f, -6f, 0.41f), new(151f, 29f, -109f, -10f, 0.29f), new(144f, 27f, 105f, -7f, 0.03f)),
+        2 => new(new(410f, 66f, -5f, -5f, 0.44f), new(143f, 33f, -80f, -2f, 0.32f), new(132f, 30f, 77f, -17f, 0.26f)),
+        ShadowFormGuard => new(new(553f, 72f, 19f, -6f, 0.47f), new(187f, 33f, -128f, -10f, 0.30f), new(219f, 36f, 127f, -8f, 0.34f)),
+        ShadowFormGuardRaised => new(new(467f, 64f, -10f, -6f, 0.41f), new(164f, 31f, -118f, -11f, 0.29f), new(156f, 29f, 114f, -8f, 0.03f)),
         _ => new(new(337f, 54f, -4f, -4f, 0f), new(118f, 27f, -66f, -2f, 0f), new(109f, 25f, 63f, -14f, 0f)),
     };
 
