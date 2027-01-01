@@ -45,3 +45,48 @@ public sealed class TreasureKnowledgeEnergyOption : CustomCardModel
     public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
     public override string BetaPortraitPath => PortraitPath;
 }
+
+/// <summary>组装师（升级）仆从三选一：守护机器人。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_ROBOT_OPTION_GUARD")]
+public sealed class TreasureRobotOptionGuard : CustomCardModel
+{
+    public TreasureRobotOptionGuard()
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
+    {
+    }
+
+    public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
+    public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();
+    public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
+    public override string BetaPortraitPath => PortraitPath;
+}
+
+/// <summary>组装师（升级）仆从三选一：戳刺机器人。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_ROBOT_OPTION_STAB")]
+public sealed class TreasureRobotOptionStab : CustomCardModel
+{
+    public TreasureRobotOptionStab()
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
+    {
+    }
+
+    public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
+    public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();
+    public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
+    public override string BetaPortraitPath => PortraitPath;
+}
+
+/// <summary>组装师（升级）仆从三选一：电击机器人。</summary>
+[BaseLib.Utils.Attributes.CustomID("TREASURE_ROBOT_OPTION_ZAP")]
+public sealed class TreasureRobotOptionZap : CustomCardModel
+{
+    public TreasureRobotOptionZap()
+        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
+    {
+    }
+
+    public override CardPoolModel Pool => ModelDb.CardPool<DragonbornCardPool>();
+    public override CardPoolModel VisualCardPool => ModelDb.CardPool<DragonbornCardPool>();
+    public override string PortraitPath => ImageHelper.GetImagePath("atlases/card_atlas.sprites/ironclad/anger.tres");
+    public override string BetaPortraitPath => PortraitPath;
+}

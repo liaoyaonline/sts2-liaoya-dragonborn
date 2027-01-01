@@ -31,6 +31,20 @@ internal static class MonsterPortraitRenderer
     public static Texture2D? GetPortrait(MonsterTreasureCard card)
     {
         string entry = card.MonsterEntry;
+        return RenderPortrait(entry, () => DragonTreasureArt.GetPortrait(entry)
+            ?? DragonArt.Load("cards/" + card.ArtFile)
+            ?? ResourceLoader.Load<Texture2D>(card.PortraitPath));
+    }
+
+    /// <summary>按怪物条目渲染卡面（用于机器人三选一选项牌等非财宝卡的怪物立绘）。</summary>
+    public static Texture2D? GetPortraitForEntry(string entry, string fallbackPortraitPath)
+    {
+        return RenderPortrait(entry, () => DragonTreasureArt.GetPortrait(entry)
+            ?? ResourceLoader.Load<Texture2D>(fallbackPortraitPath));
+    }
+
+    private static Texture2D? RenderPortrait(string entry, Func<Texture2D?> fallbackProvider)
+    {
         if (KeepExisting.Contains(entry)) return null;
         if (Portraits.TryGetValue(entry, out var portrait)) return portrait;
         if (Engine.GetMainLoop() is not SceneTree tree) return null;
@@ -42,9 +56,7 @@ internal static class MonsterPortraitRenderer
 
         // A TextureRect may already hold the texture by the time the viewport is drawn.
         // Update that same ImageTexture once ready rather than replacing it in the cache.
-        var fallback = DragonTreasureArt.GetPortrait(entry)
-            ?? DragonArt.Load("cards/" + card.ArtFile)
-            ?? ResourceLoader.Load<Texture2D>(card.PortraitPath);
+        var fallback = fallbackProvider();
         using var image = fallback?.GetImage();
         if (image == null || image.IsEmpty()) return null;
         if (image.IsCompressed() && image.Decompress() != Error.Ok) return null;

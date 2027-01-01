@@ -42,6 +42,8 @@ using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using MegaCrit.Sts2.Core.Rewards;
+using MegaCrit.Sts2.Core.Factories;
+using MegaCrit.Sts2.Core.Models.Potions;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Managers;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -137,6 +139,10 @@ public static class DragonbornPatches
         SafePatch(harmony, AccessTools.Method(typeof(Hook), nameof(Hook.ModifyRewards)),
             postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(ModifyRewardsPostfix)));
 
+        // ---- 「偷窃草蜢」·贼手顺取：战斗结束时发放随机药水 + 额外一次三选一卡牌奖励 ----
+        SafePatch(harmony, AccessTools.Method(typeof(CombatRoom), nameof(CombatRoom.OnCombatEnded)),
+            postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(CombatRoomCombatEndedPostfix)));
+
         // ---- 原版纪念检查：龙裔角色跳过（原版对未知角色会抛 ArgumentOutOfRangeException，导致战斗结算卡住） ----
         SafePatch(harmony, AccessTools.Method(typeof(ProgressSaveManager), "CheckFifteenElitesDefeatedEpoch"),
             prefix: new HarmonyMethod(typeof(DragonbornPatches), nameof(SkipLegacyEpochCheckPrefix)));
@@ -189,6 +195,9 @@ public static class DragonbornPatches
             harmony.Patch(orobas, postfix: new HarmonyMethod(typeof(DragonbornPatches), nameof(RefinementPostfix)));
         else
             ModEntry.Logger.Error("TouchOfOrobas.RefinementUpgrades not found; starter relic upgrade skipped.");
+
+        // ---- 控制台 `card` 指令兜底：财宝卡不在任何卡池里，原版指令会报 not found ----
+        TreasureConsolePatch.Apply(harmony);
 
         // ---- 角色专属外观：商店龙裔顾客、龙裔出牌拖尾、联机猜拳 / 拾取手型 ----
         DragonbornExtraArtPatches.Apply(harmony);
@@ -440,6 +449,18 @@ public static class DragonbornPatches
             }
             art = tc.ArtFile;
         }
+        else if (__instance is TreasureRobotOptionGuard or TreasureRobotOptionStab or TreasureRobotOptionZap)
+        {
+            // 组装师（升级）三选一：用机器人自身的立绘渲染卡面
+            string botEntry = __instance is TreasureRobotOptionStab ? "STABBOT"
+                : __instance is TreasureRobotOptionZap ? "ZAPBOT" : "GUARDBOT";
+            var botPortrait = MonsterPortraitRenderer.GetPortraitForEntry(botEntry, __instance.PortraitPath);
+            if (botPortrait != null)
+            {
+                __result = botPortrait;
+                return false;
+            }
+        }
         if (!string.IsNullOrEmpty(__instance.Id?.Entry) && DragonArt.Exists("cards_v2/" + __instance.Id.Entry))
         {
             // 逐卡专属卡图：art/cards_v2/<卡牌ID>.png 优先（龙裔卡、财宝衍生牌等）
@@ -460,6 +481,57 @@ public static class DragonbornPatches
             }
         }
         return true;
+    }
+
+    // ---------------- 贼手顺取结算奖励 ----------------
+
+    private static void CombatRoomCombatEndedPostfix(CombatRoom __instance)
+    {
+        try
+        {
+            var state = __instance.CombatState;
+            if (state == null) return;
+            foreach (var player in state.Players)
+            {
+                var treasure = DragonbornTreasure.For(player);
+                if (!treasure.ConsumeHopperReward()) continue;
+                try
+                {
+                    var potion = PotionFactory.CreateRandomPotionInCombat(player, player.RunState.Rng.CombatPotionGeneration)?.ToMutable();
+                    if (potion != null)
+                        TaskHelper.RunSafely(ProcureHopperPotionAsync(potion, player));
+                }
+                catch (Exception e)
+                {
+                    ModEntry.Logger.Warn("hopper reward potion failed: " + e.Message);
+                }
+                try
+                {
+                    __instance.AddExtraReward(player, new CardReward(CardCreationOptions.ForRoom(player, __instance.RoomType), 3, player));
+                }
+                catch (Exception e)
+                {
+                    ModEntry.Logger.Warn("hopper extra card reward failed: " + e.Message);
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("hopper reward patch failed: " + e.Message);
+        }
+    }
+
+    private static async Task ProcureHopperPotionAsync(PotionModel potion, Player player)
+    {
+        try
+        {
+            var result = await PotionCmd.TryToProcure(potion, player);
+            ModEntry.Logger.Info("hopper reward potion success=" + (result != null && result.success));
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("hopper reward potion failed: " + e.Message);
+        }
     }
 
     // ---------------- 百科大全 / 奖励界面 ----------------

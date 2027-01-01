@@ -2,15 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Godot;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.Models.CardPools;
+using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Nodes.Combat;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using DragonbornMod.Pools;
 using DragonbornMod.Core;
 using DragonbornMod.Powers;
 
@@ -45,10 +54,8 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "AXEBOT":
-                state.GrantLethalSave(TreasureLethalSave.Axebot, 1, b, this);
-                await PowerCmd.Apply<TreasureAxebotRebootPower>(ctx, me, 1, me, this, silent: true);
+                await PowerCmd.Apply<PlatingPower>(ctx, me, (IsUpgraded ? 6 : 4) + Bonus, me, this);
                 break;
-
             case "AXE_RUBY_RAIDER":
             {
                 var t = play.Target;
@@ -58,6 +65,24 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
 
+            case "BATTLE_FRIEND_V1":
+            {
+                var p = await PowerCmd.Apply<TreasureNoDamageTimerPower>(ctx, me, 1, me, this, silent: true);
+                p?.Configure(IsUpgraded ? 3 : 2, IsUpgraded ? 3 : 2);
+                break;
+            }
+            case "BATTLE_FRIEND_V2":
+            {
+                var p = await PowerCmd.Apply<TreasureNoDamageTimerPower>(ctx, me, 1, me, this, silent: true);
+                p?.Configure(IsUpgraded ? 6 : 4, IsUpgraded ? 6 : 4);
+                break;
+            }
+            case "BATTLE_FRIEND_V3":
+            {
+                var p = await PowerCmd.Apply<TreasureNoDamageTimerPower>(ctx, me, 1, me, this, silent: true);
+                p?.Configure(IsUpgraded ? 9 : 6, IsUpgraded ? 9 : 6);
+                break;
+            }
             case "BOWLBUG_EGG":
                 await GainBlockAsync(ctx, play, me, 6);
                 if (!HandHasCardType(CardType.Attack))
@@ -111,10 +136,11 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "CALCIFIED_CULTIST":
-                state.AddRule(TreasureRule.CalcifiedRitual, 1, b);
-                await PowerCmd.Apply<TreasureCalcifiedRitualPower>(ctx, me, 1, me, this, silent: true);
+            {
+                var ritual = await PowerCmd.Apply<TreasureRitualTurnsPower>(ctx, me, 1, me, this, silent: true);
+                ritual?.Configure(1, 3);
                 break;
-
+            }
             case "CEREMONIAL_BEAST":
                 await PowerCmd.Apply<TreasureRitualBeastPower>(ctx, me, 1, me, this, silent: true);
                 break;
@@ -129,15 +155,8 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "CORPSE_SLUG":
-            {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 3 + b, 2, state.ConsumeNextAttackBonus());
-                if (t.IsAlive)
-                    await PowerCmd.Apply<WeakPower>(ctx, t, 2 + UpgradeEffectBonus, me, this);
+                await PowerCmd.Apply<TreasureKillStrengthPower>(ctx, me, (IsUpgraded ? 7 : 5) + Bonus, me, this, silent: true);
                 break;
-            }
-
             case "CROSSBOW_RUBY_RAIDER":
             {
                 var t = play.Target;
@@ -163,15 +182,18 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "CUBEX_CONSTRUCT":
-                state.AddRule(TreasureRule.CubexCadence, 1, UpgradeEffectBonus);
-                await PowerCmd.Apply<TreasureCubexCadencePower>(ctx, me, 1, me, this, silent: true);
+            {
+                var delayed = await PowerCmd.Apply<TreasureDelayedStrengthPower>(ctx, me, 1, me, this, silent: true);
+                delayed?.Configure((IsUpgraded ? 6 : 4) + Bonus, 2);
                 break;
-
+            }
             case "DAMP_CULTIST":
-                state.AddRule(TreasureRule.DampRite, 1, b);
-                await PowerCmd.Apply<TreasureDampRitePower>(ctx, me, 1, me, this, silent: true);
+            {
+                await PowerCmd.Apply<StrengthPower>(ctx, me, -6, me, this);
+                var ritual = await PowerCmd.Apply<TreasureRitualTurnsPower>(ctx, me, 1, me, this, silent: true);
+                ritual?.Configure(IsUpgraded ? 5 : 4, 3);
                 break;
-
+            }
             case "DECIMILLIPEDE_SEGMENT":
             {
                 var t = play.Target;
@@ -183,10 +205,11 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "DEVOTED_SCULPTOR":
-                state.AddRule(TreasureRule.DevotedRitual, 1, b);
-                await PowerCmd.Apply<TreasureDevotedRitualPower>(ctx, me, 1, me, this, silent: true);
+            {
+                var ritual = await PowerCmd.Apply<TreasureRitualTurnsPower>(ctx, me, 1, me, this, silent: true);
+                ritual?.Configure(3, 3);
                 break;
-
+            }
             case "ENTOMANCER":
             {
                 var hive = await PowerCmd.Apply<TreasureHivePower>(ctx, me, 1, me, this, silent: true);
@@ -194,35 +217,57 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "EXOSKELETON":
-                state.GrantLethalSave(TreasureLethalSave.Exoskeleton, 1, b, this);
-                await PowerCmd.Apply<TreasureExoskeletonSavePower>(ctx, me, 1, me, this, silent: true);
+                if (!me.HasPower<HardToKillPower>())
+                    await PowerCmd.Apply<HardToKillPower>(ctx, me, 9, me, this);
                 break;
-
             case "EYE_WITH_TEETH":
             {
-                var drawn = await DrawCardsAsync(ctx, 1);
-                if (drawn.Any(c => c.Type == CardType.Attack))
-                    await GainDragonEnergyAsync(me, 1);
-                break;
-            }
-
-            case "FABRICATOR":
-                state.AddRule(TreasureRule.FabricatorFlow, 1, b);
-                await PowerCmd.Apply<TreasureFabricatorFlowPower>(ctx, me, 1, me, this, silent: true);
-                break;
-
-            case "FAKE_MERCHANT_MONSTER":
-            {
-                var drawn = await DrawCardsAsync(ctx, 2 + UpgradeEffectBonus);
-                var bad = drawn.FirstOrDefault(c => c.Type is CardType.Status or CardType.Curse);
-                if (bad != null)
+                int draw = IsUpgraded ? 2 : 1;
+                await DrawAsync(ctx, draw);
+                var owner = base.Owner;
+                var st = base.CombatState;
+                if (owner == null || st == null) return;
+                for (int i = 0; i < draw; i++)
                 {
-                    await CardCmd.Exhaust(ctx, bad);
-                    await DrawAsync(ctx, 1);
+                    var dazed = st.CreateCard(ModelDb.Card<Dazed>(), owner);
+                    if (dazed == null) continue;
+                    await CardPileCmd.AddGeneratedCardToCombat(dazed, PileType.Discard, owner);
                 }
+                await RegisterReturnFromExhaustAsync(ctx, me, this);
                 break;
             }
-
+            case "FABRICATOR":
+            {
+                string robotEntry = "GUARDBOT";
+                if (IsUpgraded)
+                {
+                    var owner = base.Owner;
+                    var st = base.CombatState;
+                    if (owner == null || st == null) return;
+                    var options = new List<CardModel>();
+                    var g = st.CreateCard(ModelDb.Card<TreasureRobotOptionGuard>(), owner);
+                    var s = st.CreateCard(ModelDb.Card<TreasureRobotOptionStab>(), owner);
+                    var z = st.CreateCard(ModelDb.Card<TreasureRobotOptionZap>(), owner);
+                    if (g != null) options.Add(g);
+                    if (s != null) options.Add(s);
+                    if (z != null) options.Add(z);
+                    var picked = await CardSelectCmd.FromChooseACardScreen(ctx, options, owner);
+                    if (picked is TreasureRobotOptionStab) robotEntry = "STABBOT";
+                    else if (picked is TreasureRobotOptionZap) robotEntry = "ZAPBOT";
+                    else robotEntry = "GUARDBOT";
+                }
+                else
+                {
+                    var bots = new[] { "GUARDBOT", "STABBOT", "ZAPBOT" };
+                    var rng = base.Owner?.RunState?.Rng?.CombatCardGeneration;
+                    robotEntry = rng != null ? bots[rng.NextInt(bots.Length)] : bots[0];
+                }
+                await SummonRobotMinionAsync(ctx, me, robotEntry);
+                break;
+            }
+            case "FAKE_MERCHANT_MONSTER":
+                await GrantRandomColorlessAsync(ctx, IsUpgraded ? 6 : 4);
+                break;
             case "FAT_GREMLIN":
                 await GainBlockAsync(ctx, play, me, 6);
                 state.GrantNextTurnDraw(1);
@@ -238,58 +283,35 @@ public abstract partial class MonsterTreasureCard
             }
             case "FLYCONID":
             {
+                var t = play.Target;
+                if (t == null) return;
+                if (t.IsAlive)
+                    await PowerCmd.Apply<VulnerablePower>(ctx, t, IsUpgraded ? 3 : 2, me, this);
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                }
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
                 break;
             }
-
             case "FOGMOG":
             {
-                var t = play.Target;
-                if (t == null) return;
-                int first = state.ConsumeNextAttackBonus();
-                if (TargetHasBurn(t))
+                var owner = base.Owner;
+                var st = base.CombatState;
+                if (owner == null || st == null) return;
+                int count = IsUpgraded ? 3 : 2;
+                for (int i = 0; i < count; i++)
                 {
-                    await AttackAllAsync(ctx, play, 3 + b, 1, first);
-                    foreach (var e in AliveEnemies())
-                        await ApplyBurnAsync(e, 1);
-                }
-                else
-                {
-                    await AttackOneAsync(ctx, play, t, 4 + b, 1, first);
+                    var card = st.CreateCard(ModelDb.Card<TreasureEyeWithTeeth>(), owner);
+                    if (card == null) continue;
+                    await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
                 }
                 break;
             }
-
             case "FOSSIL_STALKER":
-            {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 5 + b, 1, state.ConsumeNextAttackBonus());
-                if (state.DrewCardThisTurn)
-                {
-                    if (t.IsAlive)
-                        await AttackOneAsync(ctx, play, t, 2 + b, 1);
-                    await CreatureCmd.Heal(me, 1m);
-                }
+                await PowerCmd.Apply<SuckPower>(ctx, me, IsUpgraded ? 3 : 2, me, this);
                 break;
-            }
-
             case "FROG_KNIGHT":
-            {
-                int first = state.ConsumeNextAttackBonus();
-                bool half = (decimal)me.CurrentHp * 2m <= (decimal)me.MaxHp;
-                if (half)
-                    await AttackAllAsync(ctx, play, 20 + b, 1, first);
-                else
-                    await AttackAllAsync(ctx, play, 8 + b, 2, first);
+                await PowerCmd.Apply<PlatingPower>(ctx, me, (IsUpgraded ? 8 : 6) + Bonus, me, this);
                 break;
-            }
-
             case "FUZZY_WURM_CRAWLER":
             {
                 var t = play.Target;
@@ -310,24 +332,19 @@ public abstract partial class MonsterTreasureCard
 
             case "GLOBE_HEAD":
             {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 2 + b, 3, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasBurn(t))
-                    await GainBlockAsync(ctx, play, me, 2);
+                var p = await PowerCmd.Apply<TreasurePowerBlockPower>(ctx, me, (IsUpgraded ? 8 : 6) + Bonus, me, this, silent: true);
+                p?.Configure(this);
                 break;
             }
-
             case "GREMLIN_MERC":
             {
                 var t = play.Target;
                 if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 3 + b, 2, state.ConsumeNextAttackBonus());
-                if (state.EnergyGainedThisTurn && t.IsAlive)
-                    await AttackOneAsync(ctx, play, t, 3 + b, 1);
+                await AttackOneAsync(ctx, play, t, (IsUpgraded ? 5 : 3) + b, 2, state.ConsumeNextAttackBonus());
+                if (base.Owner != null)
+                    await PlayerCmd.GainGold(IsUpgraded ? 30 : 20, base.Owner);
                 break;
             }
-
             case "GUARDBOT":
                 await GainBlockAsync(ctx, play, me, 6);
                 state.GrantNextPowerDiscount(1);
@@ -335,37 +352,36 @@ public abstract partial class MonsterTreasureCard
 
             case "HAUNTED_SHIP":
             {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
+                await DrawAsync(ctx, 5);
+                var owner = base.Owner;
+                var st = base.CombatState;
+                if (owner == null || st == null) return;
+                for (int i = 0; i < 5; i++)
                 {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
+                    var dazed = st.CreateCard(ModelDb.Card<Dazed>(), owner);
+                    if (dazed == null) continue;
+                    await CardPileCmd.AddGeneratedCardToCombat(dazed, PileType.Discard, owner);
                 }
-                await DrawAsync(ctx, 1);
                 break;
             }
-
             case "HUNTER_KILLER":
             {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 2 + b, 3, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasVulnerable(t))
-                    await AttackOneAsync(ctx, play, t, 3 + b, 1);
+                int played = Math.Max(0, state.CardsPlayedThisTurn) + b;
+                if (played > 0)
+                {
+                    await PowerCmd.Apply<StrengthPower>(ctx, me, played, me, this);
+                    await PowerCmd.Apply<DexterityPower>(ctx, me, played, me, this);
+                }
                 break;
             }
-
             case "INFESTED_PRISM":
                 await GainBlockAsync(ctx, play, me, 3);
                 state.GrantNextCardConversion(this, 1 + b, 1);
                 break;
 
             case "INKLET":
-                await DrawAsync(ctx, 1 + UpgradeEffectBonus);
-                if ((base.Owner?.PlayerCombatState.Hand.Cards.Count ?? 0) < 3)
-                    await DrawAsync(ctx, 1);
+                await PowerCmd.Apply<SlipperyPower>(ctx, me, IsUpgraded ? 2 : 1, me, this);
                 break;
-
             case "KIN_FOLLOWER":
             {
                 var t = play.Target;
@@ -386,10 +402,8 @@ public abstract partial class MonsterTreasureCard
                 await PowerCmd.Apply<PlatingPower>(ctx, me, IsUpgraded ? 15 : 12, me, this);
                 break;
             case "LEAF_SLIME_M":
-                await GainBlockAsync(ctx, play, me, 4);
-                state.GrantNextBurnBonus(2 + b);
+                await GrantRandomZeroCostCardsAsync(ctx, IsUpgraded ? 2 : 1);
                 break;
-
             case "LEAF_SLIME_S":
             {
                 var enemies = AliveEnemies();
@@ -400,10 +414,10 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "LIVING_FOG":
-                state.AddRule(TreasureRule.LivingFogMiasma, 1, b);
-                await PowerCmd.Apply<TreasureLivingFogMiasmaPower>(ctx, me, 1, me, this, silent: true);
+            {
+                var p = await PowerCmd.Apply<TreasureFirstSkillDiscountPower>(ctx, me, 1, me, this, silent: true);
                 break;
-
+            }
             case "LIVING_SHIELD":
                 await GainBlockAsync(ctx, play, me, 8);
                 if (state.AttacksPlayedThisTurn == 0)
@@ -411,13 +425,9 @@ public abstract partial class MonsterTreasureCard
                 break;
 
             case "LOUSE_PROGENITOR":
-            {
-                int burning = AliveEnemies().Count(e => TargetHasBurn(e));
-                int count = Math.Min(4, burning);
-                await GainBlockAsync(ctx, play, me, 6 + count * 2);
+                await PowerCmd.Apply<BlurPower>(ctx, me, 2, me, this);
+                await PowerCmd.Apply<TreasureCurlUpPower>(ctx, me, (IsUpgraded ? 24 : 18) + Bonus, me, this);
                 break;
-            }
-
             case "MAGI_KNIGHT":
             {
                 var owner = base.Owner;
@@ -443,21 +453,21 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "MYSTERIOUS_KNIGHT":
-                await PowerCmd.Apply<StrengthPower>(ctx, me, 1, me, this);
-                state.GrantMysteriousOath(this);
-                await PowerCmd.Apply<TreasureMysteriousOathPower>(ctx, me, 1, me, this, silent: true);
+            {
+                await PowerCmd.Apply<StrengthPower>(ctx, me, (IsUpgraded ? 2 : 1) + Bonus, me, this);
+                var p = await PowerCmd.Apply<TreasurePowerStrengthPower>(ctx, me, IsUpgraded ? 2 : 1, me, this, silent: true);
+                p?.Configure(this);
                 break;
-
+            }
             case "MYTE":
             {
                 var t = play.Target;
                 if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 3 + b, 1, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasBurn(t))
-                    await CreatureCmd.Heal(me, 1m);
+                await AttackOneAsync(ctx, play, t, (IsUpgraded ? 8 : 6) + b, 1, state.ConsumeNextAttackBonus());
+                if (t.Powers.Any(pw => pw.Type == PowerType.Debuff))
+                    await CreatureCmd.Heal(me, IsUpgraded ? 4 : 3);
                 break;
             }
-
             case "NIBBIT":
             {
                 var t = play.Target;
@@ -484,29 +494,20 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "OVICOPTER":
-                await GainBlockAsync(ctx, play, me, 4);
-                state.GrantSkillBlockCharges(2, 3 + b, this);
+                await PowerCmd.Apply<TreasureOvipopterSpawnPower>(ctx, me, 1, me, this, silent: true);
                 break;
-
             case "OWL_MAGISTRATE":
             {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 14 + b, 1, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasVulnerable(t))
-                {
-                    await AttackOneAsync(ctx, play, t, 6 + b, 1);
-                    if (t.IsAlive)
-                        await PowerCmd.Apply<WeakPower>(ctx, t, 2, me, this);
-                }
+                await PowerCmd.Apply<DragonFlightPower>(ctx, me, IsUpgraded ? 2 : 1, me, this, silent: true);
+                var enemies = AliveEnemies();
+                if (enemies.Count > 0)
+                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, IsUpgraded ? 3 : 2, me, this);
                 break;
             }
-
             case "PARAFRIGHT":
-                state.AddRule(TreasureRule.ParafrightIllusion, 1, b);
-                await PowerCmd.Apply<TreasureParafrightIllusionPower>(ctx, me, 1, me, this, silent: true);
+                await PowerCmd.Apply<TreasureTurnAttackReductionPower>(ctx, me, (IsUpgraded ? 8 : 5) + Bonus, me, this, silent: true);
+                await RegisterReturnFromExhaustAsync(ctx, me, this);
                 break;
-
             case "PHANTASMAL_GARDENER":
                 await PowerCmd.Apply<SkittishPower>(ctx, me, IsUpgraded ? 9 : 7, me, this);
                 break;
@@ -555,12 +556,20 @@ public abstract partial class MonsterTreasureCard
             {
                 var t = play.Target;
                 if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 4 + b, 2, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasBurn(t))
-                    await GainBlockAsync(ctx, play, me, 1);
+                bool unblocked = false;
+                for (int i = 0; i < 2; i++)
+                {
+                    if (!t.IsAlive) break;
+                    var cmd = await DamageCmd.Attack(4 + b).FromCard(this, play).Targeting(t)
+                        .WithHitFx("vfx/vfx_attack_slash").Execute(ctx);
+                    await ApplyDragonStageBurnAsync(t);
+                    if (cmd != null && cmd.Results.Any(list => list.Any(r => r != null && r.UnblockedDamage > 0)))
+                        unblocked = true;
+                }
+                if (unblocked)
+                    await PowerCmd.Apply<DragonTempHpPower>(ctx, me, 4 + Bonus, me, this, silent: true);
                 break;
             }
-
             case "SEAPUNK":
             {
                 var t = play.Target;
@@ -572,20 +581,15 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "SEWER_CLAM":
-                await GainBlockAsync(ctx, play, me, 10);
-                if (state.AttacksPlayedThisTurn == 0)
-                    await PowerCmd.Apply<StrengthPower>(ctx, me, 1, me, this);
+                await PowerCmd.Apply<PlatingPower>(ctx, me, (IsUpgraded ? 10 : 8) + Bonus, me, this);
                 break;
-
             case "SHRINKER_BEETLE":
             {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
-                state.GrantNextAttackBonus(2 + b, this);
+                var t = play.Target;
+                if (t == null) return;
+                await PowerCmd.Apply<ShrinkPower>(ctx, t, 5, me, this);
                 break;
             }
-
             case "SKULKING_COLONY":
                 await ApplyShellThisTurnAsync(ctx, me, IsUpgraded ? 5 : 10);
                 break;
@@ -669,10 +673,8 @@ public abstract partial class MonsterTreasureCard
                 break;
             }
             case "SPINY_TOAD":
-                state.AddRule(TreasureRule.SpinyToadThorns, 1, b);
-                await PowerCmd.Apply<TreasureSpinyToadThornsPower>(ctx, me, 1, me, this, silent: true);
+                await PowerCmd.Apply<ThornsPower>(ctx, me, (IsUpgraded ? 7 : 5) + Bonus, me, this);
                 break;
-
             case "STABBOT":
             {
                 var t = play.Target;
@@ -720,17 +722,14 @@ public abstract partial class MonsterTreasureCard
 
             case "THE_FORGOTTEN":
             {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
-                {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2 + UpgradeEffectBonus, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                }
-                if (AliveEnemies().Any(e => e.GetPowerAmount<StrengthPower>() > 0))
-                    await PowerCmd.Apply<StrengthPower>(ctx, me, 2, me, this);
+                var t = play.Target;
+                if (t == null) return;
+                int v = (IsUpgraded ? 3 : 2) + Bonus;
+                await PowerCmd.Apply<DexterityPower>(ctx, me, v, me, this);
+                if (t.IsAlive)
+                    await PowerCmd.Apply<DexterityPower>(ctx, t, -v, me, this);
                 break;
             }
-
             case "THE_INSATIABLE":
             {
                 var t = play.Target;
@@ -746,42 +745,37 @@ public abstract partial class MonsterTreasureCard
 
             case "THE_LOST":
             {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
-                {
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 2 + UpgradeEffectBonus, me, this);
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                }
-                await DrawAsync(ctx, 1);
-                if (base.Owner != null && base.Owner.PlayerCombatState.Hand.Cards.Count > 0)
-                {
-                    var discard = (await CardSelectCmd.FromHandForDiscard(
-                        ctx,
-                        base.Owner,
-                        new CardSelectorPrefs(CardSelectorPrefs.DiscardSelectionPrompt, 1),
-                        null,
-                        this)).FirstOrDefault();
-                    if (discard != null)
-                        await CardCmd.Discard(ctx, discard);
-                }
-                break;
-            }
-
-            case "THE_OBSCURA":
-                state.AddRule(TreasureRule.TheObscuraStep, 1, b);
-                await PowerCmd.Apply<TreasureTheObscuraStepPower>(ctx, me, 1, me, this, silent: true);
-                break;
-
-            case "THIEVING_HOPPER":
-            {
                 var t = play.Target;
                 if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 5 + b, 1, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasBurn(t))
-                    await GainDragonEnergyAsync(me, 1);
+                int v = (IsUpgraded ? 3 : 2) + Bonus;
+                await PowerCmd.Apply<StrengthPower>(ctx, me, v, me, this);
+                if (t.IsAlive)
+                    await PowerCmd.Apply<StrengthPower>(ctx, t, -v, me, this);
                 break;
             }
-
+            case "THE_OBSCURA":
+            {
+                var owner = base.Owner;
+                var st = base.CombatState;
+                if (owner == null || st == null) return;
+                for (int i = 0; i < 2; i++)
+                {
+                    var card = st.CreateCard(ModelDb.Card<TreasureParafright>(), owner);
+                    if (card == null) continue;
+                    if (IsUpgraded) DragonbornTreasure.UpgradeCard(card);
+                    await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
+                }
+                break;
+            }
+            case "THIEVING_HOPPER":
+            {
+                // 能力在战斗结束时已被移除，因此实际发放在补丁里按玩家财宝状态标记处理；
+                // 这里同时挂一个可见状态图标，让玩家看到本场结束后会获得药水与额外卡牌奖励。
+                var hopperOwner = base.Owner;
+                if (hopperOwner != null) DragonbornTreasure.For(hopperOwner).HopperRewardPending = true;
+                await PowerCmd.Apply<TreasureHopperRewardPower>(ctx, me, 1, me, this, silent: true);
+                break;
+            }
             case "TOADPOLE":
             {
                 var t = play.Target;
@@ -803,10 +797,8 @@ public abstract partial class MonsterTreasureCard
             }
 
             case "TOUGH_EGG":
-                await GainBlockAsync(ctx, play, me, 5);
-                state.AddRule(TreasureRule.ToughEggHatch, 1, 0);
+                await CreatureCmd.GainBlock(me, (IsUpgraded ? 6 : 4) + Bonus, ValueProp.Move, play);
                 break;
-
             case "TRACKER_RUBY_RAIDER":
             {
                 var t = play.Target;
@@ -819,14 +811,10 @@ public abstract partial class MonsterTreasureCard
 
             case "TUNNELER":
             {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 8 + b, 1, state.ConsumeNextAttackBonus());
-                if (state.BlockGainedThisTurn && t.IsAlive)
-                    await AttackOneAsync(ctx, play, t, 3 + b, 1);
+                var p = await PowerCmd.Apply<TreasureNextTurnBlockPower>(ctx, me, 1, me, this, silent: true);
+                p?.Configure((IsUpgraded ? 40 : 30) + Bonus);
                 break;
             }
-
             case "TURRET_OPERATOR":
             {
                 var t = play.Target;
@@ -856,28 +844,24 @@ public abstract partial class MonsterTreasureCard
             {
                 var enemies = AliveEnemies();
                 if (enemies.Count > 0)
-                    await PowerCmd.Apply<VulnerablePower>(ctx, enemies, 1, me, this);
+                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1, me, this);
                 await DrawAsync(ctx, 1);
+                var owner = base.Owner;
+                var st = base.CombatState;
+                if (owner != null && st != null)
+                {
+                    var copy = st.CreateCard(ModelDb.Card<TreasureTwoTailedRat>(), owner);
+                    if (copy != null)
+                        await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, owner);
+                }
                 break;
             }
-
             case "VANTOM":
                 await PowerCmd.Apply<SlipperyPower>(ctx, me, IsUpgraded ? 9 : 6, me, this);
                 break;
             case "VINE_SHAMBLER":
-            {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                if (AliveEnemies().Any(e => TargetHasBurn(e)))
-                {
-                    var remain = AliveEnemies();
-                    if (remain.Count > 0)
-                        await PowerCmd.Apply<VulnerablePower>(ctx, remain, 1 + UpgradeEffectBonus, me, this);
-                }
+                await PowerCmd.Apply<TreasureAttackDiscountPower>(ctx, me, 1, me, this, silent: true);
                 break;
-            }
-
             case "WATERFALL_GIANT":
             {
                 var waterfall = await PowerCmd.Apply<TreasureWaterfallDelayedPower>(ctx, me, 1, me, this, silent: true);
@@ -901,6 +885,170 @@ public abstract partial class MonsterTreasureCard
                     await AttackOneAsync(ctx, play, t, 3 + b, 1);
                 break;
             }
+        }
+    }
+
+    private async Task RegisterReturnFromExhaustAsync(PlayerChoiceContext ctx, Creature me, CardModel card)
+    {
+        if (card == null) return;
+        var existing = me.GetPower<TreasureReturnFromExhaustPower>();
+        if (existing != null)
+        {
+            existing.AddCard(card);
+            return;
+        }
+        var p = await PowerCmd.Apply<TreasureReturnFromExhaustPower>(ctx, me, 1, me, this, silent: true);
+        p?.AddCard(card);
+    }
+
+    private async Task SummonRobotMinionAsync(PlayerChoiceContext ctx, Creature me, string entry)
+    {
+        var state = base.CombatState;
+        var player = base.Owner;
+        if (state == null || player == null) return;
+        MonsterModel model = entry switch
+        {
+            "STABBOT" => ModelDb.Monster<Stabbot>().ToMutable(),
+            "ZAPBOT" => ModelDb.Monster<Zapbot>().ToMutable(),
+            _ => ModelDb.Monster<Guardbot>().ToMutable()
+        };
+        // 只创建一次：PlayerCmd.AddPet 内部会设置 PetOwner 并调用 CreatureCmd.Add 加入战斗。
+        // 不能先 CreatureCmd.Add 再 AddPet（会触发 “Creature is already in this combat” 异常导致出牌卡住）。
+        Creature? creature = state.CreateCreature(model, CombatSide.Player, null);
+        if (creature == null) return;
+        try
+        {
+            await PlayerCmd.AddPet(creature, player);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("minion add failed: " + e.Message);
+        }
+        if (creature.CombatState == null || !state.ContainsCreature(creature)) return;
+        await PowerCmd.Apply<TreasureRobotMinionPower>(ctx, creature, 1, me, this, silent: true);
+        await PowerCmd.Apply<MinionPower>(ctx, creature, 1, me, this);
+        AdjustRobotMinionVisuals(creature, player);
+    }
+
+    /// <summary>
+    /// 仆从外观修正：
+    /// 1) 水平翻转立绘，使其面向右侧的敌人（原版怪物立绘默认朝左）；
+    /// 2) 放到龙裔右上方（前方），不遮挡龙裔立绘，多个机器人依次排开。
+    /// </summary>
+    private static void AdjustRobotMinionVisuals(Creature bot, Player player, bool retry = true)
+    {
+        try
+        {
+            var room = NCombatRoom.Instance;
+            NCreature? botNode = room?.GetCreatureNode(bot);
+            NCreature? playerNode = room?.GetCreatureNode(player.Creature);
+            if (botNode == null) return;
+
+            NCreatureVisuals? visuals = botNode.Visuals;
+            if (visuals != null && visuals.Body != null)
+            {
+                if (visuals.Body.Scale.X > 0f)
+                    visuals.Body.Scale = new Vector2(-visuals.Body.Scale.X, visuals.Body.Scale.Y);
+                Node2D? phobia = visuals.GetNodeOrNull<Node2D>("%PhobiaModeVisuals");
+                if (phobia != null && phobia.Scale.X > 0f)
+                    phobia.Scale = new Vector2(-phobia.Scale.X, phobia.Scale.Y);
+            }
+
+            if (playerNode == null || botNode.Hitbox.Size.X <= 0f || playerNode.Hitbox.Size.X <= 0f)
+            {
+                if (retry) Callable.From(() => AdjustRobotMinionVisuals(bot, player, false)).CallDeferred();
+                return;
+            }
+
+            float botW = botNode.Hitbox.Size.X;
+            float botH = botNode.Hitbox.Size.Y;
+            int index = player.PlayerCombatState?.Pets.Count(p => p != bot) ?? 0;
+            // 目标：机器人左侧贴齐龙裔包围盒右侧再留 24 像素，底边略高于龙裔包围盒顶部
+            float desiredLeft = playerNode.Hitbox.GlobalPosition.X + playerNode.Hitbox.Size.X + 24f + index * (botW + 12f);
+            float desiredBottom = playerNode.Hitbox.GlobalPosition.Y - 6f - (index % 2) * (botH * 0.6f);
+            Vector2 botLeft = botNode.Hitbox.GlobalPosition;
+            float botBottom = botLeft.Y + botH;
+            botNode.GlobalPosition += new Vector2(desiredLeft - botLeft.X, desiredBottom - botBottom);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("minion visual adjust failed: " + e.Message);
+        }
+    }
+
+    private async Task GrantRandomZeroCostCardsAsync(PlayerChoiceContext ctx, int count)
+    {
+        var owner = base.Owner;
+        var state = base.CombatState;
+        if (owner == null || state == null || count <= 0) return;
+        var pool = new List<CardModel>();
+        try
+        {
+            pool.AddRange(ModelDb.CardPool<DragonbornCardPool>().AllCards);
+            pool.AddRange(ModelDb.CardPool<ColorlessCardPool>().AllCards);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("zero-cost pool lookup failed: " + e.Message);
+        }
+        var candidates = pool
+            .Where(c => c != null
+                && !(c is MonsterTreasureCard)
+                && !(c is TreasureHiveSting or TreasureRebirthCard or TreasureCeremonialCharge or TreasureSoulCall)
+                && !(c is TreasureKnowledgeDrawOption or TreasureKnowledgeEnergyOption)
+                && !(c is TreasureRobotOptionGuard or TreasureRobotOptionStab or TreasureRobotOptionZap)
+                && c.Type is not (CardType.Status or CardType.Curse)
+                && c.CanBeGeneratedInCombat
+                && c.EnergyCost != null
+                && c.EnergyCost.Canonical == 0)
+            .GroupBy(c => c.Id.Entry)
+            .Select(g => g.First())
+            .ToList();
+        if (candidates.Count == 0) return;
+        var rng = owner.RunState?.Rng?.CombatCardGeneration;
+        for (int i = 0; i < count && candidates.Count > 0; i++)
+        {
+            int idx = rng != null ? rng.NextInt(candidates.Count) : 0;
+            var template = candidates[idx];
+            candidates.RemoveAt(idx);
+            var card = state.CreateCard(template, owner);
+            if (card == null) continue;
+            await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
+        }
+    }
+
+    private async Task GrantRandomColorlessAsync(PlayerChoiceContext ctx, int count)
+    {
+        var owner = base.Owner;
+        var state = base.CombatState;
+        if (owner == null || state == null || count <= 0) return;
+        var pool = new List<CardModel>();
+        try
+        {
+            pool.AddRange(ModelDb.CardPool<ColorlessCardPool>().AllCards);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("colorless pool lookup failed: " + e.Message);
+        }
+        var candidates = pool
+            .Where(c => c != null
+                && c.Type is not (CardType.Status or CardType.Curse)
+                && c.CanBeGeneratedInCombat)
+            .GroupBy(c => c.Id.Entry)
+            .Select(g => g.First())
+            .ToList();
+        if (candidates.Count == 0) return;
+        var rng = owner.RunState?.Rng?.CombatCardGeneration;
+        for (int i = 0; i < count && candidates.Count > 0; i++)
+        {
+            int idx = rng != null ? rng.NextInt(candidates.Count) : 0;
+            var template = candidates[idx];
+            candidates.RemoveAt(idx);
+            var card = state.CreateCard(template, owner);
+            if (card == null) continue;
+            try { card.EnergyCost.SetThisTurnOrUntilPlayed(0); } catch { }
+            await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, owner);
         }
     }
 
