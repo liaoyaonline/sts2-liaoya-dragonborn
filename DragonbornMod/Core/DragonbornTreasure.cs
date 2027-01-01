@@ -78,6 +78,24 @@ public sealed class DragonbornTreasure
     private ICombatState? _heapCombatState;
 
     public static DragonbornTreasure For(Player player) => States.GetValue(player, p => new DragonbornTreasure(p));
+
+    private bool _hopperRewardPending;
+
+    /// <summary>「偷窃草蜢」·贼手顺取：本场战斗结束后发放随机药水与一次额外三选一卡牌奖励。</summary>
+    public bool HopperRewardPending
+    {
+        get => _hopperRewardPending;
+        set => _hopperRewardPending = value;
+    }
+
+    /// <summary>读取并清除贼手顺取的待发放标记。</summary>
+    public bool ConsumeHopperReward()
+    {
+        bool pending = _hopperRewardPending;
+        _hopperRewardPending = false;
+        return pending;
+    }
+
     public int Energy { get; private set; } = InitialEnergy;
     public IReadOnlyList<string> Vault => VaultEntries;
     public IReadOnlyList<TreasureHeapEntry> Heap => EnsureCombatReady() ? HeapEntries : Array.Empty<TreasureHeapEntry>();
@@ -191,6 +209,8 @@ public sealed class DragonbornTreasure
         var combat = _player.Creature.CombatState;
         if (combat == null) return false;
         if (ReferenceEquals(_heapCombatState, combat)) return true;
+        // 新战斗开始：清理上一场遗留的待发放标记
+        _hopperRewardPending = false;
         if (!IsLocalPlayer)
         {
             // 联机的开战同步会更新远端 Player 的遗物；只在新战斗开始时重读。

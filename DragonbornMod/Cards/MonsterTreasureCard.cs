@@ -68,9 +68,18 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
 
     public override bool GainsBlock => Design.IsRedesign ? Design.GainsBlock : HasBlock(Theme);
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => Type == CardType.Power
-        ? new[] { CardKeyword.Retain }
-        : new[] { CardKeyword.Retain, CardKeyword.Exhaust };
+    public override IEnumerable<CardKeyword> CanonicalKeywords => MonsterEntry switch
+    {
+        // 「利齿之眼」·幻觉：去掉保留，改为虚无（消耗仍保留，用于下回合从消耗堆回手）
+        "EYE_WITH_TEETH" => new[] { CardKeyword.Exhaust, CardKeyword.Ethereal },
+        // 「双尾鼠」·双尾后援：去掉保留，改为虚无；不再有回手效果
+        "TWO_TAILED_RAT" => new[] { CardKeyword.Exhaust, CardKeyword.Ethereal },
+        // 「寄生惧魔」·幻躯承伤：去掉保留，为虚无 + 消耗（下回合从消耗堆回手）
+        "PARAFRIGHT" => new[] { CardKeyword.Exhaust, CardKeyword.Ethereal },
+        _ => Type == CardType.Power
+            ? new[] { CardKeyword.Retain }
+            : new[] { CardKeyword.Retain, CardKeyword.Exhaust }
+    };
 
     protected static IHoverTip TipBurn => new HoverTip(new LocString("card_keywords", "DRAGON_BURN.title"), new LocString("card_keywords", "DRAGON_BURN.description"));
     protected static IHoverTip TipEnergy => new HoverTip(new LocString("card_keywords", "DRAGON_ENERGY.title"), new LocString("card_keywords", "DRAGON_ENERGY.description"));
@@ -266,6 +275,15 @@ public abstract partial class MonsterTreasureCard : CustomCardModel
                         break;
                     case "PHROG_PARASITE":
                         tips.Add(HoverTipFactory.FromCard<TreasureWriggler>());
+                        break;
+                    case "FOGMOG":
+                        tips.Add(HoverTipFactory.FromCard<TreasureEyeWithTeeth>());
+                        break;
+                    case "THE_OBSCURA":
+                        tips.Add(HoverTipFactory.FromCard<TreasureParafright>(IsUpgraded));
+                        break;
+                    case "OVICOPTER":
+                        tips.Add(HoverTipFactory.FromCard<TreasureOvicopter>());
                         break;
                 }
             }
