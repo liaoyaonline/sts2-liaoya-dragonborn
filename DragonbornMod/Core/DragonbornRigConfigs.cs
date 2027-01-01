@@ -353,8 +353,9 @@ public static class DragonbornRigConfigs
             Bones = new[]
             {
                 new RigBoneDef { Name = "body", PivotX = 330f, PivotY = 400f },
-                new RigBoneDef { Name = "wing_r", Parent = "torso", PivotX = 645f, PivotY = 229f, Z = 0, Part = "characters/rig2b/wing_r", PartX = 430f, PartY = 89f, Scale = 1.5f,
-                    ExtraParts = new() { new RigPartDef { Part = "characters/rig2b/wing_r_glow", PartX = 430f, PartY = 89f, Z = 0, Role = RigPartRole.SteadyGlow, Opacity = 0.88f } } },
+                // 防御形态右翼整体左移 125px 贴回龙背（原位置悬在颈/头上方显得脱节）；枢轴随翼同步左移，扇动仍绕翼根
+                new RigBoneDef { Name = "wing_r", Parent = "torso", PivotX = 520f, PivotY = 229f, Z = 0, Part = "characters/rig2b/wing_r", PartX = 305f, PartY = 89f, Scale = 1.5f,
+                    ExtraParts = new() { new RigPartDef { Part = "characters/rig2b/wing_r_glow", PartX = 305f, PartY = 89f, Z = 0, Role = RigPartRole.SteadyGlow, Opacity = 0.88f } } },
                 new RigBoneDef { Name = "wing_l", Parent = "torso", PivotX = 448f, PivotY = 292f, Z = 1, Part = "characters/rig2b/wing_l", PartX = 12f, PartY = 4f, Scale = 1.15f,
                     ExtraParts = new() { new RigPartDef { Part = "characters/rig2b/wing_l_glow", PartX = 12f, PartY = 4f, Z = 1, Role = RigPartRole.SteadyGlow, Opacity = 0.72f } } },
                 new RigBoneDef { Name = "tail_3", Parent = "tail_2", PivotX = 48f, PivotY = 362f, Z = 2, Part = "characters/rig2b/tail_3", PartX = 11f, PartY = 252f },

@@ -102,6 +102,55 @@ public partial class DragonbornVisuals
     private readonly RigBoneOffset[] _flightBones = new RigBoneOffset[FlightPoseCapacity];
     private int _flightBoneCount;
 
+    // 第三形态变身落地帧动画（v1.4.41 试验版）：art/characters/land/land_00..NN.png（1024×576，30fps 采样 134 帧 ≈ 4.47s）
+    private const int LandMaxFrames = 160;
+    private const float LandFps = 30f;
+    private const float LandReturnFade = 0.25f;      // 末帧站立姿态与 rig2 站立红龙交叉淡化时长
+    private const float LandDisplayScale = 1.287f;   // 1024×576 帧显示倍率：末帧站立龙可见高 357px → 459.5px（与 rig2 站立等高）
+    private const float LandAnchorX = 512.5f;        // 末帧站立龙水平中心（1024 画布坐标）
+    private const float LandAnchorY = 468f;          // 末帧站立龙脚底 y（1024 画布坐标）
+    private const int LandTouchdownFrame = 40;       // 源第 72 帧 ≈ 输出第 40 帧（30fps 下约 1.33s）触地
+    private const float LandChestX = 10f;            // 开场亮相闪光胸口锚点（局部坐标）
+    private const float LandChestY = -200f;
+    private AnimatedSprite2D? _landSprite;
+    private bool _landReady;
+    private bool _landActive;
+    private bool _landTouched;
+    private bool _landFading;
+    private float _landDuration = 4.467f;
+
+    // 第三形态变身掠飞段（v1.4.44）：art/characters/flight/flight_00..51.png（1024×576，30fps 52 帧 ≈ 1.73s，源第 30–81 帧：起手抬翼→喷火→收火）
+    // 路径：原位起手即向右掠飞喷吐、越飞越快直至完全飞出屏幕右缘；随后落地段整段从屏幕左缘外减速滑入原位，第 40 帧触地时到位收尾
+    private const int ThruMaxFrames = 64;
+    private const float ThruFps = 30f;
+    private const float ThruDisplayScale = 1.0f;     // 掠飞缩一档（龙体可见约 400px 高），高空掠过不压地面
+    private const float ThruAnchorX = 405.5f;        // 首帧龙体水平中心（1024 画布坐标）
+    private const float ThruAnchorY = 474f;          // 首帧龙爪底 y（1024 画布坐标）
+    private const float ThruSkyFraction = 0.44f;     // 掠飞时龙爪底落在视口高度 44% 处（按视口本地坐标实时换算）
+    private const float ThruExtLeft = 349.5f;        // 锚点左侧最大延伸（含火焰，画布像素）
+    private const float ThruExitMargin = 24f;        // 出屏额外余量
+    private const float ThruSpeedPow = 1.3f;         // 出屏缓加速指数：x = exitX * p^1.3
+    private const float ThruJetStart = 0.17f;        // 掠飞喷吐段出火时刻（源第 35 帧 ≈ 输出帧 5 / 30fps）
+    private const float ThruMouthX = 294.5f;         // 龙头嘴部（相对 pivot 的本地偏移：画布 (700,385) − 锚点 (405.5,474)）
+    private const float ThruMouthY = -89f;
+    // 动画火焰中线（画布坐标实测帧 20–40）：x = ThruFlameLineX + ThruFlameSlope * (y - ThruFlameLineY)，斜率 0.40–0.417
+    private const float ThruFlameSlope = 0.41f;
+    private const float ThruFlameLineX = 772.5f;
+    private const float ThruFlameLineY = 430f;
+    private const float LandEnterMargin = 24f;       // 落地段入场：左缘外额外余量
+    private const float LandSkyFraction = 0.175f;    // 落地段入场额外高度：起始比原位高出屏高 17.5%（约 -189px），触地前平稳降到 0
+    private AnimatedSprite2D? _thruSprite;
+    private bool _thruReady;
+    private bool _thruActive;
+    private float _thruDuration = 1.733f;
+    private float _thruExitX = 1737f;
+    private float _thruGroundY = -238f;
+    private float _landEnterX = -1240f;
+    private float _landEnterY = -189f;
+    private float _thruImpactDx = 482f;              // 动画火焰射线延伸与地面交点相对龙 pivot 的前伸距离（按当前飞行高度换算）
+    private float _thruLavaStartLocal = 0f;          // 岩浆带起点（首帧落点）本节点局部 x
+    private float _thruLavaEndLocal = 1363f;         // 岩浆带终点（屏幕右缘）本节点局部 x
+
     public void SetStage(int stage, bool animate)
     {
         stage = Math.Clamp(stage, 0, 2);
@@ -168,13 +217,30 @@ public partial class DragonbornVisuals
             _landingLava = null;
             _flightActive = false;
             _flightLanded = false;
+            _guardOnTransformFinish = next == 2;
             if (next == 2 && GetParent() is NCreature owner)
             {
                 _landingSpeaker = owner.Entity;
                 DragonbornVoice.BeginLanding(_landingSpeaker);
             }
             _transitionTween = CreateTween();
-            if (next == 2)
+            if (next == 2 && _thruReady && _thruSprite != null && _landReady && _landSprite != null)
+            {
+                // v1.4.42：整段变身 = 掠飞帧动画（右出屏→左缘入→回中）+ 落地帧动画（v1.4.41）
+                BeginThruFlight();
+                float total = _thruDuration + _landDuration + LandReturnFade;
+                _transitionTween.TweenMethod(Callable.From<float>(AdvanceThruFlight), 0f, total, total);
+                _transitionTween.TweenCallback(Callable.From(() => FinishTransition(next)));
+            }
+            else if (next == 2 && _landReady && _landSprite != null)
+            {
+                // v1.4.41 试验版：整段变身演出改播落地帧动画（不再掠飞与喷岩浆）；缺帧时回退旧滑翔骨架流程
+                BeginLandIntro();
+                float total = _landDuration + LandReturnFade;
+                _transitionTween.TweenMethod(Callable.From<float>(AdvanceLandIntro), 0f, total, total);
+                _transitionTween.TweenCallback(Callable.From(() => FinishTransition(next)));
+            }
+            else if (next == 2)
             {
                 BeginFlight();
                 _transitionTween.TweenMethod(Callable.From<float>(AdvanceFlight), 0f, FlightTotal, FlightTotal);
@@ -190,6 +256,357 @@ public partial class DragonbornVisuals
         catch (Exception e)
         {
             FallBackToCurrentForm(e);
+        }
+    }
+
+    /// <summary>第三形态变身落地段（v1.4.41 试验版）：加载 art/characters/land/land_00..NN；缺帧时自动回退旧滑翔骨架流程。</summary>
+    private void BuildLandFrames()
+    {
+        try
+        {
+            var frames = new SpriteFrames();
+            frames.AddAnimation("land");
+            int count = 0;
+            for (int i = 0; i < LandMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/land/land_" + i.ToString("00"), false);
+                if (tex == null) break;
+                frames.AddFrame("land", tex);
+                count++;
+            }
+            if (count < 2) return;
+            frames.SetAnimationSpeed("land", LandFps);
+            frames.SetAnimationLoop("land", false);
+            _landSprite = new AnimatedSprite2D
+            {
+                Name = "LandFrames",
+                SpriteFrames = frames,
+                Animation = "land",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
+            _transitionPivot!.AddChild(_landSprite);
+            _landDuration = count / LandFps;
+            _landReady = true;
+            ModEntry.Logger.Info($"stage2 landing frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("landing frames init failed: " + e.Message);
+        }
+    }
+
+    /// <summary>第三形态变身掠飞段（v1.4.42）：加载 art/characters/flight/flight_00..NN；缺帧时自动跳过掠飞只播落地。</summary>
+    private void BuildThruFrames()
+    {
+        try
+        {
+            var frames = new SpriteFrames();
+            frames.AddAnimation("flight");
+            int count = 0;
+            for (int i = 0; i < ThruMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/flight/flight_" + i.ToString("00"), false);
+                if (tex == null) break;
+                frames.AddFrame("flight", tex);
+                count++;
+            }
+            if (count < 2) return;
+            frames.SetAnimationSpeed("flight", ThruFps);
+            frames.SetAnimationLoop("flight", false);
+            _thruSprite = new AnimatedSprite2D
+            {
+                Name = "ThruFrames",
+                SpriteFrames = frames,
+                Animation = "flight",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            };
+            _transitionPivot!.AddChild(_thruSprite);
+            _thruDuration = count / ThruFps;
+            _thruReady = true;
+            ModEntry.Logger.Info($"stage2 flight-through frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("flight-through frames init failed: " + e.Message);
+        }
+    }
+
+    private void PrepareThruMetrics()
+    {
+        // 回退常量（按 1920x1080 实测换算：魔王枢轴约在屏宽 29% / 屏高 66% 处）
+        float left = -557f, right = 1363f, top = -713f, bottom = 367f;
+        try
+        {
+            var room = NCombatRoom.Instance;
+            var canvasHost = room?.CombatVfxContainer ?? room?.BackCombatVfxContainer;
+            if (canvasHost != null && canvasHost.IsInsideTree() && IsInsideTree())
+            {
+                var canvas = canvasHost.GetCanvasTransform();
+                Rect2 vp = canvasHost.GetViewportRect();
+                if (vp.Size.X > 10f && vp.Size.Y > 10f && Mathf.Abs(canvas.Determinant()) > 0.000001f)
+                {
+                    var inv = canvas.AffineInverse();
+                    var toLocal = GetGlobalTransform().AffineInverse();
+                    Vector2 lA = toLocal * (inv * vp.Position);
+                    Vector2 lB = toLocal * (inv * vp.End);
+                    float lx = Mathf.Min(lA.X, lB.X), rx = Mathf.Max(lA.X, lB.X);
+                    float ty = Mathf.Min(lA.Y, lB.Y), by = Mathf.Max(lA.Y, lB.Y);
+                    if (rx - lx > 240f && rx - lx < 12000f && by - ty > 200f && by - ty < 12000f)
+                    {
+                        left = lx; right = rx; top = ty; bottom = by;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("flight-through viewport bounds unavailable: " + e.Message);
+        }
+        // 高空巡航：龙爪底固定在视口高度 ThruSkyFraction 处（约 44%），龙体 400px 高 → 顶部约在屏高 7%
+        float screenH = Mathf.Max(180f, bottom - top);
+        _thruGroundY = top + ThruSkyFraction * screenH;
+        // 掠飞右飞离屏：尾侧（左延伸）完全过右缘
+        _thruExitX = right + ThruExtLeft * ThruDisplayScale + ThruExitMargin;
+        // 落地段入场起点：整张 1024 画布（锚点左侧 512.5×缩放）完全在左缘外；起始高度比原位高出屏高 17.5%
+        _landEnterX = left - 512.5f * LandDisplayScale - LandEnterMargin;
+        _landEnterY = -LandSkyFraction * screenH;
+        _flightFloorRight = right; // SpawnFlightLava 的地面岩浆带终点（屏幕右缘）
+        // 火焰落点：把动画火焰中线（画布坐标）向下延伸到地面线（画布 y = 锚点 y − 飞行高度）与地面的交点
+        float canvasGroundY = ThruAnchorY - _thruGroundY;
+        float impactCanvasX = ThruFlameLineX + ThruFlameSlope * (canvasGroundY - ThruFlameLineY);
+        _thruImpactDx = (impactCanvasX - ThruAnchorX) * ThruDisplayScale;
+    }
+
+    private void BeginThruFlight()
+    {
+        _thruActive = true;
+        _landActive = false;
+        _landTouched = false;
+        _landFading = false;
+        ShowStage(2);
+        PrepareThruMetrics();
+        foreach (var r in new[] { _rig0, _rig1, _rig2 })
+        {
+            if (r == null) continue;
+            r.Visible = false;
+            r.SetProcess(false);
+        }
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+        }
+        _glideActive = false;
+        _rigActive = false;
+        _activeRig = null;
+        if (_sprite != null) _sprite.Visible = false;
+        if (_landSprite != null)
+        {
+            _landSprite.Stop();
+            _landSprite.Visible = false;
+            _landSprite.Modulate = Colors.White;
+        }
+        if (_thruSprite != null)
+        {
+            _thruSprite.Position = new Vector2(-ThruAnchorX * ThruDisplayScale, -ThruAnchorY * ThruDisplayScale);
+            _thruSprite.Scale = Vector2.One * ThruDisplayScale;
+            _thruSprite.Modulate = Colors.White;
+            _thruSprite.Frame = 0;
+            _thruSprite.Visible = true;
+            _thruSprite.Play("flight");
+        }
+        _transitionPivot!.Position = new Vector2(0f, _thruGroundY);
+        _transitionPivot.RotationDegrees = 0f;
+        _transitionPivot.Scale = Vector2.One;
+        _transitionPivot.Modulate = Colors.White;
+        ApplyGroundShadow(ShadowFormAir, 0.22f);
+        PlayLandingReveal();
+        AdvanceRebirth(LandReveal, LandReveal, 0.92f, heavy: true);
+    }
+
+    private void AdvanceThruFlight(float elapsed)
+    {
+        if (_transitionDead || _transitionPivot == null) return;
+        try
+        {
+            if (_thruActive)
+            {
+                if (elapsed < _thruDuration)
+                {
+                    // 掠飞喷吐段：原位 → 右缘外，缓加速（p^1.3），喷火帧随精灵一路播到完全出屏
+                    float p = Clamp01(elapsed / _thruDuration);
+                    float x = _thruExitX * Mathf.Pow(p, ThruSpeedPow);
+                    _transitionPivot.Position = new Vector2(x, _thruGroundY);
+                    // v1.4.46：掠飞喷吐时地面铺开岩浆坑带（无引擎岩浆柱，帧动画自带火焰）；落点 = 龙 pivot + 火焰射线地面交点
+                    if (elapsed >= ThruJetStart && !_transitionJetStarted) SpawnFlightLava();
+                    if (_landingLava != null)
+                    {
+                        float lavaSpan = Mathf.Max(1f, _thruLavaEndLocal - _thruLavaStartLocal);
+                        _landingLava.SetProgress(Clamp01((x + _thruImpactDx - _thruLavaStartLocal) / lavaSpan));
+                        _landingLava.Advance(elapsed);
+                    }
+                    return;
+                }
+                // 出屏结束：隐藏掠飞精灵，无缝切到落地段（自屏幕左缘外高空滑入入场）
+                _thruActive = false;
+                if (_thruSprite != null)
+                {
+                    _thruSprite.Stop();
+                    _thruSprite.Visible = false;
+                    _thruSprite.Modulate = Colors.White;
+                }
+                BeginLandIntro();
+            }
+            if (_landActive) AdvanceLandIntro(elapsed - _thruDuration);
+            // 岩浆坑带在落地段继续保持沸腾/计时（落地结束由 FinishTransition 转入消散）
+            _landingLava?.Advance(elapsed);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("thru flight advance failed: " + e.Message);
+        }
+    }
+
+    private void BeginLandIntro()
+    {
+        _landActive = true;
+        _landTouched = false;
+        _landFading = false;
+        ShowStage(2);
+        try
+        {
+            PrepareThruMetrics();
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("land metrics fallback: " + e.Message);
+        }
+        foreach (var r in new[] { _rig0, _rig1, _rig2 })
+        {
+            if (r == null) continue;
+            r.Visible = false;
+            r.SetProcess(false);
+        }
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+        }
+        _glideActive = false;
+        _rigActive = false;
+        _activeRig = null;
+        if (_sprite != null) _sprite.Visible = false;
+        if (_landSprite != null)
+        {
+            _landSprite.Position = new Vector2(-LandAnchorX * LandDisplayScale, -LandAnchorY * LandDisplayScale);
+            _landSprite.Scale = Vector2.One * LandDisplayScale;
+            _landSprite.Modulate = Colors.White;
+            _landSprite.Frame = 0;
+            _landSprite.Visible = true;
+            _landSprite.Play("land");
+        }
+        _transitionPivot!.Position = new Vector2(_landEnterX, _landEnterY);
+        _transitionPivot.RotationDegrees = 0f;
+        _transitionPivot.Scale = Vector2.One;
+        _transitionPivot.Modulate = Colors.White;
+        ApplyGroundShadow(ShadowFormAir, 0.22f);
+        PlayLandingReveal();
+        AdvanceRebirth(LandReveal, LandReveal, 0.92f, heavy: true);
+    }
+
+    private void AdvanceLandIntro(float elapsed)
+    {
+        if (_transitionDead || _transitionPivot == null || !_landActive) return;
+        try
+        {
+            // v1.4.44/45 入场：落地段整段从屏幕左缘外的高空滑入——横向减速滑到原位、纵向从高空（+屏高 17.5%）平滑降到 0，
+            // 两条曲线都在第 LandTouchdownFrame(40) 帧触地（1.333s）时正好归零，平稳落地
+            float enterDur = LandTouchdownFrame / LandFps;
+            float enterP = Clamp01(elapsed / enterDur);
+            float enterX = enterP >= 1f ? 0f : _landEnterX * (1f - enterP * (2f - enterP));
+            float enterY = enterP >= 1f ? 0f : _landEnterY * (1f - enterP * enterP * (3f - 2f * enterP));
+            _transitionPivot.Position = new Vector2(enterX, enterY);
+            if (!_landTouched && elapsed >= LandTouchdownFrame / LandFps)
+            {
+                _landTouched = true;
+                OnLandTouchdown();
+            }
+            if (!_landFading && elapsed >= _landDuration) StartLandReturn();
+            if (_landFading)
+            {
+                float p = Clamp01((elapsed - _landDuration) / LandReturnFade);
+                float e = p * p * (3f - 2f * p);
+                if (_landSprite != null) _landSprite.Modulate = new Color(1f, 1f, 1f, 1f - e);
+                if (_guardForm && _rig2b != null) _rig2b.Modulate = new Color(1f, 1f, 1f, e);
+                else if (_rig2 != null && _rig2.Visible) _rig2.Modulate = new Color(1f, 1f, 1f, e);
+                else if (_sprite != null) _sprite.Modulate = new Color(1f, 1f, 1f, e);
+            }
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("land advance failed: " + e.Message);
+        }
+    }
+
+    /// <summary>落地帧动画播完：末帧定格，交叉淡入下一形态（首次进入第三形态默认格挡形态 rig2b，其余为站立红龙 rig2；在 AdvanceLandIntro 中按 elapsed 驱动透明度）。</summary>
+    private void StartLandReturn()
+    {
+        _landFading = true;
+        if (_landSprite != null)
+        {
+            int last = Mathf.Max(0, _landSprite.SpriteFrames.GetFrameCount("land") - 1);
+            _landSprite.Frame = last;
+            _landSprite.Stop();
+            _landSprite.Modulate = Colors.White;
+            _landSprite.Visible = true;
+        }
+        if (_guardOnTransformFinish && GuardRigReady && _stage == 2 && !_guardForm)
+        {
+            // v1.4.48：首次进入第三形态 → 落地末帧直接交叉淡入格挡形态（四足 rig2b），不再先淡回站立 rig2
+            EnterGuardForm(false);
+            if (_rig2b != null) _rig2b.Modulate = new Color(1f, 1f, 1f, 0f);
+            if (_rig2 != null)
+            {
+                _rig2.Visible = false;
+                _rig2.SetProcess(false);
+                _rig2.Modulate = Colors.White;
+            }
+        }
+        else if (_rig2 != null && _rig2.PartsOk)
+        {
+            _rig2.Visible = true;
+            _rig2.SetProcess(true);
+            _rig2.Place(_standArtScale, _standLift, _standTexSize);
+            _rig2.SetIdleWeight(0f);
+            _rig2.SetFlightPose(null, 0);
+            _rig2.SetMouthGlow(0f);
+            _rig2.Modulate = new Color(1f, 1f, 1f, 0f);
+            _rigActive = true;
+            _activeRig = _rig2;
+        }
+        else if (_sprite != null)
+        {
+            _sprite.Visible = true;
+            _sprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        }
+    }
+
+    private void OnLandTouchdown()
+    {
+        ShowLandingLine();
+        PlayLandingDust();
+        try
+        {
+            DragonbornTransformSfx.PlayRoar();
+            ApplyGroundShadow(ShadowFormForState(), 0.20f);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("land touchdown fx failed: " + e.Message);
         }
     }
 
@@ -790,8 +1207,13 @@ public partial class DragonbornVisuals
         try
         {
             if (NCombatRoom.Instance is not { } room || !room.IsInsideTree()) return;
-            if (AnchorGlobal("torso", _glideActive ? new Vector2(1450f, 895f) : new Vector2(455f, 347f)) is not { } chest) return;
-            DragonbornRevealFlash.Play(room, chest);
+            Vector2? chest;
+            if ((_landActive || _thruActive) && _transitionPivot != null)
+                chest = _transitionPivot.ToGlobal(new Vector2(LandChestX, LandChestY));
+            else
+                chest = AnchorGlobal("torso", _glideActive ? new Vector2(1450f, 895f) : new Vector2(455f, 347f));
+            if (chest is not { } chestPoint) return;
+            DragonbornRevealFlash.Play(room, chestPoint);
         }
         catch (Exception e)
         {
@@ -815,6 +1237,24 @@ public partial class DragonbornVisuals
         if (_transitionDead) return;
         bool wasFlight = _flightActive;
         _flightActive = false;
+        _landActive = false;
+        _landFading = false;
+        _thruActive = false;
+        if (_landSprite != null)
+        {
+            _landSprite.Stop();
+            _landSprite.Visible = false;
+            _landSprite.Modulate = Colors.White;
+        }
+        if (_thruSprite != null)
+        {
+            _thruSprite.Stop();
+            _thruSprite.Visible = false;
+            _thruSprite.Modulate = Colors.White;
+        }
+        if (_rig2 != null) _rig2.Modulate = Colors.White;
+        if (_rig2b != null) _rig2b.Modulate = Colors.White;
+        if (_sprite != null) _sprite.Modulate = Colors.White;
         ShowStage(stage);
         ClearTransformPose();
         ApplyGroundShadow(ShadowFormForState(), 0f);
@@ -840,7 +1280,19 @@ public partial class DragonbornVisuals
         if (_clipPlayer != null)
             _clipPlayer.PlayIfNotCurrent(DragonbornClipPlayer.Idle);
         PlayNextTransition();
-        if (_transitionTween == null) TryEnterGuardAfterStage();
+        if (_transitionTween == null)
+        {
+            if (_guardOnTransformFinish && !_guardForm && GuardRigReady && _stage == 2)
+            {
+                // v1.4.48 兜底：非落地位图路径（如旧滑翔回退）结束也默认进入格挡形态
+                _guardOnTransformFinish = false;
+                EnterGuardForm(false);
+            }
+            else
+            {
+                TryEnterGuardAfterStage();
+            }
+        }
     }
 
     private void CancelTransition()
@@ -848,6 +1300,43 @@ public partial class DragonbornVisuals
         _transitionTween?.Kill();
         _transitionTween = null;
         _flightActive = false;
+        bool wasLand = _landActive || _thruActive;
+        _landActive = false;
+        _thruActive = false;
+        _landFading = false;
+        _guardOnTransformFinish = false;
+        if (_landSprite != null)
+        {
+            _landSprite.Stop();
+            _landSprite.Visible = false;
+            _landSprite.Modulate = Colors.White;
+        }
+        if (_thruSprite != null)
+        {
+            _thruSprite.Stop();
+            _thruSprite.Visible = false;
+            _thruSprite.Modulate = Colors.White;
+        }
+        if (wasLand)
+        {
+            if (_rig2 != null && _rig2.PartsOk)
+            {
+                _rig2.Visible = true;
+                _rig2.SetProcess(true);
+                _rig2.Place(_standArtScale, _standLift, _standTexSize);
+                _rig2.SetIdleWeight(1f);
+                _rig2.SetFlightPose(null, 0);
+                _rig2.SetMouthGlow(0f);
+                _rigActive = true;
+                _activeRig = _rig2;
+            }
+            else if (_sprite != null)
+            {
+                _sprite.Visible = true;
+            }
+        }
+        if (_rig2 != null) _rig2.Modulate = Colors.White;
+        if (_sprite != null) _sprite.Modulate = Colors.White;
         EndLandingDialogue();
         _landingLava?.Stop();
         _landingLava = null;
@@ -984,6 +1473,13 @@ public partial class DragonbornVisuals
         }
     }
 
+    /// <summary>掠飞帧动画的龙头嘴部全局坐标（v1.4.45 岩浆喷流用）；仅在掠飞段有效。</summary>
+    private Vector2? ThruMouthGlobal()
+    {
+        if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || _transitionDead || _transitionPivot == null || !_thruActive) return null;
+        return _transitionPivot.ToGlobal(new Vector2(ThruMouthX, ThruMouthY));
+    }
+
     private void SpawnFlightLava()
     {
         if (_transitionJetStarted) return;
@@ -991,7 +1487,10 @@ public partial class DragonbornVisuals
         try
         {
             var room = NCombatRoom.Instance;
-            if (_transitionDead || room == null || LandingMouth() is not { } mouth) return;
+            if (_transitionDead || room == null) return;
+            bool thru = _thruActive && _thruSprite != null;
+            Vector2? mouth = thru ? ThruMouthGlobal() : LandingMouth();
+            if (mouth is not { } mouthPos) return;
             if (GetParent() is not NCreature owner) return;
             var ownerSpace = owner.GetGlobalTransform();
             Vector2 floor = ownerSpace * (Vector2.Up * 2f);
@@ -1000,7 +1499,22 @@ public partial class DragonbornVisuals
             Vector2 rightWorld = GetGlobalTransform() * new Vector2(_flightFloorRight, 0f);
             float endX = (rightWorld.X - floor.X) / unit;
             if (endX < 120f) endX = 120f;
-            _landingLava = DragonbornTransformLava.CreateFlight(room, floor, unit, endX, mouth, LandingMouth);
+            if (thru)
+            {
+                // 岩浆带从喷吐首帧的地面落点（龙位置 + 火焰前伸 _thruImpactDx）开始，到屏幕右缘结束；不创建引擎岩浆柱
+                float dragonX = _transitionPivot != null ? _transitionPivot.Position.X : 0f;
+                float impactLocal = dragonX + _thruImpactDx;
+                Vector2 impactWorld = GetGlobalTransform() * new Vector2(impactLocal, 0f);
+                float startX = (impactWorld.X - floor.X) / unit;
+                _thruLavaStartLocal = impactLocal;
+                _thruLavaEndLocal = _flightFloorRight;
+                _landingLava = DragonbornTransformLava.CreateFlight(room, floor, unit, endX, mouthPos, ThruMouthGlobal,
+                    ThruJetStart, _thruDuration, startX, withJet: false);
+            }
+            else
+            {
+                _landingLava = DragonbornTransformLava.CreateFlight(room, floor, unit, endX, mouthPos, LandingMouth);
+            }
         }
         catch (Exception e)
         {

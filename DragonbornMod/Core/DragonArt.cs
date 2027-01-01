@@ -57,9 +57,10 @@ public static class DragonArt
         }
     }
 
-    public static Texture2D? Load(string relative)
+    public static Texture2D? Load(string relative, bool mipmaps = false)
     {
-        if (Cache.TryGetValue(relative, out var cached)) return cached;
+        string key = mipmaps ? relative + "#mip" : relative;
+        if (Cache.TryGetValue(key, out var cached)) return cached;
         Texture2D? tex = null;
         try
         {
@@ -72,7 +73,11 @@ public static class DragonArt
                     byte[] bytes = File.ReadAllBytes(file);
                     var img = new Image();
                     Error err = img.LoadPngFromBuffer(bytes);
-                    if (err == Error.Ok) tex = ImageTexture.CreateFromImage(img);
+                    if (err == Error.Ok)
+                    {
+                        if (mipmaps) img.GenerateMipmaps();
+                        tex = ImageTexture.CreateFromImage(img);
+                    }
                 }
             }
         }
@@ -81,7 +86,7 @@ public static class DragonArt
             ModEntry.Logger.Error($"failed to load art '{relative}': {e.Message}");
         }
         if (tex == null) ModEntry.Logger.Warn("missing art: " + relative);
-        Cache[relative] = tex;
+        Cache[key] = tex;
         return tex;
     }
 }

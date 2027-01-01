@@ -13,7 +13,7 @@ namespace DragonbornMod.Core;
 /// </summary>
 public partial class DragonbornVisuals
 {
-    private const float GuardScaleBoost = 1.12f;       // 比站立形态大约 12%，更威猛
+    private const float GuardScaleBoost = 1.0f;        // 与四足站立形态同一缩放系数（两形态一样大）
     private const float GuardEnterDuration = 0.50f;
     private const float GuardImpactAt = 0.36f;         // 前肢落地瞬间
     private const float GuardExitDuration = 0.42f;
@@ -28,6 +28,7 @@ public partial class DragonbornVisuals
     private bool _guardEntering;
     private bool _guardExiting;
     private bool _guardImpacted;
+    private bool _guardOnTransformFinish;              // v1.4.48：本次 1→2 变身演出结束后默认进入格挡形态
     private Tween? _guardTween;
     private float _guardScale = 1f;
     private readonly RigBoneOffset[] _guardBones = new RigBoneOffset[16];

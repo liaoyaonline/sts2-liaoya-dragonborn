@@ -161,20 +161,22 @@ internal sealed class DragonbornTransformLava
         }
     }
 
-    /// <summary>飞龙掠空喷吐：地面路径为“家位置(0) → 屏幕右缘 endX”，进度由外部按龙的位置驱动。</summary>
+    /// <summary>飞龙掠空喷吐：地面路径为“首次落点 startX → 屏幕右缘 endX”，进度由外部按龙的位置驱动；withJet=false 时不创建引擎岩浆柱（v1.4.46 帧动画自带火焰）。</summary>
     internal static DragonbornTransformLava? CreateFlight(NCombatRoom room, Vector2 floor, float unit,
-        float endX, Vector2 initialMouth, Func<Vector2?> readMouth)
+        float endX, Vector2 initialMouth, Func<Vector2?> readMouth,
+        float jetStart = DragonbornVisuals.FlightJetStart, float jetEnd = DragonbornVisuals.FlightLeg1,
+        float startX = 0f, bool withJet = true)
     {
         var groundHost = room.BackCombatVfxContainer;
         var jetHost = room.SceneContainer;
         if (!groundHost.IsInsideTree() || !jetHost.IsInsideTree()) return null;
         if (Mathf.Abs(groundHost.GetGlobalTransform().Determinant()) < 0.000001f ||
             Mathf.Abs(jetHost.GetGlobalTransform().Determinant()) < 0.000001f) return null;
-        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.BuildFlight(0f, endX), readMouth, flight: true)
+        var fx = new DragonbornTransformLava(room, DragonbornLavaSweepPath.BuildFlight(startX, endX), readMouth, flight: true)
         {
             _mouth = (initialMouth - floor) / unit,
-            _jetStartAge = DragonbornVisuals.FlightJetStart,
-            _jetEndAge = DragonbornVisuals.FlightLeg1,
+            _jetStartAge = jetStart,
+            _jetEndAge = jetEnd,
             _drainDuration = 0.20f,
             _fadeStartAge = 1e9f,
             _fadeEndAge = 1e9f,
@@ -184,15 +186,18 @@ internal sealed class DragonbornTransformLava
         };
         fx._ground.Transform = FrameFor(groundHost, floor, unit);
         fx._pitRoot.Transform = fx._ground.Transform;
-        fx._jet.Transform = FrameFor(jetHost, floor, unit);
         fx._ground.OnDraw = fx.DrawGround;
-        fx._jet.OnDraw = fx.DrawJet;
+        if (withJet)
+        {
+            fx._jet.Transform = FrameFor(jetHost, floor, unit);
+            fx._jet.OnDraw = fx.DrawJet;
+        }
         try
         {
-            // 先加岩浆坑池面层，再加地面绘制层（碎岩环/火苗/火星/沸腾飞溅/落滴）
+            // 先加岩浆坑池面层，再加地面绘制层（碎岩环/火苗/火星/沸腾飞溅/落滴）；岩浆柱按需创建
             groundHost.AddChild(fx._pitRoot);
             groundHost.AddChild(fx._ground);
-            jetHost.AddChild(fx._jet);
+            if (withJet) jetHost.AddChild(fx._jet);
             return fx;
         }
         catch
@@ -232,7 +237,7 @@ internal sealed class DragonbornTransformLava
         }
         UpdatePits();
         if (GodotObject.IsInstanceValid(_ground) && !_ground.IsQueuedForDeletion()) _ground.QueueRedraw();
-        if (!_tailReleased && GodotObject.IsInstanceValid(_jet) && !_jet.IsQueuedForDeletion())
+        if (!_tailReleased && GodotObject.IsInstanceValid(_jet) && _jet.IsInsideTree() && !_jet.IsQueuedForDeletion())
         {
             if (age <= _jetEndAge + 0.14f && _readMouth?.Invoke() is { } mouth) _mouth = _jet.ToLocal(mouth);
             if (age > _jetEndAge + 0.92f)
@@ -396,7 +401,7 @@ internal sealed class DragonbornTransformLava
 
     private static void Release(DragonbornFxCanvas node)
     {
-        if (!GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion()) return;
+        if (!GodotObject.IsInstanceValid(node) || node.IsQueuedForDeletion() || !node.IsInsideTree()) return;
         node.OnDraw = null;
         node.Hide();
         node.QueueFree();
