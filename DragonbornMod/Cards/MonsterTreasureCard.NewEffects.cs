@@ -404,15 +404,6 @@ public abstract partial class MonsterTreasureCard
             case "LEAF_SLIME_M":
                 await GrantRandomZeroCostCardsAsync(ctx, IsUpgraded ? 2 : 1);
                 break;
-            case "LEAF_SLIME_S":
-            {
-                var enemies = AliveEnemies();
-                if (enemies.Count > 0)
-                    await PowerCmd.Apply<WeakPower>(ctx, enemies, 1 + UpgradeEffectBonus, me, this);
-                await DrawAsync(ctx, 1);
-                break;
-            }
-
             case "LIVING_FOG":
             {
                 var p = await PowerCmd.Apply<TreasureFirstSkillDiscountPower>(ctx, me, 1, me, this, silent: true);
@@ -829,16 +820,6 @@ public abstract partial class MonsterTreasureCard
                 foreach (var e in AliveEnemies())
                     await ApplyBurnAsync(e, 1);
                 break;
-
-            case "TWIG_SLIME_S":
-            {
-                var t = play.Target;
-                if (t == null) return;
-                await AttackOneAsync(ctx, play, t, 3 + b, 1, state.ConsumeNextAttackBonus());
-                if (t.IsAlive && TargetHasBurn(t))
-                    await GainBlockAsync(ctx, play, me, 2);
-                break;
-            }
 
             case "TWO_TAILED_RAT":
             {

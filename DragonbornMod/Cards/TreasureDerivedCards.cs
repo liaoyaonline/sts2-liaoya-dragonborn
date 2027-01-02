@@ -22,7 +22,7 @@ namespace DragonbornMod.Cards;
 public sealed class TreasureHiveSting : CustomCardModel
 {
     public TreasureHiveSting()
-        : base(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy, false, false)
+        : base(0, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy, true, false)
     {
     }
 
@@ -56,7 +56,7 @@ public sealed class TreasureHiveSting : CustomCardModel
 public sealed class TreasureRebirthCard : CustomCardModel
 {
     public TreasureRebirthCard()
-        : base(0, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
+        : base(0, CardType.Skill, CardRarity.Token, TargetType.Self, true, false)
     {
     }
 
@@ -89,7 +89,7 @@ public sealed class TreasureRebirthCard : CustomCardModel
 public sealed class TreasureCeremonialCharge : CustomCardModel
 {
     public TreasureCeremonialCharge()
-        : base(0, CardType.Attack, CardRarity.Common, TargetType.AllEnemies, false, false)
+        : base(0, CardType.Attack, CardRarity.Token, TargetType.AllEnemies, true, false)
     {
     }
 
@@ -131,7 +131,7 @@ public sealed class TreasureCeremonialCharge : CustomCardModel
 public sealed class TreasureSoulCall : CustomCardModel
 {
     public TreasureSoulCall()
-        : base(1, CardType.Skill, CardRarity.Common, TargetType.Self, false, false)
+        : base(1, CardType.Skill, CardRarity.Token, TargetType.Self, true, false)
     {
     }
 

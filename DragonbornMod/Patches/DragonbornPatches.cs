@@ -545,7 +545,7 @@ public static class DragonbornPatches
             if (__instance?.DamageCalc == null || owner == null) return true;
             var me = LocalContext.GetMe(owner.CombatState);
             if (me == null || me.Creature == null) return true;
-            if (me.Creature.GetPower<DragonFlightPower>() == null) return true;
+            if (me.Creature.GetPowerAmount<DragonFlightPower>() <= 0 && me.Creature.GetPowerAmount<DragonPersistentFlightPower>() <= 0) return true;
 
             DragonFlightPower.IgnoreForIntentPreview = true;
             try
@@ -581,8 +581,9 @@ public static class DragonbornPatches
 
             var me = LocalContext.GetMe(owner.CombatState);
             if (me == null || me.Creature == null) return;
-            var flight = me.Creature.GetPower<DragonFlightPower>();
-            if (flight == null || flight.Amount <= 0) return;
+            bool hasFlight = me.Creature.GetPowerAmount<DragonFlightPower>() > 0
+                || me.Creature.GetPowerAmount<DragonPersistentFlightPower>() > 0;
+            if (!hasFlight) return;
 
             var targets = AccessTools.Field(typeof(NIntent), "_targets")?.GetValue(__instance) as IEnumerable<Creature>
                 ?? Array.Empty<Creature>();
@@ -629,11 +630,35 @@ public static class DragonbornPatches
                 if (card != null && !all.Contains(card))
                     all.Add(card);
             }
+            // 财宝卡衍生牌（蜂刺/新生/冲撞/呼唤）：以衍生牌稀有度加入总览的「状态/诅咒/事件/任务/衍生牌」筛选。
+            foreach (var card in TreasureDerivedCards())
+            {
+                if (card != null && !all.Contains(card))
+                    all.Add(card);
+            }
         }
         catch (Exception e)
         {
             ModEntry.Logger.Warn("card library treasure registration failed: " + e.Message);
         }
+    }
+
+    private static bool IsTreasureDerivedCard(CardModel? card)
+    {
+        return card is TreasureHiveSting or TreasureRebirthCard or TreasureCeremonialCharge or TreasureSoulCall;
+    }
+
+    private static IEnumerable<CardModel> TreasureDerivedCards()
+    {
+        yield return ModelDb.Card<TreasureHiveSting>();
+        yield return ModelDb.Card<TreasureRebirthCard>();
+        yield return ModelDb.Card<TreasureCeremonialCharge>();
+        yield return ModelDb.Card<TreasureSoulCall>();
+    }
+
+    private static bool IsDragonbornLibraryCard(CardModel? card)
+    {
+        return card is DragonCard || card is MonsterTreasureCard || IsTreasureDerivedCard(card);
     }
 
     private static void CardLibraryReadyPostfix(NCardLibrary __instance)
@@ -700,7 +725,7 @@ public static class DragonbornPatches
 
     private static void CardLibraryVisibilityPostfix(CardModel card, ref ModelVisibility __result)
     {
-        if (card is DragonCard || card is MonsterTreasureCard)
+        if (IsDragonbornLibraryCard(card))
             __result = ModelVisibility.Visible;
     }
 
@@ -709,12 +734,12 @@ public static class DragonbornPatches
         try
         {
             var card = holder.CardModel;
-            if (card is not DragonCard && card is not MonsterTreasureCard) return true;
+            if (!IsDragonbornLibraryCard(card)) return true;
             var grid = AccessTools.Field(typeof(NCardLibrary), "_grid")?.GetValue(__instance) as NCardLibraryGrid;
             if (grid == null) return true;
             bool showUpgrades = AccessTools.Field(typeof(NCardLibrary), "_viewUpgrades")?.GetValue(__instance) is NLibraryStatTickbox tb && tb.IsTicked;
             var seen = SaveManager.Instance.Progress.DiscoveredCards;
-            var list = grid.VisibleCards.Where(c => c is DragonCard || c is MonsterTreasureCard || seen.Contains(c.Id)).ToList();
+            var list = grid.VisibleCards.Where(c => IsDragonbornLibraryCard(c) || seen.Contains(c.Id)).ToList();
             int idx = list.IndexOf(card);
             if (idx < 0)
             {
@@ -975,7 +1000,7 @@ public static class DragonbornPatches
 
     private static bool PowerIconTexturePrefix(PowerModel __instance, ref Texture2D __result)
     {
-        if (__instance is DragonFlightPower)
+        if (__instance is DragonFlightPower or DragonPersistentFlightPower)
         {
             var vanillaIcon = DragonPowerIcons.LoadFlightIcon();
             if (vanillaIcon != null)
@@ -1195,12 +1220,21 @@ public static class DragonbornPatches
 
     private static void AbstractModelModifyHpLostBeforeOstyPostfix(AbstractModel __instance, object[] __args, ref decimal __result)
     {
-        if (__instance is not DragonFlightPower flight) return;
         var target = GetArgCreature(__args, 0);
         decimal amount = GetArgDecimal(__args, 1);
         ValueProp props = GetArgValueProp(__args, 2);
         var dealer = GetArgCreature(__args, 3);
-        __result = flight.ComputeHpLossBeforeOsty(target, amount, props, dealer);
+        if (__instance is DragonFlightPower flight)
+        {
+            __result = flight.ComputeHpLossBeforeOsty(target, amount, props, dealer);
+        }
+        else if (__instance is DragonPersistentFlightPower persistentFlight)
+        {
+            // 变身飞行存在时由 DragonFlightPower 负责扣血前减伤，避免覆盖或重复减半。
+            var regular = target?.GetPower<DragonFlightPower>();
+            if (regular == null || regular.Amount <= 0)
+                __result = persistentFlight.ComputeHpLossBeforeOsty(target, amount, props, dealer);
+        }
     }
 
     private static void AbstractModelModifyHpLostBeforeOstyLatePostfix(AbstractModel __instance, object[] __args, ref decimal __result)

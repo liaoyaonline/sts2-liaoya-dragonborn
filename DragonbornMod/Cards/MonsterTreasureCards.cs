@@ -484,13 +484,6 @@ public sealed class TreasureLeafSlimeM : MonsterTreasureCard
     protected override int Tier => 0;
 }
 
-[BaseLib.Utils.Attributes.CustomID("TREASURE_LEAF_SLIME_S")]
-public sealed class TreasureLeafSlimeS : MonsterTreasureCard
-{
-    public override string MonsterEntry => "LEAF_SLIME_S";
-    public override TreasureTheme Theme => TreasureTheme.CORRODE;
-    protected override int Tier => 0;
-}
 
 [BaseLib.Utils.Attributes.CustomID("TREASURE_LIVING_FOG")]
 public sealed class TreasureLivingFog : MonsterTreasureCard
@@ -956,13 +949,6 @@ public sealed class TreasureTwigSlimeM : MonsterTreasureCard
     protected override int Tier => 0;
 }
 
-[BaseLib.Utils.Attributes.CustomID("TREASURE_TWIG_SLIME_S")]
-public sealed class TreasureTwigSlimeS : MonsterTreasureCard
-{
-    public override string MonsterEntry => "TWIG_SLIME_S";
-    public override TreasureTheme Theme => TreasureTheme.THORNS;
-    protected override int Tier => 0;
-}
 
 [BaseLib.Utils.Attributes.CustomID("TREASURE_TWO_TAILED_RAT")]
 public sealed class TreasureTwoTailedRat : MonsterTreasureCard

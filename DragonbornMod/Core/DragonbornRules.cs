@@ -84,6 +84,9 @@ public static class DragonbornRules
             {
                 await PowerCmd.Apply<DragonEnergyPower>(ctx, owner, add, applier ?? owner, card);
                 actualGained = add;
+                var resonance = owner.GetPower<ScorchingResonancePower>();
+                if (resonance != null)
+                    await resonance.OnDragonEnergyGainedAsync();
             }
             await CheckTransformAsync(owner, ctx);
         }
@@ -268,6 +271,12 @@ public static class DragonbornRules
             if (extraBurn > 0) add += extraBurn;
         }
         await PowerCmd.Apply<DragonBurnPower>(ctx, target, add, applier, card);
+        if (applier != null)
+        {
+            var eye = applier.GetPower<RedDragonEyePower>();
+            if (eye != null)
+                await eye.OnBurnAppliedAsync(target);
+        }
         await NotifyTreasureBurnAppliedAsync(applier, target, add, card);
 
         if (!fromTaggedCard || applier == null || GetStage(applier) < 2) return;
