@@ -14,6 +14,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
+using DragonbornMod.Cards;
 
 namespace DragonbornMod.Powers;
 
@@ -85,6 +86,31 @@ public sealed class DragonFormPower : DragonPower
         if (player != Owner.Player || Amount < 2 || !Owner.IsAlive) return;
         Flash();
         await PlayerCmd.GainEnergy(1, player);
+    }
+
+    /// <summary>
+    /// 变身后（阶段≥1）：龙裔打出的任意非龙裔攻击牌（其他角色牌、无色牌、事件奖励牌等）命中敌人时也施加灼烧。
+    /// 龙裔自身卡牌（DragonCard / MonsterTreasureCard）已有各自的命中灼烧逻辑，不在此重复处理。
+    /// </summary>
+    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
+    {
+        try
+        {
+            if (Owner == null || !Owner.IsAlive) return;
+            int stage = DragonbornRules.GetStage(Owner);
+            if (stage < 1) return;
+            if (dealer != Owner) return;
+            if (target == null || !target.IsAlive || target.Side == Owner.Side) return;
+            if (cardSource == null || cardSource.Type != CardType.Attack) return;
+            if (cardSource is DragonCard || cardSource is MonsterTreasureCard) return;
+            if (result == null || result.TotalDamage <= 0) return;
+            int layers = stage >= 2 ? 2 : 1;
+            await DragonbornRules.ApplyBurnAsync(target, layers, Owner, fromTaggedCard: false, cardSource);
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("dragon form foreign attack burn failed: " + e.Message);
+        }
     }
 }
 
@@ -163,6 +189,9 @@ public sealed class DragonFlightPower : DragonPower
     /// <summary>为 true 时意图预览忽略飞行减伤，用于在怪物头顶显示未减半的全额伤害。</summary>
     public static bool IgnoreForIntentPreview;
 
+    /// <summary>最近一次已消耗飞行层数的伤害事件，供独立飞行能力避免同一次伤害重复消耗。</summary>
+    internal static DamageResult? LastConsumedResult;
+
     private static long _lastFlightDamageLogTick;
     private long _halvedAtTick;
     private decimal _halvedOriginal;
@@ -183,7 +212,8 @@ public sealed class DragonFlightPower : DragonPower
     // 标准减伤写法（与原版 FlutterPower/GuardedPower 一致）：受到攻击伤害 ×0.5
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
-        if (target != Owner || Amount <= 0 || amount <= 0m) return 1m;
+        bool hasPersistent = Owner != null && Owner.GetPowerAmount<DragonPersistentFlightPower>() > 0;
+        if (target != Owner || (Amount <= 0 && !hasPersistent) || amount <= 0m) return 1m;
         if (!props.IsPoweredAttack()) return 1m;
         if (IgnoreForIntentPreview) return 1m;
         long now = Environment.TickCount64;
@@ -202,7 +232,8 @@ public sealed class DragonFlightPower : DragonPower
     // 由 Patches/DragonbornPatches.cs 动态补丁 AbstractModel.ModifyHpLostBeforeOsty 后调用本方法。
     public decimal ComputeHpLossBeforeOsty(Creature? target, decimal amount, ValueProp props, Creature? dealer)
     {
-        if (target != Owner || Amount <= 0 || amount <= 0m) return amount;
+        bool hasPersistent = Owner != null && Owner.GetPowerAmount<DragonPersistentFlightPower>() > 0;
+        if (target != Owner || (Amount <= 0 && !hasPersistent) || amount <= 0m) return amount;
         if (!props.IsPoweredAttack()) return amount;
         long now = Environment.TickCount64;
         bool alreadyHalved = now - _halvedAtTick <= 500
@@ -217,17 +248,25 @@ public sealed class DragonFlightPower : DragonPower
 
     public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
     {
-        if (target != Owner || Amount <= 0) return;
+        if (target != Owner) return;
         if (!props.IsPoweredAttack()) return;
+        var persistent = Owner.GetPower<DragonPersistentFlightPower>();
+        bool hasRegular = Amount > 0;
+        bool hasPersistent = persistent != null && persistent.Amount > 0;
+        if (!hasRegular && !hasPersistent) return;
         int intended = GetDamageInt(result, "IntendedHpLoss");
         int blocked = GetDamageInt(result, "BlockedDamage");
         int unblocked = GetDamageInt(result, "UnblockedDamage");
         int total = GetDamageInt(result, "TotalDamage");
         if (total <= 0) total = blocked + unblocked;
         if (total <= 0 && intended <= 0) return;
-        // 每次受到攻击（含多段攻击的每一段）都消耗 1 层飞行，直到层数归 0。
-        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}");
-        await PowerCmd.Decrement(this);
+        // 每次受到攻击（含多段攻击的每一段）都消耗 1 层飞行，直到层数归 0；优先消耗变身飞行，其次消耗飞龙在天的独立飞行。
+        ModEntry.Logger.Info($"Flight hit result: intended={intended}, blocked={blocked}, unblocked={unblocked}, total={total}, hp={Owner.CurrentHp}, stacks={Amount}, persistent={persistent?.Amount ?? 0}");
+        LastConsumedResult = result;
+        if (hasRegular)
+            await PowerCmd.Decrement(this);
+        else if (persistent != null)
+            await PowerCmd.Decrement(persistent);
     }
 
     /// <summary>

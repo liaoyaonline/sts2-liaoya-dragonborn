@@ -95,7 +95,7 @@ public sealed class DragonbornDragonflameBaptism : DragonCard
         new DynamicVar("TempHp", 6m)
     };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipEnergy, TipTempHp });
-    public DragonbornDragonflameBaptism() : base(2, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
+    public DragonbornDragonflameBaptism() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -117,7 +117,7 @@ public sealed class DragonbornDragonflameBaptism : DragonCard
     }
 }
 
-/// <summary>龙鳞保养：技能牌，1（0）费 普通；随机烧掉抽牌堆中的1张状态牌或诅咒牌，获得3点临时血量，抽1张牌。</summary>
+/// <summary>焚鳞净火（原龙鳞保养）：技能牌，1（0）费 普通；随机烧掉抽牌堆中的1张状态牌或诅咒牌，获得3点临时血量，抽1张牌。</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_MAINTENANCE")]
 public sealed class DragonbornScaleMaintenance : DragonCard

@@ -131,7 +131,7 @@ public sealed class BurnBurstMasteryPower : DragonPower
     }
 }
 
-/// <summary>龙息专精·穿透：当你攻击带有灼烧的敌人时，对所有其他敌人造成 Amount 点伤害（群体伤害）。</summary>
+/// <summary>龙息专精·穿透：当你攻击带有灼烧的敌人时，对所有敌人（包含该目标）造成 Amount 点伤害。</summary>
 [BaseLib.Utils.Attributes.CustomID("BURN_PIERCE_MASTERY_POWER")]
 public sealed class BurnPierceMasteryPower : DragonPower
 {
@@ -150,7 +150,7 @@ public sealed class BurnPierceMasteryPower : DragonPower
         Flash();
         foreach (var enemy in state.HittableEnemies.ToList())
         {
-            if (enemy == target || !enemy.IsAlive) continue;
+            if (!enemy.IsAlive) continue;
             await CreatureCmd.Damage(choiceContext, enemy, Amount, ValueProp.Unpowered, Owner, cardSource, null);
         }
     }

@@ -64,7 +64,7 @@ public sealed class DragonbornEmberShield : DragonCard
     }
 }
 
-/// <summary>飞龙在天：1（0）费 本回合飞行层数+1（不改变阶段上限）。[飞行]</summary>
+/// <summary>飞龙在天：1费 获得1层跨回合保留的独立飞行层数；升级获得2层（与变身后的飞行分开计算，受击消耗后不自行恢复）。[飞行]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SKY_ASCENT")]
 public sealed class DragonbornSkyAscent : DragonCard
@@ -72,16 +72,17 @@ public sealed class DragonbornSkyAscent : DragonCard
     public override string ArtFile => "wings";
     public override DragonLabel Labels => DragonLabel.Flight;
     public override string PlaceholderArt => "cascade";
+    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonPersistentFlightPower>(1m) };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipFlight });
     public DragonbornSkyAscent() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (TryGetMe(out var me))
-            await DragonbornRules.GainFlightAsync(me, 1, this);
+            await PowerCmd.Apply<DragonPersistentFlightPower>(choiceContext, me, base.DynamicVars["DragonPersistentFlightPower"].IntValue, me, this);
     }
 
-    protected override void OnUpgrade() => base.EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() => base.DynamicVars["DragonPersistentFlightPower"].UpgradeValueBy(1m);
 }
 
 /// <summary>拾荒：1（0）费 从消耗堆将一张财宝卡加入手牌；若没有财宝卡，抽1张牌。[财宝]</summary>
@@ -141,7 +142,7 @@ public sealed class DragonbornFlameMark : DragonCard
     }
 }
 
-/// <summary>龙血沸腾：1费 消耗2点血量，获得1点龙裔能量，获得4点格挡，抽1（2）张牌。[蓄能]</summary>
+/// <summary>龙血沸腾：1费 失去2点血量，获得1（2）点龙裔能量，获得4（6）点格挡，抽1（2）张牌。[蓄能]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_DRAGON_BLOOD_BOIL")]
 public sealed class DragonbornDragonBloodBoil : DragonCard
@@ -170,33 +171,14 @@ public sealed class DragonbornDragonBloodBoil : DragonCard
         await CardPileCmd.Draw(choiceContext, base.DynamicVars.Cards.IntValue, base.Owner);
     }
 
-    protected override void OnUpgrade() => base.DynamicVars.Cards.UpgradeValueBy(1m);
-}
-
-/// <summary>灼热凝视：1费 消耗；若目标带有灼烧，使其灼烧层数翻倍，否则施加2层灼烧。升级：去掉消耗。[灼烧]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
-[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCORCHING_GAZE")]
-public sealed class DragonbornScorchingGaze : DragonCard
-{
-    public override string ArtFile => "fire";
-    public override DragonLabel Labels => DragonLabel.Burn;
-    public override string PlaceholderArt => "battle_trance";
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonBurnPower>(2m) };
-    protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
-    public DragonbornScorchingGaze() : base(1, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    protected override void OnUpgrade()
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        int cur = DragonbornRules.GetBurn(cardPlay.Target);
-        int layers = cur > 0 ? cur : base.DynamicVars["DragonBurnPower"].IntValue;
-        await ApplyBurnFromCardAsync(cardPlay.Target, layers);
-        await MarkBurnCardPlayedAsync();
+        base.DynamicVars["DragonEnergyPower"].UpgradeValueBy(1m);
+        base.DynamicVars.Block.UpgradeValueBy(2m);
+        base.DynamicVars.Cards.UpgradeValueBy(1m);
     }
-
-    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
+
 /// <summary>炽热屏障：2费 普通；获得13（16）点格挡；本回合内对攻击你的敌人施加3层灼烧。[灼烧]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_BLAZING_BARRIER")]

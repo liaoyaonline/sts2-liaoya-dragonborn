@@ -36,6 +36,7 @@ public static class DragonPowerIcons
             TreasureSpinyToadThornsPower => "thorns_power",
             TreasureTheObscuraStepPower => "vigor_power",
             TreasureWaterfallSteamPower => "hailstorm_power",
+            FalseVaultPower => "machine_learning_power",
             _ => null
         };
     }

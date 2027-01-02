@@ -13,7 +13,7 @@ using DragonbornMod.Powers;
 
 namespace DragonbornMod.Cards;
 
-/// <summary>引燃：0费 施加2（3）层灼烧；每有1个带有灼烧的敌人，获得3点格挡。[灼烧]</summary>
+/// <summary>引燃：0费 施加2（3）层灼烧；每有1个带有灼烧的敌人，获得3（5）点格挡。[灼烧]</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_IGNITE")]
 public sealed class DragonbornIgnite : DragonCard
@@ -41,7 +41,11 @@ public sealed class DragonbornIgnite : DragonCard
         await MarkBurnCardPlayedAsync();
     }
 
-    protected override void OnUpgrade() => base.DynamicVars["DragonBurnPower"].UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        base.DynamicVars["DragonBurnPower"].UpgradeValueBy(1m);
+        base.DynamicVars["BlockPerEnemy"].UpgradeValueBy(2m);
+    }
 }
 
 /// <summary>烈焰吐息：2费 造成13（16）点伤害；若目标带有灼烧，获得11点格挡。[龙焰][灼烧]</summary>
@@ -86,7 +90,7 @@ public sealed class DragonbornSpreadFire : DragonCard
     public override string PlaceholderArt => "cascade";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonBurnPower>(5m) };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
-    public DragonbornSpreadFire() : base(2, CardType.Skill, CardRarity.Rare, TargetType.AnyEnemy) { }
+    public DragonbornSpreadFire() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -130,7 +134,7 @@ public sealed class DragonbornBurnOutBreath : DragonCard
     public override string PlaceholderArt => "dismantle";
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[] { new PowerVar<DragonBurnPower>(4m) };
     protected override IEnumerable<IHoverTip> ExtraHoverTips => WithAutoTips(new IHoverTip[] { TipBurn });
-    public DragonbornBurnOutBreath() : base(1, CardType.Skill, CardRarity.Rare, TargetType.AllEnemies) { }
+    public DragonbornBurnOutBreath() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.AllEnemies) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

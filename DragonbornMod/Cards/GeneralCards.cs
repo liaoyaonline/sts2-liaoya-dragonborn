@@ -38,34 +38,8 @@ public sealed class DragonbornFireTongue : DragonCard
     protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>扫尾：1费 3（4）伤×2次。[龙焰]</summary>
-[BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
-[BaseLib.Utils.Attributes.CustomID("DRAGONBORN_TAIL_SWEEP")]
-public sealed class DragonbornTailSweep : DragonCard
-{
-    public override string ArtFile => "claw";
-    public override DragonLabel Labels => DragonLabel.DragonFlame;
-    public override string PlaceholderArt => "aggression";
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new DamageVar(3m, ValueProp.Move)
-    };
 
-    public DragonbornTailSweep() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
-
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        const int hits = 2;
-        await DamageCmd.Attack(base.DynamicVars.Damage.BaseValue).WithHitCount(hits).FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target).WithHitFx("vfx/vfx_attack_slash").Execute(choiceContext);
-        await ApplyStageBurnOnHitAsync(cardPlay.Target, hits);
-    }
-
-    protected override void OnUpgrade() => base.DynamicVars.Damage.UpgradeValueBy(1m);
-}
-
-/// <summary>鳞甲硬化：1费 7 格挡；若已变身，额外获得 2（升级 4）点格挡。</summary>
+/// <summary>鳞甲硬化：1费 7（11）格挡；若已变身，额外获得 2（升级 4）点格挡。</summary>
 [BaseLib.Utils.Pool(typeof(DragonbornMod.Pools.DragonbornCardPool))]
 [BaseLib.Utils.Attributes.CustomID("DRAGONBORN_SCALE_HARDENING")]
 public sealed class DragonbornScaleHardening : DragonCard
@@ -88,5 +62,9 @@ public sealed class DragonbornScaleHardening : DragonCard
             await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars["TransformedBlock"].IntValue, ValueProp.Move, cardPlay);
     }
 
-    protected override void OnUpgrade() => base.DynamicVars["TransformedBlock"].UpgradeValueBy(2m);
+    protected override void OnUpgrade()
+    {
+        base.DynamicVars.Block.UpgradeValueBy(4m);
+        base.DynamicVars["TransformedBlock"].UpgradeValueBy(2m);
+    }
 }

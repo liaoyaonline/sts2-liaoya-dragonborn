@@ -93,7 +93,7 @@ public sealed class DragonbornMasteryPierce : DragonCard
 
     protected override void OnUpgrade()
     {
-        base.DynamicVars["TempHp"].UpgradeValueBy(1m);
+        base.DynamicVars["TempHp"].UpgradeValueBy(2m);
         base.DynamicVars["BurnPierceMasteryPower"].UpgradeValueBy(2m);
     }
 }
