@@ -102,14 +102,14 @@ public partial class DragonbornVisuals
     private readonly RigBoneOffset[] _flightBones = new RigBoneOffset[FlightPoseCapacity];
     private int _flightBoneCount;
 
-    // 第三形态变身落地帧动画（v1.4.41 试验版）：art/characters/land/land_00..NN.png（1024×576，30fps 采样 134 帧 ≈ 4.47s）
+    // 第三形态变身落地帧动画（v1.4.41 试验版）：art/characters/land/land_00..120（WebP，1220×632，30fps 121 帧 ≈ 4.03s；v0.10.6 换「巨龙降落准备动作」素材）
     private const int LandMaxFrames = 160;
     private const float LandFps = 30f;
     private const float LandReturnFade = 0.25f;      // 末帧站立姿态与 rig2 站立红龙交叉淡化时长
-    private const float LandDisplayScale = 1.287f;   // 1024×576 帧显示倍率：末帧站立龙可见高 357px → 459.5px（与 rig2 站立等高）
-    private const float LandAnchorX = 512.5f;        // 末帧站立龙水平中心（1024 画布坐标）
-    private const float LandAnchorY = 468f;          // 末帧站立龙脚底 y（1024 画布坐标）
-    private const int LandTouchdownFrame = 40;       // 源第 72 帧 ≈ 输出第 40 帧（30fps 下约 1.33s）触地
+    private const float LandDisplayScale = 1.0491f;  // 1220×632 帧显示倍率：末帧站立龙可见高 438px → 459.5px（与 rig2 站立等高）
+    private const float LandAnchorX = 640.0f;        // 末帧站立龙水平中心（1220 画布坐标）
+    private const float LandAnchorY = 582.0f;        // 末帧站立龙脚底 y（1220 画布坐标）
+    private const int LandTouchdownFrame = 78;       // 新落地素材（v0.10.6）：帧 78 四足落地稳定（底 y 582 起不变）= 30fps 下约 2.60s 触地
     private const float LandChestX = 10f;            // 开场亮相闪光胸口锚点（局部坐标）
     private const float LandChestY = -200f;
     private AnimatedSprite2D? _landSprite;
@@ -123,20 +123,18 @@ public partial class DragonbornVisuals
     // 路径：原位起手即向右掠飞喷吐、越飞越快直至完全飞出屏幕右缘；随后落地段整段从屏幕左缘外减速滑入原位，第 40 帧触地时到位收尾
     private const int ThruMaxFrames = 64;
     private const float ThruFps = 30f;
-    private const float ThruDisplayScale = 1.0f;     // 掠飞缩一档（龙体可见约 400px 高），高空掠过不压地面
-    private const float ThruAnchorX = 405.5f;        // 首帧龙体水平中心（1024 画布坐标）
-    private const float ThruAnchorY = 474f;          // 首帧龙爪底 y（1024 画布坐标）
+    private const float ThruDisplayScale = 0.93f;    // 新掠飞帧为源像素 1:1 紧画布（1236×640），显示 ×0.93 后首帧高约 469px（与旧掠飞一致）
+    private const float ThruAnchorX = 612.5f;        // 首帧龙体水平中心（紧画布坐标）
+    private const float ThruAnchorY = 632.0f;        // 首帧龙爪底 y（紧画布坐标）
     private const float ThruSkyFraction = 0.44f;     // 掠飞时龙爪底落在视口高度 44% 处（按视口本地坐标实时换算）
-    private const float ThruExtLeft = 349.5f;        // 锚点左侧最大延伸（含火焰，画布像素）
+    private const float ThruExtLeft = 611.5f;        // 锚点左侧最大延伸（全片并集，紧画布像素）
     private const float ThruExitMargin = 24f;        // 出屏额外余量
     private const float ThruSpeedPow = 1.3f;         // 出屏缓加速指数：x = exitX * p^1.3
-    private const float ThruJetStart = 0.17f;        // 掠飞喷吐段出火时刻（源第 35 帧 ≈ 输出帧 5 / 30fps）
-    private const float ThruMouthX = 294.5f;         // 龙头嘴部（相对 pivot 的本地偏移：画布 (700,385) − 锚点 (405.5,474)）
-    private const float ThruMouthY = -89f;
-    // 动画火焰中线（画布坐标实测帧 20–40）：x = ThruFlameLineX + ThruFlameSlope * (y - ThruFlameLineY)，斜率 0.40–0.417
-    private const float ThruFlameSlope = 0.41f;
-    private const float ThruFlameLineX = 772.5f;
-    private const float ThruFlameLineY = 430f;
+    private const float ThruJetStart = 0.10f;        // 掠飞喷吐段出火时刻（新动画源帧 18 起已大张嘴，起飞后 0.10s 出火）
+    private const float ThruJetEnd = 1.05f;          // 收火时刻（源帧约 50 闭嘴 ≈ 输出帧 32 / 1.07s，尾段 drain 0.20s 淡出）
+    private const float ThruMouthCanvasX = 932.0f;   // 新动画实测嘴部喷口（紧画布坐标）
+    private const float ThruMouthCanvasY = 424.0f;
+    private const float ThruJetAngleDeg = 57f;       // 喷流俯角（自水平向下）：嘴→地面落点，落点在龙前下方更近处
     private const float LandEnterMargin = 24f;       // 落地段入场：左缘外额外余量
     private const float LandSkyFraction = 0.175f;    // 落地段入场额外高度：起始比原位高出屏高 17.5%（约 -189px），触地前平稳降到 0
     private AnimatedSprite2D? _thruSprite;
@@ -264,6 +262,12 @@ public partial class DragonbornVisuals
     {
         try
         {
+            if (!DragonbornSettings.FrameAnimEnabled)
+            {
+                DragonArt.PurgeFrameAnimCache();
+                ModEntry.Logger.Info("frame anim off: stage2 transform uses 2D glide rig");
+                return;
+            }
             var frames = new SpriteFrames();
             frames.AddAnimation("land");
             int count = 0;
@@ -302,6 +306,7 @@ public partial class DragonbornVisuals
     {
         try
         {
+            if (!DragonbornSettings.FrameAnimEnabled) return;
             var frames = new SpriteFrames();
             frames.AddAnimation("flight");
             int count = 0;
@@ -371,13 +376,14 @@ public partial class DragonbornVisuals
         _thruGroundY = top + ThruSkyFraction * screenH;
         // 掠飞右飞离屏：尾侧（左延伸）完全过右缘
         _thruExitX = right + ThruExtLeft * ThruDisplayScale + ThruExitMargin;
-        // 落地段入场起点：整张 1024 画布（锚点左侧 512.5×缩放）完全在左缘外；起始高度比原位高出屏高 17.5%
-        _landEnterX = left - 512.5f * LandDisplayScale - LandEnterMargin;
+        // 落地段入场起点：锚点左侧整幅画布（LandAnchorX×缩放）完全在左缘外；起始高度比原位高出屏高 17.5%
+        _landEnterX = left - LandAnchorX * LandDisplayScale - LandEnterMargin;
         _landEnterY = -LandSkyFraction * screenH;
         _flightFloorRight = right; // SpawnFlightLava 的地面岩浆带终点（屏幕右缘）
-        // 火焰落点：把动画火焰中线（画布坐标）向下延伸到地面线（画布 y = 锚点 y − 飞行高度）与地面的交点
-        float canvasGroundY = ThruAnchorY - _thruGroundY;
-        float impactCanvasX = ThruFlameLineX + ThruFlameSlope * (canvasGroundY - ThruFlameLineY);
+        // 引擎喷流落点：从新动画实测嘴部向下按 ThruJetAngleDeg 俯角斜喷，与地面线（画布 y = 锚点 y − 飞行高度）相交
+        float canvasGroundY = ThruAnchorY - _thruGroundY / ThruDisplayScale;
+        float tanAngle = Mathf.Tan(Mathf.DegToRad(ThruJetAngleDeg));
+        float impactCanvasX = ThruMouthCanvasX + (canvasGroundY - ThruMouthCanvasY) / tanAngle;
         _thruImpactDx = (impactCanvasX - ThruAnchorX) * ThruDisplayScale;
     }
 
@@ -441,7 +447,7 @@ public partial class DragonbornVisuals
                     float p = Clamp01(elapsed / _thruDuration);
                     float x = _thruExitX * Mathf.Pow(p, ThruSpeedPow);
                     _transitionPivot.Position = new Vector2(x, _thruGroundY);
-                    // v1.4.46：掠飞喷吐时地面铺开岩浆坑带（无引擎岩浆柱，帧动画自带火焰）；落点 = 龙 pivot + 火焰射线地面交点
+                    // 掠飞喷吐：张嘴段出火后地面铺开岩浆坑带（落点 = 龙 pivot + 喷流射线地面交点），随龙右移铺到屏幕右缘
                     if (elapsed >= ThruJetStart && !_transitionJetStarted) SpawnFlightLava();
                     if (_landingLava != null)
                     {
@@ -524,7 +530,7 @@ public partial class DragonbornVisuals
         try
         {
             // v1.4.44/45 入场：落地段整段从屏幕左缘外的高空滑入——横向减速滑到原位、纵向从高空（+屏高 17.5%）平滑降到 0，
-            // 两条曲线都在第 LandTouchdownFrame(40) 帧触地（1.333s）时正好归零，平稳落地
+            // 两条曲线都在第 LandTouchdownFrame(78) 帧触地（2.60s）时正好归零，平稳落地
             float enterDur = LandTouchdownFrame / LandFps;
             float enterP = Clamp01(elapsed / enterDur);
             float enterX = enterP >= 1f ? 0f : _landEnterX * (1f - enterP * (2f - enterP));
@@ -541,7 +547,7 @@ public partial class DragonbornVisuals
                 float p = Clamp01((elapsed - _landDuration) / LandReturnFade);
                 float e = p * p * (3f - 2f * p);
                 if (_landSprite != null) _landSprite.Modulate = new Color(1f, 1f, 1f, 1f - e);
-                if (_guardForm && _rig2b != null) _rig2b.Modulate = new Color(1f, 1f, 1f, e);
+                if (_guardForm) SetGuardVisualAlpha(e);
                 else if (_rig2 != null && _rig2.Visible) _rig2.Modulate = new Color(1f, 1f, 1f, e);
                 else if (_sprite != null) _sprite.Modulate = new Color(1f, 1f, 1f, e);
             }
@@ -568,7 +574,7 @@ public partial class DragonbornVisuals
         {
             // v1.4.48：首次进入第三形态 → 落地末帧直接交叉淡入格挡形态（四足 rig2b），不再先淡回站立 rig2
             EnterGuardForm(false);
-            if (_rig2b != null) _rig2b.Modulate = new Color(1f, 1f, 1f, 0f);
+            SetGuardVisualAlpha(0f);
             if (_rig2 != null)
             {
                 _rig2.Visible = false;
@@ -1254,6 +1260,7 @@ public partial class DragonbornVisuals
         }
         if (_rig2 != null) _rig2.Modulate = Colors.White;
         if (_rig2b != null) _rig2b.Modulate = Colors.White;
+        if (_guardForm) SetGuardVisualAlpha(1f);
         if (_sprite != null) _sprite.Modulate = Colors.White;
         ShowStage(stage);
         ClearTransformPose();
@@ -1473,11 +1480,12 @@ public partial class DragonbornVisuals
         }
     }
 
-    /// <summary>掠飞帧动画的龙头嘴部全局坐标（v1.4.45 岩浆喷流用）；仅在掠飞段有效。</summary>
+    /// <summary>掠飞帧动画的龙头嘴部全局坐标（引擎岩浆喷流用）；按嘴部画布坐标换算为 pivot 本地偏移。</summary>
     private Vector2? ThruMouthGlobal()
     {
         if (!GodotObject.IsInstanceValid(this) || !IsInsideTree() || _transitionDead || _transitionPivot == null || !_thruActive) return null;
-        return _transitionPivot.ToGlobal(new Vector2(ThruMouthX, ThruMouthY));
+        var local = new Vector2((ThruMouthCanvasX - ThruAnchorX) * ThruDisplayScale, (ThruMouthCanvasY - ThruAnchorY) * ThruDisplayScale);
+        return _transitionPivot.ToGlobal(local);
     }
 
     private void SpawnFlightLava()
@@ -1501,7 +1509,8 @@ public partial class DragonbornVisuals
             if (endX < 120f) endX = 120f;
             if (thru)
             {
-                // 岩浆带从喷吐首帧的地面落点（龙位置 + 火焰前伸 _thruImpactDx）开始，到屏幕右缘结束；不创建引擎岩浆柱
+                // 岩浆带从喷吐首帧的地面落点（龙位置 + 喷流落点前伸 _thruImpactDx）开始，到屏幕右缘结束；
+                // 新动画无自带火焰（假喷吐烟雾已剔除），启用引擎喷流（withJet:true）从嘴部按俯角喷到该落点
                 float dragonX = _transitionPivot != null ? _transitionPivot.Position.X : 0f;
                 float impactLocal = dragonX + _thruImpactDx;
                 Vector2 impactWorld = GetGlobalTransform() * new Vector2(impactLocal, 0f);
@@ -1509,7 +1518,7 @@ public partial class DragonbornVisuals
                 _thruLavaStartLocal = impactLocal;
                 _thruLavaEndLocal = _flightFloorRight;
                 _landingLava = DragonbornTransformLava.CreateFlight(room, floor, unit, endX, mouthPos, ThruMouthGlobal,
-                    ThruJetStart, _thruDuration, startX, withJet: false);
+                    ThruJetStart, ThruJetEnd, startX, withJet: true);
             }
             else
             {

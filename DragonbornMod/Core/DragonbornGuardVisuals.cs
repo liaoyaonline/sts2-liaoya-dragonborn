@@ -18,12 +18,44 @@ public partial class DragonbornVisuals
     private const float GuardImpactAt = 0.36f;         // 前肢落地瞬间
     private const float GuardExitDuration = 0.42f;
     private const float GuardExitFadeAt = 0.24f;       // 抬起前身后开始淡回站立立绘
+    private const float GuardFrameFps = 54f;           // 格挡待机帧循环：144 帧 × 54fps ≈ 2.67s 循环（源 24.1fps 的 2.25×；用户定 1.5× 加速）
+    private const int GuardFrameMaxFrames = 160;
+    private const float GuardFrameScale = 0.6815f;     // 帧为 1080P 源像素 1:1 紧画布（1804×960），显示 ×0.6815 后首帧高约 457px ≈ rig2b 462px
+    private const float GuardFrameAnchorX = 880.0f;    // 帧画布锚点（新素材首帧龙体中心/爪底，裁切后坐标）
+    private const float GuardFrameAnchorY = 811.0f;
+    private const float GuardFrameFade = 0.20f;        // rig2b 骨骼 ↔ 格挡帧循环 交叉淡化时长
+    private const float GuardClawFps = 72f;            // 格挡形态攻击爪击帧动画：121 帧 × 72fps ≈ 1.68s（源 24.12fps 的 3×）
+    private const int GuardClawMaxFrames = 160;
+    private const float GuardClawScale = 0.6805f;      // 帧为 720p 源 ×1.5 紧画布（1767×903），显示后首帧高约 457px 与格挡待机一致
+    private const float GuardClawAnchorX = 810.0f;     // 帧画布锚点（首帧龙体中心/爪底，裁切升采样后坐标）
+    private const float GuardClawAnchorY = 813.0f;
+    private const float GuardClawFade = 0.16f;         // 爪击末帧 ↔ 格挡待机帧循环 交叉淡化时长
+    private const float GuardBreathFps = 72f;          // 格挡形态龙息帧动画：121 帧 × 72fps ≈ 1.68s（源 24.12fps 的 3×）
+    private const int GuardBreathMaxFrames = 160;
+    private const float GuardBreathScale = 0.6805f;    // 帧为 720p 源 ×1.5 紧画布（1614×792），显示后首帧高约 457px 与格挡待机一致
+    private const float GuardBreathAnchorX = 654.0f;   // 帧画布锚点（首帧龙体中心/爪底，裁切升采样后坐标）
+    private const float GuardBreathAnchorY = 777.0f;
+    private const float GuardBreathFade = 0.16f;       // 龙息末帧 ↔ 格挡待机帧循环 交叉淡化时长
     private static readonly Vector2 GuardCanvas = new(800f, 600f);
     private static readonly Vector2 GuardMouthPx = new(735f, 305f);
     private static readonly Vector2 GuardClawPx = new(560f, 555f);
     private static readonly Vector2 GuardChestPx = new(540f, 405f);
 
     private DragonbornRig2D? _rig2b;
+    private AnimatedSprite2D? _guardFrameSprite;
+    private bool _guardFrameReady;
+    private bool _guardFramesShowing;
+    private AnimatedSprite2D? _guardClawSprite;
+    private bool _guardClawReady;
+    private bool _guardClawActive;
+    private float _guardClawDuration = 1.68f;
+    private Tween? _guardClawTween;
+    private AnimatedSprite2D? _guardBreathSprite;
+    private bool _guardBreathReady;
+    private bool _guardBreathActive;
+    private float _guardBreathDuration = 1.68f;
+    private Tween? _guardBreathTween;
+    private Tween? _guardFrameFadeTween;
     private bool _guardForm;
     private bool _guardEntering;
     private bool _guardExiting;
@@ -37,6 +69,411 @@ public partial class DragonbornVisuals
     internal bool GuardFormActive => _guardForm;
 
     private bool GuardRigReady => _rig2b != null && _rig2b.PartsOk;
+
+    private bool GuardFramesUsable => _guardFrameReady && _guardFrameSprite != null;
+
+    /// <summary>第三形态格挡待机帧动画（3D 动画开启时）：读 characters/guard/guard_00..NN，关闭开关时不加载。</summary>
+    private void BuildGuardFrames()
+    {
+        try
+        {
+            if (!DragonbornSettings.FrameAnimEnabled) return;
+            var frames = new SpriteFrames();
+            frames.AddAnimation("guard");
+            int count = 0;
+            for (int i = 0; i < GuardFrameMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/guard/guard_" + i.ToString("00"), true);
+                if (tex == null) break;
+                frames.AddFrame("guard", tex);
+                count++;
+            }
+            if (count < 2) return;
+            frames.SetAnimationSpeed("guard", GuardFrameFps);
+            frames.SetAnimationLoop("guard", true);
+            _guardFrameSprite = new AnimatedSprite2D
+            {
+                Name = "GuardFrames",
+                SpriteFrames = frames,
+                Animation = "guard",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            };
+            _guardFrameSprite.Position = new Vector2(-GuardFrameAnchorX * GuardFrameScale, -GuardFrameAnchorY * GuardFrameScale);
+            _guardFrameSprite.Scale = Vector2.One * GuardFrameScale;
+            _transitionPivot!.AddChild(_guardFrameSprite);
+            _guardFrameReady = true;
+            ModEntry.Logger.Info($"stage2 guard idle frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("guard idle frames init failed: " + e.Message);
+        }
+        BuildGuardClaw();
+        BuildGuardBreath();
+    }
+
+    /// <summary>第三形态格挡形态攻击爪击帧动画（3D 动画开启时）：读 characters/guard_claw/claw_00..NN。</summary>
+    private void BuildGuardClaw()
+    {
+        try
+        {
+            if (!DragonbornSettings.FrameAnimEnabled) return;
+            var frames = new SpriteFrames();
+            frames.AddAnimation("claw");
+            int count = 0;
+            for (int i = 0; i < GuardClawMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/guard_claw/claw_" + i.ToString("00"), true);
+                if (tex == null) break;
+                frames.AddFrame("claw", tex);
+                count++;
+            }
+            if (count < 2) return;
+            frames.SetAnimationSpeed("claw", GuardClawFps);
+            frames.SetAnimationLoop("claw", false);
+            _guardClawSprite = new AnimatedSprite2D
+            {
+                Name = "GuardClaw",
+                SpriteFrames = frames,
+                Animation = "claw",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            };
+            _guardClawSprite.Position = new Vector2(-GuardClawAnchorX * GuardClawScale, -GuardClawAnchorY * GuardClawScale);
+            _guardClawSprite.Scale = Vector2.One * GuardClawScale;
+            _transitionPivot!.AddChild(_guardClawSprite);
+            _guardClawDuration = count / GuardClawFps;
+            _guardClawReady = true;
+            ModEntry.Logger.Info($"stage2 guard claw frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("guard claw frames init failed: " + e.Message);
+        }
+    }
+
+    /// <summary>第三形态格挡形态「龙息」帧动画（3D 动画开启时）：读 characters/guard_breath/breath_00..NN。</summary>
+    private void BuildGuardBreath()
+    {
+        try
+        {
+            if (!DragonbornSettings.FrameAnimEnabled) return;
+            var frames = new SpriteFrames();
+            frames.AddAnimation("breath");
+            int count = 0;
+            for (int i = 0; i < GuardBreathMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/guard_breath/breath_" + i.ToString("00"), true);
+                if (tex == null) break;
+                frames.AddFrame("breath", tex);
+                count++;
+            }
+            if (count < 2) return;
+            frames.SetAnimationSpeed("breath", GuardBreathFps);
+            frames.SetAnimationLoop("breath", false);
+            _guardBreathSprite = new AnimatedSprite2D
+            {
+                Name = "GuardBreath",
+                SpriteFrames = frames,
+                Animation = "breath",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            };
+            _guardBreathSprite.Position = new Vector2(-GuardBreathAnchorX * GuardBreathScale, -GuardBreathAnchorY * GuardBreathScale);
+            _guardBreathSprite.Scale = Vector2.One * GuardBreathScale;
+            _transitionPivot!.AddChild(_guardBreathSprite);
+            _guardBreathDuration = count / GuardBreathFps;
+            _guardBreathReady = true;
+            ModEntry.Logger.Info($"stage2 guard breath frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("guard breath frames init failed: " + e.Message);
+        }
+    }
+
+    /// <summary>格挡帧循环显示中触发攻击（「攻击」牌/通用 Attack）：切出爪击帧动画，播完交叉淡化回格挡待机循环。返回是否接管。</summary>
+    private bool PlayGuardClaw()
+    {
+        if (!_guardForm || _guardExiting || !_guardFramesShowing || _guardFrameFadeTween != null) return false;
+        if (!_guardClawReady || _guardClawSprite == null) return false;
+        StopGuardBreathImmediate();
+        _guardClawTween?.Kill();
+        _guardClawTween = null;
+        if (_guardFrameSprite != null)
+        {
+            _guardFrameSprite.Stop();
+            _guardFrameSprite.Visible = false;
+            _guardFrameSprite.Modulate = Colors.White;
+        }
+        _guardClawSprite.Frame = 0;
+        _guardClawSprite.Modulate = Colors.White;
+        _guardClawSprite.Visible = true;
+        _guardClawSprite.Play("claw");
+        _guardClawActive = true;
+        _guardClawTween = CreateTween();
+        _guardClawTween.TweenInterval(_guardClawDuration);
+        _guardClawTween.TweenCallback(Callable.From(ReturnGuardClawToIdle));
+        return true;
+    }
+
+    private void ReturnGuardClawToIdle()
+    {
+        _guardClawTween = null;
+        if (!_guardClawActive) return;
+        if (!_guardForm || _guardExiting || !_guardFramesShowing || _guardFrameSprite == null || _guardClawSprite == null)
+        {
+            StopGuardClawImmediate();
+            if (_guardForm && !_guardExiting && _guardFramesShowing && GuardFramesUsable) ShowGuardFramesIdle();
+            return;
+        }
+        _guardFrameSprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        _guardFrameSprite.Frame = 0;
+        _guardFrameSprite.Visible = true;
+        _guardFrameSprite.Play("guard");
+        _guardClawTween = CreateTween();
+        _guardClawTween.TweenProperty(_guardClawSprite, "modulate", new Color(1f, 1f, 1f, 0f), GuardClawFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardClawTween.Parallel().TweenProperty(_guardFrameSprite, "modulate", Colors.White, GuardClawFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardClawTween.TweenCallback(Callable.From(FinishGuardClawFade));
+    }
+
+    private void FinishGuardClawFade()
+    {
+        _guardClawTween = null;
+        _guardClawActive = false;
+        if (_guardClawSprite != null)
+        {
+            _guardClawSprite.Stop();
+            _guardClawSprite.Visible = false;
+            _guardClawSprite.Modulate = Colors.White;
+        }
+        if (_guardFrameSprite != null && _guardFramesShowing) _guardFrameSprite.Modulate = Colors.White;
+    }
+
+    private void StopGuardClawImmediate()
+    {
+        _guardClawTween?.Kill();
+        _guardClawTween = null;
+        _guardClawActive = false;
+        if (_guardClawSprite != null)
+        {
+            _guardClawSprite.Stop();
+            _guardClawSprite.Visible = false;
+            _guardClawSprite.Modulate = Colors.White;
+        }
+    }
+
+    /// <summary>格挡帧循环显示中释放「龙息」牌：切出龙息喷火帧动画，播完交叉淡化回格挡待机循环。返回是否接管。</summary>
+    private bool PlayGuardBreath()
+    {
+        if (!_guardForm || _guardExiting || !_guardFramesShowing || _guardFrameFadeTween != null) return false;
+        if (!_guardBreathReady || _guardBreathSprite == null) return false;
+        StopGuardClawImmediate();
+        _guardBreathTween?.Kill();
+        _guardBreathTween = null;
+        if (_guardFrameSprite != null)
+        {
+            _guardFrameSprite.Stop();
+            _guardFrameSprite.Visible = false;
+            _guardFrameSprite.Modulate = Colors.White;
+        }
+        _guardBreathSprite.Frame = 0;
+        _guardBreathSprite.Modulate = Colors.White;
+        _guardBreathSprite.Visible = true;
+        _guardBreathSprite.Play("breath");
+        _guardBreathActive = true;
+        _guardBreathTween = CreateTween();
+        _guardBreathTween.TweenInterval(_guardBreathDuration);
+        _guardBreathTween.TweenCallback(Callable.From(ReturnGuardBreathToIdle));
+        return true;
+    }
+
+    private void ReturnGuardBreathToIdle()
+    {
+        _guardBreathTween = null;
+        if (!_guardBreathActive) return;
+        if (!_guardForm || _guardExiting || !_guardFramesShowing || _guardFrameSprite == null || _guardBreathSprite == null)
+        {
+            StopGuardBreathImmediate();
+            if (_guardForm && !_guardExiting && _guardFramesShowing && GuardFramesUsable) ShowGuardFramesIdle();
+            return;
+        }
+        _guardFrameSprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        _guardFrameSprite.Frame = 0;
+        _guardFrameSprite.Visible = true;
+        _guardFrameSprite.Play("guard");
+        _guardBreathTween = CreateTween();
+        _guardBreathTween.TweenProperty(_guardBreathSprite, "modulate", new Color(1f, 1f, 1f, 0f), GuardBreathFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardBreathTween.Parallel().TweenProperty(_guardFrameSprite, "modulate", Colors.White, GuardBreathFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardBreathTween.TweenCallback(Callable.From(FinishGuardBreathFade));
+    }
+
+    private void FinishGuardBreathFade()
+    {
+        _guardBreathTween = null;
+        _guardBreathActive = false;
+        if (_guardBreathSprite != null)
+        {
+            _guardBreathSprite.Stop();
+            _guardBreathSprite.Visible = false;
+            _guardBreathSprite.Modulate = Colors.White;
+        }
+        if (_guardFrameSprite != null && _guardFramesShowing) _guardFrameSprite.Modulate = Colors.White;
+    }
+
+    private void StopGuardBreathImmediate()
+    {
+        _guardBreathTween?.Kill();
+        _guardBreathTween = null;
+        _guardBreathActive = false;
+        if (_guardBreathSprite != null)
+        {
+            _guardBreathSprite.Stop();
+            _guardBreathSprite.Visible = false;
+            _guardBreathSprite.Modulate = Colors.White;
+        }
+    }
+
+    /// <summary>落地首次进入格挡形态等淡入透明度控制：帧循环显示时作用于帧精灵，否则作用于 rig2b。</summary>
+    private void SetGuardVisualAlpha(float alpha)
+    {
+        float a = Mathf.Clamp(alpha, 0f, 1f);
+        if (_guardBreathActive && _guardBreathSprite != null)
+            _guardBreathSprite.Modulate = new Color(1f, 1f, 1f, a);
+        else if (_guardClawActive && _guardClawSprite != null)
+            _guardClawSprite.Modulate = new Color(1f, 1f, 1f, a);
+        else if (_guardFramesShowing && _guardFrameSprite != null)
+            _guardFrameSprite.Modulate = new Color(1f, 1f, 1f, a);
+        else if (_rig2b != null)
+            _rig2b.Modulate = new Color(1f, 1f, 1f, a);
+    }
+
+    /// <summary>直接进入格挡帧循环（无进场骨骼动画时，如落地淡入/取消退场/死亡保持）。</summary>
+    private void ShowGuardFramesIdle(float alpha = 1f)
+    {
+        if (!GuardFramesUsable || _guardFrameSprite == null) return;
+        StopGuardClawImmediate();
+        StopGuardBreathImmediate();
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        _guardFrameSprite.Modulate = new Color(1f, 1f, 1f, Mathf.Clamp(alpha, 0f, 1f));
+        _guardFrameSprite.Frame = 0;
+        _guardFrameSprite.Visible = true;
+        _guardFrameSprite.Play("guard");
+        _guardFramesShowing = true;
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+            _rig2b.Modulate = Colors.White;
+        }
+    }
+
+    private void HideGuardFrames()
+    {
+        _guardFramesShowing = false;
+        StopGuardClawImmediate();
+        StopGuardBreathImmediate();
+        if (_guardFrameSprite != null)
+        {
+            _guardFrameSprite.Stop();
+            _guardFrameSprite.Visible = false;
+            _guardFrameSprite.Modulate = Colors.White;
+        }
+    }
+
+    /// <summary>rig2b 入场骨骼动作落定后：0.2s 交叉淡化切到格挡帧循环。</summary>
+    private void SwitchGuardRigToFrames()
+    {
+        if (!GuardFramesUsable || _guardFrameSprite == null || _rig2b == null || !_guardForm) return;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        _guardFrameSprite.Position = new Vector2(-GuardFrameAnchorX * GuardFrameScale, -GuardFrameAnchorY * GuardFrameScale);
+        _guardFrameSprite.Scale = Vector2.One * GuardFrameScale;
+        _guardFrameSprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        _guardFrameSprite.Frame = 0;
+        _guardFrameSprite.Visible = true;
+        _guardFrameSprite.Play("guard");
+        _guardFramesShowing = true;
+        _guardFrameFadeTween = CreateTween();
+        _guardFrameFadeTween.TweenProperty(_guardFrameSprite, "modulate", Colors.White, GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardFrameFadeTween.Parallel().TweenProperty(_rig2b, "modulate", new Color(1f, 1f, 1f, 0f), GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardFrameFadeTween.TweenCallback(Callable.From(FinishGuardRigToFrames));
+    }
+
+    private void FinishGuardRigToFrames()
+    {
+        _guardFrameFadeTween = null;
+        if (!_guardForm || !_guardFramesShowing || _guardExiting) return;
+        if (_guardFrameSprite != null) _guardFrameSprite.Modulate = Colors.White;
+        if (_rig2b != null)
+        {
+            _rig2b.Visible = false;
+            _rig2b.SetProcess(false);
+            _rig2b.Modulate = Colors.White;
+        }
+    }
+
+    /// <summary>退场：从帧循环切回 rig2b 骨骼（0.2s 交叉淡化），随后照原样播抬起退场骨骼补间。</summary>
+    private void SwitchGuardFramesToRig()
+    {
+        if (!_guardFramesShowing || !GuardFramesUsable || _guardFrameSprite == null || _rig2b == null)
+        {
+            _guardFramesShowing = false;
+            StopGuardClawImmediate();
+            if (_rig2b != null) _rig2b.Modulate = Colors.White;
+            return;
+        }
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        bool clawFading = _guardClawActive && _guardClawSprite != null;
+        if (clawFading)
+        {
+            _guardClawTween?.Kill();
+            _guardClawTween = null;
+            _guardClawActive = false;
+        }
+        bool breathFading = _guardBreathActive && _guardBreathSprite != null;
+        if (breathFading)
+        {
+            _guardBreathTween?.Kill();
+            _guardBreathTween = null;
+            _guardBreathActive = false;
+        }
+        _rig2b.Visible = true;
+        _rig2b.SetProcess(true);
+        _rig2b.Place(_guardScale, 0f, GuardCanvas);
+        _rig2b.SetFlightPose(null, 0);
+        _rig2b.SetGlowBoost(0f);
+        _rig2b.Modulate = new Color(1f, 1f, 1f, 0f);
+        _guardFrameFadeTween = CreateTween();
+        _guardFrameFadeTween.TweenProperty(_rig2b, "modulate", Colors.White, GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardFrameFadeTween.Parallel().TweenProperty(_guardFrameSprite, "modulate", new Color(1f, 1f, 1f, 0f), GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        if (clawFading)
+            _guardFrameFadeTween.Parallel().TweenProperty(_guardClawSprite!, "modulate", new Color(1f, 1f, 1f, 0f), GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        if (breathFading)
+            _guardFrameFadeTween.Parallel().TweenProperty(_guardBreathSprite!, "modulate", new Color(1f, 1f, 1f, 0f), GuardFrameFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _guardFrameFadeTween.TweenCallback(Callable.From(FinishGuardFramesToRig));
+    }
+
+    private void FinishGuardFramesToRig()
+    {
+        _guardFrameFadeTween = null;
+        StopGuardClawImmediate();
+        StopGuardBreathImmediate();
+        if (_guardFrameSprite != null)
+        {
+            _guardFrameSprite.Stop();
+            _guardFrameSprite.Visible = false;
+            _guardFrameSprite.Modulate = Colors.White;
+        }
+        _guardFramesShowing = false;
+        if (_rig2b != null && _guardForm && !_guardExiting) _rig2b.Modulate = Colors.White;
+    }
 
     private int OwnerBlockValue()
     {
@@ -129,7 +566,8 @@ public partial class DragonbornVisuals
         else
         {
             _guardEntering = false;
-            _rig2b.Kick(0.45f);
+            if (GuardFramesUsable) ShowGuardFramesIdle();
+            else _rig2b.Kick(0.45f);
         }
         ModEntry.Logger.Info("stage2 guard form entered (animate=" + animate + ")");
     }
@@ -200,6 +638,8 @@ public partial class DragonbornVisuals
             _rig2.SetProcess(false);
             _rig2.Modulate = Colors.White;
         }
+        // 3D 动画开启：入场骨骼动作落定后 0.2s 交叉淡化切到格挡帧循环
+        SwitchGuardRigToFrames();
     }
 
     private void ExitGuardForm()
@@ -215,8 +655,25 @@ public partial class DragonbornVisuals
         _guardEntering = false;
         _guardExiting = true;
         _guardBoneCount = 0;
-        _rig2b.Modulate = Colors.White;
-        _rig2b.SetGlowBoost(0f);
+        if (_guardFramesShowing && GuardFramesUsable)
+        {
+            // 帧循环 → rig2b 骨骼（0.2s 交叉淡化），随后照原样抬起前身退场
+            SwitchGuardFramesToRig();
+        }
+        else
+        {
+            _guardFrameFadeTween?.Kill();
+            _guardFrameFadeTween = null;
+            _guardFramesShowing = false;
+            if (_guardFrameSprite != null)
+            {
+                _guardFrameSprite.Stop();
+                _guardFrameSprite.Visible = false;
+                _guardFrameSprite.Modulate = Colors.White;
+            }
+            _rig2b.Modulate = Colors.White;
+            _rig2b.SetGlowBoost(0f);
+        }
         _guardTween = CreateTween();
         _guardTween.TweenMethod(Callable.From<float>(AdvanceGuardExit), 0f, GuardExitDuration, GuardExitDuration);
         _guardTween.TweenCallback(Callable.From(FinishGuardExit));
@@ -257,6 +714,9 @@ public partial class DragonbornVisuals
         _guardForm = false;
         _guardEntering = false;
         _guardBoneCount = 0;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        HideGuardFrames();
         if (_rig2b != null)
         {
             _rig2b.SetFlightPose(null, 0);
@@ -275,6 +735,8 @@ public partial class DragonbornVisuals
     {
         _guardTween?.Kill();
         _guardTween = null;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
         _guardExiting = false;
         _guardEntering = false;
         _guardBoneCount = 0;
@@ -287,7 +749,11 @@ public partial class DragonbornVisuals
             r.Modulate = Colors.White;
         }
         if (_sprite != null) _sprite.Visible = false;
-        if (_rig2b != null)
+        if (GuardFramesUsable)
+        {
+            ShowGuardFramesIdle();
+        }
+        else if (_rig2b != null)
         {
             _rig2b.Visible = true;
             _rig2b.SetProcess(true);
@@ -307,6 +773,9 @@ public partial class DragonbornVisuals
     {
         _guardTween?.Kill();
         _guardTween = null;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        HideGuardFrames();
         bool was = _guardForm;
         _guardForm = false;
         _guardEntering = false;
@@ -335,6 +804,8 @@ public partial class DragonbornVisuals
         }
         _guardTween?.Kill();
         _guardTween = null;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
         _guardEntering = false;
         _guardExiting = false;
         _guardBoneCount = 0;
@@ -347,7 +818,11 @@ public partial class DragonbornVisuals
             r.Modulate = Colors.White;
         }
         if (_sprite != null) _sprite.Visible = false;
-        if (_rig2b != null)
+        if (GuardFramesUsable)
+        {
+            ShowGuardFramesIdle();
+        }
+        else if (_rig2b != null)
         {
             _rig2b.Visible = true;
             _rig2b.SetProcess(true);
@@ -366,6 +841,9 @@ public partial class DragonbornVisuals
     {
         _guardTween?.Kill();
         _guardTween = null;
+        _guardFrameFadeTween?.Kill();
+        _guardFrameFadeTween = null;
+        HideGuardFrames();
         _guardForm = false;
         _guardEntering = false;
         _guardExiting = false;
