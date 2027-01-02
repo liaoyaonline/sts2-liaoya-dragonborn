@@ -42,14 +42,15 @@ public static class DragonArt
         }
     }
 
-    /// <summary>静默检查 art/ 下是否存在对应 PNG（不写日志、不缓存）。</summary>
+    /// <summary>静默检查 art/ 下是否存在对应 PNG/WebP（不写日志、不缓存）。</summary>
     public static bool Exists(string relative)
     {
         try
         {
             string? root = ArtRoot;
             if (root == null) return false;
-            return File.Exists(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar) + ".png"));
+            string stem = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(stem + ".png") || File.Exists(stem + ".webp");
         }
         catch
         {
@@ -67,17 +68,23 @@ public static class DragonArt
             string? root = ArtRoot;
             if (root != null)
             {
-                string file = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar) + ".png");
-                if (File.Exists(file))
+                string stem = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+                string png = stem + ".png";
+                string webp = stem + ".webp";
+                var img = new Image();
+                Error err = Error.Failed;
+                if (File.Exists(png))
                 {
-                    byte[] bytes = File.ReadAllBytes(file);
-                    var img = new Image();
-                    Error err = img.LoadPngFromBuffer(bytes);
-                    if (err == Error.Ok)
-                    {
-                        if (mipmaps) img.GenerateMipmaps();
-                        tex = ImageTexture.CreateFromImage(img);
-                    }
+                    err = img.LoadPngFromBuffer(File.ReadAllBytes(png));
+                }
+                else if (File.Exists(webp))
+                {
+                    err = img.LoadWebpFromBuffer(File.ReadAllBytes(webp));
+                }
+                if (err == Error.Ok)
+                {
+                    if (mipmaps) img.GenerateMipmaps();
+                    tex = ImageTexture.CreateFromImage(img);
                 }
             }
         }
@@ -88,5 +95,39 @@ public static class DragonArt
         if (tex == null) ModEntry.Logger.Warn("missing art: " + relative);
         Cache[key] = tex;
         return tex;
+    }
+
+    private static readonly string[] FrameAnimPrefixes =
+    {
+        "characters/fly/", "characters/fly_cast/", "characters/fly_claw/", "characters/fly_defend/",
+        "characters/guard/", "characters/guard_claw/", "characters/guard_breath/",
+        "characters/flight/", "characters/land/"
+    };
+
+    /// <summary>丢弃已缓存的帧动画贴图（关闭 3D 帧动画开关时调用，回收当次会话的显存占用）。</summary>
+    public static int PurgeFrameAnimCache()
+    {
+        int removed = 0;
+        try
+        {
+            foreach (string key in new List<string>(Cache.Keys))
+            {
+                foreach (string p in FrameAnimPrefixes)
+                {
+                    if (key.StartsWith(p, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Cache.Remove(key);
+                        removed++;
+                        break;
+                    }
+                }
+            }
+            if (removed > 0) ModEntry.Logger.Info($"frame anim cache purged: {removed}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("frame anim cache purge failed: " + e.Message);
+        }
+        return removed;
     }
 }

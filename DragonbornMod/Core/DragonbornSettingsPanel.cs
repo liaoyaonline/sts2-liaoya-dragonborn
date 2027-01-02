@@ -3,7 +3,7 @@ using Godot;
 
 namespace DragonbornMod.Core;
 
-/// <summary>主菜单“龙裔 mod 设置”面板：三个开关（卡牌音效、台词文字特效、第三形态格挡特效与格挡条皮肤）。</summary>
+/// <summary>主菜单“龙裔 mod 设置”面板：四个开关（卡牌音效、台词文字特效、第三形态格挡特效与格挡条皮肤、3D 帧动画/2D 骨骼动画）。</summary>
 public static class DragonbornSettingsPanel
 {
     public const string OverlayName = "DragonbornModSettingsOverlay";
@@ -117,6 +117,29 @@ public static class DragonbornSettingsPanel
         blockSkinHint.AddThemeFontSizeOverride("font_size", 16);
         blockSkinHint.AddThemeColorOverride("font_color", new Color("BFB8AA"));
         box.AddChild(blockSkinHint);
+
+        var frameAnim = new CheckBox
+        {
+            Text = "开启3D动画（低内存的玩家进游戏错误请关闭该选项）",
+            ButtonPressed = DragonbornSettings.FrameAnimEnabled,
+            FocusMode = Control.FocusModeEnum.None
+        };
+        frameAnim.AddThemeFontSizeOverride("font_size", 24);
+        frameAnim.Toggled += on =>
+        {
+            DragonbornSettings.SetFrameAnim(on);
+            if (!on) DragonArt.PurgeFrameAnimCache();
+        };
+        box.AddChild(frameAnim);
+
+        var frameAnimHint = new Label
+        {
+            Text = "关闭后红龙魔与第三形态变身改用原动画。适合低内存玩家使用。",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart
+        };
+        frameAnimHint.AddThemeFontSizeOverride("font_size", 16);
+        frameAnimHint.AddThemeColorOverride("font_color", new Color("BFB8AA"));
+        box.AddChild(frameAnimHint);
 
         var footer = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End };
         footer.AddThemeConstantOverride("separation", 12);

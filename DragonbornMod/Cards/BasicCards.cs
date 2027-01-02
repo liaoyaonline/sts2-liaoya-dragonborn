@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.ValueProps;
 using DragonbornMod.Core;
 using DragonbornMod.Powers;
@@ -56,7 +57,16 @@ public sealed class DragonbornScaleDefend : DragonCard
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CreatureCmd.GainBlock(base.Owner.Creature, base.DynamicVars.Block, cardPlay);
+        var creature = base.Owner?.Creature;
+        if (creature == null) return;
+        // 防御牌打出瞬间：红龙魔 3D 帧动画模式下播放双翼格挡帧动画
+        try
+        {
+            if (creature.GetCreatureNode()?.Visuals is DragonbornVisuals dv)
+                dv.PlayDefendCard();
+        }
+        catch { }
+        await CreatureCmd.GainBlock(creature, base.DynamicVars.Block, cardPlay);
     }
 
     protected override void OnUpgrade() => base.DynamicVars.Block.UpgradeValueBy(3m);

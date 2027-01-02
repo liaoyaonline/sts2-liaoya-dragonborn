@@ -74,6 +74,16 @@ public partial class DragonbornVisuals : NCreatureVisuals
     private Tween? _flyClawFadeTween;
     private const int FlyClawReturnFrame = 10;   // 新爪击末帧（收翼悬停）在新飞行循环中姿态最接近的一帧（第 10 帧，翼上扬），淡化时从这里接回飞行循环
     private const float FlyClawReturnFade = 0.22f;
+    private const float FlyDefendFps = 45f;   // 防御牌双翼格挡帧动画：起手快进 8 帧 + 定格 14 帧(0.31s) + 收回逐帧 1:1 共 63 帧 ≈ 1.40s
+    private const int FlyDefendMaxFrames = 128;
+    private bool _flyDefendReady;
+    private AnimatedSprite2D? _flyDefendSprite;
+    private Tween? _flyDefendTween;
+    private bool _flyDefendActive;
+    private float _flyDefendDuration = 2.2f;
+    private Tween? _flyDefendFadeTween;
+    private const int FlyDefendReturnFrame = 0;   // 防御末帧姿态与飞行循环第 0 帧最接近
+    private const float FlyDefendReturnFade = 0.22f;
     // 红龙魔帧动画（2880×1600 画布）逐帧嘴部坐标：基准帧口部像素 (1585,556) + 头部随呼吸/扇翅的跟踪偏移
     private const float FlyMouthBaseX = 1585f;
     private const float FlyMouthBaseY = 556f;
@@ -148,6 +158,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
         BuildFlyFrames();
         BuildLandFrames();
         BuildThruFrames();
+        BuildGuardFrames();
     }
 
     /// <summary>红龙魔（stage1）整身扇翅帧动画：读 characters/fly/fly_00..NN；缺帧时自动回退骨骼立绘。</summary>
@@ -155,6 +166,12 @@ public partial class DragonbornVisuals : NCreatureVisuals
     {
         try
         {
+            if (!DragonbornSettings.FrameAnimEnabled)
+            {
+                DragonArt.PurgeFrameAnimCache();
+                ModEntry.Logger.Info("frame anim off: stage1 uses 2D rig");
+                return;
+            }
             var frames = new SpriteFrames();
             frames.AddAnimation("fly");
             int count = 0;
@@ -185,6 +202,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
             _transitionPivot!.AddChild(_flySprite);
             BuildFlyCast();
             BuildFlyClaw();
+            BuildFlyDefend();
             _flyReady = true;
             ModEntry.Logger.Info($"stage1 fly frames loaded: {count}");
         }
@@ -237,6 +255,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     {
         if (_flySprite == null || !_flyActive || !_flyCastReady || _flyCastSprite == null) return;
         CancelFlyClaw();
+        CancelFlyDefend();
         _flyClawFadeTween?.Kill();
         _flyClawFadeTween = null;
         _flyCastFadeTween?.Kill();
@@ -363,6 +382,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
     {
         if (_flySprite == null || !_flyActive || !_flyClawReady || _flyClawSprite == null) return;
         CancelFlyCast();
+        CancelFlyDefend();
         _flyClawFadeTween?.Kill();
         _flyClawFadeTween = null;
         _flyClawTween?.Kill();
@@ -445,6 +465,138 @@ public partial class DragonbornVisuals : NCreatureVisuals
         if (_flySprite != null && !_flyCastActive) _flySprite.Modulate = Colors.White;
     }
 
+    /// <summary>红龙魔双翼格挡防御段（防御牌专属）：独立精灵，读 characters/fly_defend/fly_00..NN。</summary>
+    private void BuildFlyDefend()
+    {
+        try
+        {
+            var defendFrames = new SpriteFrames();
+            defendFrames.AddAnimation("defend");
+            int count = 0;
+            for (int i = 0; i < FlyDefendMaxFrames; i++)
+            {
+                Texture2D? tex = DragonArt.Load("characters/fly_defend/fly_" + i.ToString("00"), true);
+                if (tex == null) break;
+                defendFrames.AddFrame("defend", tex);
+                count++;
+            }
+            if (count < 2) return;
+            defendFrames.SetAnimationSpeed("defend", FlyDefendFps);
+            defendFrames.SetAnimationLoop("defend", false);
+            _flyDefendSprite = new AnimatedSprite2D
+            {
+                Name = "FlyDefend",
+                SpriteFrames = defendFrames,
+                Animation = "defend",
+                Centered = false,
+                Visible = false,
+                TextureFilter = CanvasItem.TextureFilterEnum.LinearWithMipmaps,
+            };
+            _transitionPivot!.AddChild(_flyDefendSprite);
+            _flyDefendDuration = count / FlyDefendFps;
+            _flyDefendReady = true;
+            ModEntry.Logger.Info($"stage1 fly defend frames loaded: {count}");
+        }
+        catch (Exception e)
+        {
+            ModEntry.Logger.Warn("fly defend init failed: " + e.Message);
+        }
+    }
+
+    /// <summary>防御牌（CardTag.Defend）打出瞬间触发：仅红龙魔 3D 帧动画模式下播放双翼格挡帧动画，其他形态/2D 骨骼模式不做处理。</summary>
+    public void PlayDefendCard()
+    {
+        if (_root == null || !_flyActive || _flySprite == null) return;
+        if (_flyDefendReady && _flyDefendSprite != null) PlayFlyDefend();
+    }
+
+    /// <summary>红龙魔防御牌动作：隐藏飞行精灵，整身硬切播放独立防御精灵（起手→双翼合拢格挡定格→收回），播放一次不循环。</summary>
+    private void PlayFlyDefend()
+    {
+        if (_flySprite == null || !_flyActive || !_flyDefendReady || _flyDefendSprite == null) return;
+        CancelFlyCast();
+        CancelFlyClaw();
+        _flyDefendFadeTween?.Kill();
+        _flyDefendFadeTween = null;
+        _flyDefendTween?.Kill();
+        _flyDefendTween = null;
+        _flyTween?.Kill();
+        _flyTween = null;
+        _flyDefendSprite.Position = _flyBasePos;
+        _flyDefendSprite.Scale = Vector2.One * _flyBaseScale;
+        _flyDefendSprite.Modulate = Colors.White;
+        _flyDefendSprite.Frame = 0;
+        _flyDefendSprite.Visible = true;
+        _flyDefendSprite.Play("defend");
+        _flySprite.Visible = false;
+        _flyDefendActive = true;
+        _flyDefendTween = CreateTween();
+        _flyDefendTween.TweenInterval(_flyDefendDuration + 0.04f);
+        _flyDefendTween.TweenCallback(Callable.From(FinishFlyDefend));
+    }
+
+    /// <summary>防御动作播完：末帧定格，与飞行循环第 0 帧做 0.22 秒正弦交叉淡化，平滑接回待机扇翅。</summary>
+    private void FinishFlyDefend()
+    {
+        if (!_flyDefendActive) return;
+        _flyDefendActive = false;
+        _flyDefendTween?.Kill();
+        _flyDefendTween = null;
+        if (_flySprite == null || !_flyActive)
+        {
+            if (_flyDefendSprite != null) { _flyDefendSprite.Stop(); _flyDefendSprite.Visible = false; }
+            return;
+        }
+        _flyTween?.Kill();
+        _flyTween = null;
+        if (_flyDefendSprite != null)
+        {
+            int last = Mathf.Max(0, _flyDefendSprite.SpriteFrames.GetFrameCount("defend") - 1);
+            _flyDefendSprite.Frame = last;
+            _flyDefendSprite.Stop();
+            _flyDefendSprite.Modulate = Colors.White;
+            _flyDefendSprite.Visible = true;
+        }
+        _flySprite.Position = _flyBasePos;
+        _flySprite.Scale = Vector2.One * _flyBaseScale;
+        _flySprite.Modulate = new Color(1f, 1f, 1f, 0f);
+        _flySprite.Visible = true;
+        _flySprite.Play("fly");
+        _flySprite.Frame = FlyDefendReturnFrame;
+        _flyDefendFadeTween?.Kill();
+        _flyDefendFadeTween = CreateTween();
+        _flyDefendFadeTween.TweenProperty(_flySprite, "modulate", Colors.White, FlyDefendReturnFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _flyDefendFadeTween.Parallel().TweenProperty(_flyDefendSprite!, "modulate", new Color(1f, 1f, 1f, 0f), FlyDefendReturnFade).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+        _flyDefendFadeTween.TweenCallback(Callable.From(FinishFlyDefendFade));
+    }
+
+    private void FinishFlyDefendFade()
+    {
+        _flyDefendFadeTween = null;
+        if (_flyDefendSprite != null)
+        {
+            _flyDefendSprite.Stop();
+            _flyDefendSprite.Visible = false;
+            _flyDefendSprite.Modulate = Colors.White;
+        }
+        if (_flySprite != null) _flySprite.Modulate = Colors.White;
+    }
+
+    private void CancelFlyDefend()
+    {
+        _flyDefendActive = false;
+        _flyDefendTween?.Kill();
+        _flyDefendTween = null;
+        _flyDefendFadeTween?.Kill();
+        _flyDefendFadeTween = null;
+        if (_flyDefendSprite != null)
+        {
+            _flyDefendSprite.Stop();
+            _flyDefendSprite.Visible = false;
+            _flyDefendSprite.Modulate = Colors.White;
+        }
+    }
+
     private DragonbornRig2D? CreateRig(RigConfig cfg, string name)
     {
         try
@@ -471,29 +623,35 @@ public partial class DragonbornVisuals : NCreatureVisuals
         tex ??= DragonArt.Load("characters/stage0");
         _sprite.Texture = tex;
         Vector2 size = tex?.GetSize() ?? new Vector2(560, 760);
+        // 红龙魔（stage1）优先使用整身帧动画（熔岩翼龙）；关闭3D动画或缺少帧动画资源时回退 2D 骨骼立绘。
+        bool flyActive = stage == 1 && _flyReady && _flySprite != null;
+        // 红龙魔 2D 骨骼回退：骨骼部件按 v1.4.2 原始 602×800 立绘画布布局，不能用现在 2880×1600 的高清贴图作布局基准，
+        // 否则骨骼偏移、缩放与血条宽度（Bounds）都会错位。
+        Vector2 layoutSize = stage == 1 && !flyActive ? new Vector2(602f, 800f) : size;
 
         // 第三形态（红龙站立/格挡）对齐多尼斯异鸟实战体型：站立可见高度 380→461px（约 ×1.215），335→407
         float targetH = stage >= 2 ? 407f : (stage == 1 ? 345f : 320f);
-        float scale = targetH / Math.Max(1f, size.Y);
+        float scale = targetH / Math.Max(1f, layoutSize.Y);
         // 红龙魔帧画布两侧为透明留白：宽度限幅按原 602 设计宽计算，避免加宽画布把角色整体缩小
-        float clampW = stage == 1 && _flyReady ? 602f : size.X;
+        float clampW = stage == 1 && flyActive ? 602f : layoutSize.X;
         if (clampW * scale > 540f) scale = 540f / clampW;
-        float w = size.X * scale;
-        float h = size.Y * scale;
+        float w = layoutSize.X * scale;
+        float h = layoutSize.Y * scale;
         float lift = stage == 1 ? 72f : 0f;
 
         // Enlarge the hybrid art about its existing foot line, not the game-facing Bounds.
         // The final dragon grows its art and game-facing Bounds together by Stage2Boost.
-        float artScale = scale * (stage == 1 ? 1.518f : 1f) * (stage == 2 ? Stage2Boost : 1f);
-        float artHeight = size.Y * artScale;
-        _sprite.Scale = Vector2.One * artScale;
+        // 红龙魔帧动画用 1.518 放大；回退 2D 骨骼时沿用 v1.4.2 的 1.10。
+        float artScale = scale * (stage == 1 ? (flyActive ? 1.518f : 1.10f) : 1f) * (stage == 2 ? Stage2Boost : 1f);
+        float artHeight = layoutSize.Y * artScale;
+        // 整张贴图回退显示：红龙魔关闭3D动画时整图是高清新画布，按 602×800 设计高度换算显示倍率
+        float spriteScale = stage == 1 && !flyActive ? artScale * layoutSize.Y / Math.Max(1f, size.Y) : artScale;
+        _sprite.Scale = Vector2.One * spriteScale;
         _sprite.Position = new Vector2(0f, -artHeight / 2f - lift);
         _standArtScale = artScale;
         _standLift = lift;
-        _standTexSize = size;
+        _standTexSize = layoutSize;
 
-        // 红龙魔（stage1）优先使用整身帧动画（熔岩翼龙）；缺帧时回退骨骼立绘。
-        bool flyActive = stage == 1 && _flyReady && _flySprite != null;
         _flyActive = flyActive;
         CancelFlyClaw();
         // 三形态优先使用 2D 骨骼立绘；部件缺失时回退到该形态的整张贴图
@@ -507,9 +665,10 @@ public partial class DragonbornVisuals : NCreatureVisuals
             bool on = rigActive && ReferenceEquals(r, rig);
             r.Visible = on;
             r.SetProcess(on);
-            if (on) r.Place(artScale, lift, size);
+            if (on) r.Place(artScale, lift, layoutSize);
         }
         CancelFlyCast();
+        CancelFlyDefend();
         if (_flySprite != null)
         {
             _flyTween?.Kill();
@@ -519,7 +678,7 @@ public partial class DragonbornVisuals : NCreatureVisuals
             {
                 _flySprite.Scale = Vector2.One * (artScale * _flyFrameBoost);
                 _flyBaseScale = artScale * _flyFrameBoost;
-                _flyBasePos = new Vector2(-size.X * artScale * 0.5f, -size.Y * artScale - lift);
+                _flyBasePos = new Vector2(-layoutSize.X * artScale * 0.5f, -layoutSize.Y * artScale - lift);
                 _flySprite.Position = _flyBasePos;
                 _flySprite.Modulate = Colors.White;
                 _flySprite.Frame = 0;
@@ -636,29 +795,50 @@ public partial class DragonbornVisuals : NCreatureVisuals
                 var stage = ResolveActionStage("Attack");
                 if (stage.HasValue)
                 {
+                    bool guardClaw = false;
+                    bool guardBreath = false;
                     if (clawCard)
                     {
                         _clipPlayer?.Play(DragonbornClipPlayer.Claw);
                         // 红龙魔飞行形态：改用整身爪击动画（自带挥击火光），去掉人物身前旧爪痕；怪物身上爪痕由卡牌结算保留
                         if (_flyActive && _flyClawReady && _flyClawSprite != null) PlayFlyClaw();
+                        else if (PlayGuardClaw()) guardClaw = true;
                         else PlayClawCard(stage.Value);
                     }
                     else if (breathCard)
                     {
                         _clipPlayer?.Play(DragonbornClipPlayer.Breath);
-                        PlayStageAttackFx(stage.Value, showGroundFire: false);
-                        if (_flyActive) PlayFlyCast();
-                        _activeRig?.PulseMouthGlow(0.9f);
-                        if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
+                        if (PlayGuardBreath())
+                        {
+                            // 第三形态格挡形态：整身龙息帧动画自带喷火，跳过程序化嘴部火焰/嘴部光/骨骼动作
+                            guardBreath = true;
+                        }
+                        else
+                        {
+                            PlayStageAttackFx(stage.Value, showGroundFire: false);
+                            if (_flyActive) PlayFlyCast();
+                            _activeRig?.PulseMouthGlow(0.9f);
+                            if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
+                        }
                     }
                     else
                     {
                         _clipPlayer?.Play(DragonbornClipPlayer.Attack);
-                        PlayStageAttackFx(stage.Value, showGroundFire: true);
                         if (_flyActive && _flyClawReady && _flyClawSprite != null) PlayFlyClaw();
-                        if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
+                        if (PlayGuardClaw())
+                        {
+                            // 第三形态格挡形态：整身爪击帧动画自带挥击火光，跳过嘴部火焰/地面火与骨骼动作
+                            guardClaw = true;
+                        }
+                        else
+                        {
+                            PlayStageAttackFx(stage.Value, showGroundFire: true);
+                            if (_clipPlayer == null) _activeRig?.PlayAction(DragonRigAction.Attack);
+                        }
                     }
                     PlayVoiceLine(attack: true);
+                    if (_clipPlayer == null && !guardClaw && !guardBreath) PlayAttackDash();
+                    return;
                 }
                 if (_clipPlayer == null) PlayAttackDash();
                 return;
@@ -756,7 +936,8 @@ public partial class DragonbornVisuals : NCreatureVisuals
             {
                 // 红龙魔：肉身合翼成盾，不走熔岩光盾；血条与格挡条保持原版蓝色。
                 PlayStageWingGuardFx();
-                if (_flyActive) PlayFlyBlockPulse();
+                // 防御牌打出时已由 PlayDefendCard 播双翼格挡帧动画（替代弹跳）；其他来源的格挡仍走旧弹跳
+                if (_flyActive && !_flyDefendActive) PlayFlyBlockPulse();
                 if (_clipPlayer != null) _clipPlayer.Play(DragonbornClipPlayer.Block);
                 else if (_rigActive) _activeRig?.PlayAction(DragonRigAction.Block);
                 _activeRig?.Kick(0.30f);

@@ -3,6 +3,7 @@
   "text_fx": true,
   "subtitles": true,
   "block_skin": true,
+  "frame_anim": true,
   "volume": 1.0,
   "min_interval_seconds": 1.0
 }
